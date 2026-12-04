@@ -16,7 +16,7 @@
 		"resolveJsonModule": true,
 		"noEmit": true,
 		"jsx": "react-jsx",
-		"types": ["vite/client", "vitest/globals", "@testing-library/jest-dom"]
+		"types": ["vite/client", "vitest/globals", "@testing-library/jest-dom/vitest"]
 	},
 	"include": ["src", ".storybook", "scripts", "shared", "functions"],
 	"exclude": ["node_modules", "**/tmp", "/tmp", "**/dist"]

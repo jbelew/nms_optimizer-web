@@ -8,7 +8,7 @@ inputs:
   node-version:
     description: 'The version of Node.js to use (only applied when setup-node is true)'
     required: false
-    default: '24'
+    default: '26'
   setup-node:
     description: 'Whether to install Node.js. Set to "false" for jobs that run purely on Bun.'
     required: false
