@@ -243,6 +243,8 @@ describe("performance-check.mjs", () => {
 
 			expect(isBaselineFresh("aaaa1111", branchContext)).toBe(true);
 			expect(isBaselineFresh("dddd0000", branchContext)).toBe(false);
+			expect(isBaselineFresh("dddd0000", branchContext, { forceUse: true })).toBe(true);
+			expect(isBaselineFresh(undefined, branchContext, { forceUse: true })).toBe(false);
 		});
 	});
 });

@@ -7,9 +7,10 @@
  * - Default (`bun run perf:check`): Analyzes `dist/build` bundle sizes.
  * - Baseline (`bun run perf:baseline`): Builds, runs Desktop + Mobile Lighthouse audits
  *   in a sanitized WSL2-safe environment, and writes `/tmp/nms-perf-baseline.json`.
- * - Compare (`bun run perf:compare [base-ref]`): Captures the current post-refactor
- *   snapshot, compares against `/tmp/nms-perf-baseline.json` (or builds `base-ref` if
- *   provided), and prints ready-to-paste Before vs. After Markdown tables.
+ * - Compare (`bun run perf:compare [base-ref] [--use-baseline]`): Captures the current
+ *   post-refactor snapshot, compares against `/tmp/nms-perf-baseline.json` (or builds
+ *   `base-ref` if provided; `--use-baseline` reuses the cached baseline across pulls/rebases),
+ *   and prints ready-to-paste Before vs. After Markdown tables.
  */
 import { execFileSync, spawn } from "child_process";
 import fs from "fs";
@@ -324,12 +325,21 @@ export function hasPerfRelevantChanges(changedFiles) {
  *   mergeBaseSha: string | null;
  *   parentSha: string;
  * }} gitContext - Current repository git context.
+ * @param {{ forceUse?: boolean }} [options] - Optional overrides (`forceUse` bypasses SHA matching for intentional cross-pull comparisons).
  * @returns {boolean} `true` when the baseline snapshot belongs to the active change set.
  * @see {@link ./performance-check.test.mjs Unit Tests}
  */
-export function isBaselineFresh(baselineSha, { currentBranch, headSha, mergeBaseSha, parentSha }) {
+export function isBaselineFresh(
+	baselineSha,
+	{ currentBranch, headSha, mergeBaseSha, parentSha },
+	{ forceUse = false } = {},
+) {
 	if (!baselineSha) {
 		return false;
+	}
+
+	if (forceUse) {
+		return true;
 	}
 
 	if (baselineSha === headSha || baselineSha === parentSha) {
@@ -707,6 +717,7 @@ async function main() {
 	const ifNeeded = args.includes("--if-needed");
 	const skipBuild = args.includes("--skip-build");
 	const bundleOnly = args.includes("--bundle-only");
+	const useBaseline = args.includes("--use-baseline");
 	const positionalArgs = args.filter((arg) => !arg.startsWith("--"));
 
 	if (isBaseline) {
@@ -730,11 +741,11 @@ async function main() {
 			const candidate = JSON.parse(fs.readFileSync(DEFAULT_BASELINE_PATH, "utf8"));
 			const gitContext = getCurrentGitContext();
 
-			if (isBaselineFresh(candidate?.commitSha, gitContext)) {
+			if (isBaselineFresh(candidate?.commitSha, gitContext, { forceUse: useBaseline })) {
 				before = candidate;
 			} else {
 				console.log(
-					`ℹ️ Ignoring stale baseline at ${DEFAULT_BASELINE_PATH} (${candidate?.commitSha ?? "unknown"} does not match HEAD ${gitContext.headSha} or HEAD~1 ${gitContext.parentSha}).`,
+					`ℹ️ Ignoring stale baseline at ${DEFAULT_BASELINE_PATH} (${candidate?.commitSha ?? "unknown"} does not match HEAD ${gitContext.headSha} or HEAD~1 ${gitContext.parentSha}). Pass --use-baseline to reuse it.`,
 				);
 			}
 		}

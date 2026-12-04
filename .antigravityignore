@@ -5,6 +5,7 @@
 bundle/
 dist/
 dist-ssr/
+docs/api/
 storybook-static/
 coverage/
 playwright-report/

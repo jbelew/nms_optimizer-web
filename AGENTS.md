@@ -11,7 +11,7 @@ NMS Optimizer Web is a React-based frontend application for optimizing technolog
 
 ## Pre-Refactor Baseline Gate (Bundle / Runtime / SSG Refactors)
 
-Before modifying client runtime, styling, or SSG build inputs (`src/**` non-test files, `shared/**`, `public/**`, `index.html`, `vite.config.ts`, `package.json`, `scripts/generate-*.mjs`) in a multi-file refactor, run `bun run perf:baseline` to record bundle sizes and Desktop/Mobile Lighthouse Web Vitals to `/tmp/nms-perf-baseline.json`. Skip for ops-script, test-only, or documentation tasks.
+Before modifying client runtime, styling, or SSG build inputs (`src/**` non-test files, `shared/**`, `public/**`, `index.html`, `vite.config.ts`, `package.json`, `scripts/generate-*.mjs`) in a multi-file refactor, sync `origin/main` first and run `bun run perf:baseline` to record bundle sizes and Desktop/Mobile Lighthouse Web Vitals to `/tmp/nms-perf-baseline.json` (or pass `--use-baseline` / `<base-git-ref>` to `perf:compare`). Skip for ops-script, test-only, or documentation tasks.
 
 ## Verification Gate (Definition of Done)
 
@@ -25,7 +25,7 @@ Before marking any code task complete, execute this sequence (also enforced auto
 
 ## Key Gotchas
 
-- **Dev Server (`bun run dev`)**: Starts Vite on <http://localhost:5173> and requires the Python backend running on <http://127.0.0.1:5000>; bypasses SSG pre-rendering.
+- **Dev Server (`bun run dev`)**: Starts Vite on <http://localhost:5173> and requires the Python backend running on <http://127.0.0.1:5000>; bypasses SSG pre-rendering. After `bun install` upgrades Vite plugins, check for a running `vite` process (`pgrep -f node_modules/.bin/vite`) and remind the user to restart it.
 - **E2E Tests**: Rely on CI to run Playwright E2E suites; run locally (`bun run test:e2e:ci` or a single spec) only when actively debugging CI failures.
 - **Formatting**: Format touched files with `bunx prettier --write <touched-files>` (or let Lefthook format staged files on `git commit`) rather than running repo-wide `bun run format`.
 

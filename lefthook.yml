@@ -50,7 +50,7 @@ pre-commit:
         jobs:
           - name: typecheck
             tags: [types]
-            glob: "*.{ts,tsx,js,mjs,cjs}"
+            glob: "{*.{ts,tsx,js,mjs,cjs,d.ts},tsconfig.json,package.json,bun.lock}"
             run: bun run typecheck
 
           - name: test
@@ -60,7 +60,7 @@ pre-commit:
 
           - name: test-scripts
             tags: [test]
-            glob: "{scripts/*.{ts,js,mjs,cjs},scripts/**/*.{ts,js,mjs,cjs},functions/*.{ts,js,mjs,cjs},functions/**/*.{ts,js,mjs,cjs},shared/*.{ts,js,mjs,cjs},shared/**/*.{ts,js,mjs,cjs},public/_*,vite.config.ts,package.json,.size-limit.json,.env*}"
+            glob: "{scripts/*.{ts,js,mjs,cjs},scripts/**/*.{ts,js,mjs,cjs},functions/*.{ts,js,mjs,cjs},functions/**/*.{ts,js,mjs,cjs},shared/*.{ts,js,mjs,cjs},shared/**/*.{ts,js,mjs,cjs},public/_*,vite.config.ts,package.json,bun.lock,.releaserc.json,.github/actions/setup-node-env/action.yml,.github/workflows/ci.yml,.size-limit.json,.env*}"
             run: bun test --dots scripts/
 
           - name: verify-locales
@@ -88,7 +88,7 @@ pre-push:
         jobs:
           - name: test-scripts
             tags: [test]
-            glob: "{scripts/**,functions/**,shared/**,public/_*,vite.config.ts,package.json,.size-limit.json,.env*}"
+            glob: "{scripts/**,functions/**,shared/**,public/_*,vite.config.ts,package.json,bun.lock,.releaserc.json,.github/actions/setup-node-env/action.yml,.github/workflows/ci.yml,.size-limit.json,.env*}"
             run: bun test --dots scripts/
 
           - name: format
@@ -134,6 +134,11 @@ pre-push:
             tags: [test]
             glob: "{src/*.{ts,tsx,js,mjs,cjs},src/**/*.{ts,tsx,js,mjs,cjs},shared/*.{ts,tsx,js,mjs,cjs},shared/**/*.{ts,tsx,js,mjs,cjs}}"
             run: bun run test:related {push_files}
+
+          - name: test-config
+            tags: [test]
+            glob: "{vitest.setup.ts,vitest.config.ts,tsconfig.json,package.json,bun.lock}"
+            run: bun run test:unit
 
 commit-msg:
   commands:
