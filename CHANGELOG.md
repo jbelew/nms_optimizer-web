@@ -1,3 +1,9 @@
+## [8.10.3](https://github.com/jbelew/nms_optimizer-web/compare/v8.10.2...v8.10.3) (2026-12-04)
+
+### Bug Fixes
+
+* **ci:** match single-package Dependabot group PR titles in automerge ([fe01dfb](https://github.com/jbelew/nms_optimizer-web/commit/fe01dfb273e5f7fc289f59a5fe13d1aa64885600))
+
 ## [8.10.2](https://github.com/jbelew/nms_optimizer-web/compare/v8.10.1...v8.10.2) (2026-11-13)
 
 
