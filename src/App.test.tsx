@@ -7,7 +7,7 @@
 import { Suspense } from "react";
 import { TooltipProvider } from "@radix-ui/react-tooltip";
 import { Theme } from "@radix-ui/themes";
-import { fireEvent, render } from "@testing-library/react";
+import { act, fireEvent, render } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { vi } from "vitest";
 
@@ -422,6 +422,52 @@ describe("App", () => {
 			// userVisited should be marked as true by useEffect in AppContent
 			await vi.waitFor(() => {
 				expect(localStorage.getItem("userVisited")).toBe("true");
+			});
+		});
+	});
+
+	describe("OfflineBanner", () => {
+		beforeEach(() => {
+			lifecycleCoordinator.reset();
+			Object.defineProperty(navigator, "onLine", {
+				configurable: true,
+				value: true,
+			});
+		});
+
+		afterEach(() => {
+			Object.defineProperty(navigator, "onLine", {
+				configurable: true,
+				value: true,
+			});
+		});
+
+		test("should defer mounting OfflineBanner until IDLE when online", async () => {
+			const rendered = renderApp(["/"]);
+
+			await vi.waitFor(() => {
+				expect(lifecycleCoordinator.getPhase()).toBe("READY");
+			});
+			expect(rendered.queryByTestId("offline-banner")).not.toBeInTheDocument();
+
+			act(() => {
+				lifecycleCoordinator.transitionTo("IDLE");
+			});
+
+			expect(await rendered.findByTestId("offline-banner")).toBeInTheDocument();
+		});
+
+		test("should mount OfflineBanner immediately when offline before IDLE", async () => {
+			Object.defineProperty(navigator, "onLine", {
+				configurable: true,
+				value: false,
+			});
+
+			const rendered = renderApp(["/"]);
+
+			await vi.waitFor(() => {
+				expect(lifecycleCoordinator.getPhase()).toBe("READY");
+				expect(rendered.getByTestId("offline-banner")).toBeInTheDocument();
 			});
 		});
 	});

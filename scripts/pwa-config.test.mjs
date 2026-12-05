@@ -230,4 +230,27 @@ describe("Production HTML Preload & Critical-Path Invariants", () => {
 			}
 		},
 	);
+
+	itWhenBuilt(
+		"built index.html orders render-blocking /build/*.css stylesheets ahead of modulepreload links while preserving cascade order",
+		() => {
+			const indexHtmlPath = path.join(DIST, "index.html");
+			expect(fs.existsSync(indexHtmlPath)).toBe(true);
+			const html = fs.readFileSync(indexHtmlPath, "utf-8");
+
+			const firstModulePreloadIdx = html.search(/<link[^>]+rel="modulepreload"/);
+			const vendorCssIdx = html.search(
+				/<link[^>]+rel="stylesheet"[^>]+href="\/build\/vendor-ui-themes-[^"]+\.css"/,
+			);
+			const indexCssIdx = html.search(
+				/<link[^>]+rel="stylesheet"[^>]+href="\/build\/index-[^"]+\.css"/,
+			);
+
+			expect(firstModulePreloadIdx).toBeGreaterThan(-1);
+			expect(vendorCssIdx).toBeGreaterThan(-1);
+			expect(indexCssIdx).toBeGreaterThan(-1);
+			expect(vendorCssIdx).toBeLessThan(indexCssIdx);
+			expect(indexCssIdx).toBeLessThan(firstModulePreloadIdx);
+		},
+	);
 });

@@ -1,11 +1,12 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import type { TechTree } from "@/hooks/useTechTree/useTechTree";
 import * as useBreakpointModule from "@/hooks/useBreakpoint/useBreakpoint";
 import { useFetchTechTreeSuspense } from "@/hooks/useTechTree/useTechTree";
 import { usePlatformStore } from "@/store/app/platformStore";
+import { useUiStore } from "@/store/ui/uiStore";
 
 import { TechTree as TechTreeComponent } from "./TechTree";
 
@@ -124,6 +125,7 @@ describe("TechTree", () => {
 
 	beforeEach(() => {
 		vi.clearAllMocks();
+		useUiStore.setState({ isModuleSelectionDialogOpen: false });
 		vi.mocked(useBreakpointModule.useBreakpoint).mockReturnValue(true);
 		vi.mocked(usePlatformStore).mockImplementation((selector) =>
 			selector({ selectedPlatform: "standard" } as never),
@@ -293,5 +295,23 @@ describe("TechTree", () => {
 
 		expect(container.querySelector(".tech-tree-content")).not.toHaveClass("mt-4");
 		expect(container.querySelector(".tech-tree-content")).not.toHaveClass("lg:mt-0");
+	});
+
+	test("should defer mounting ModuleSelectionDialog until first open and keep it mounted after close for post-paint callbacks", async () => {
+		render(<TechTreeComponent />);
+
+		expect(screen.queryByTestId("module-selection-dialog")).not.toBeInTheDocument();
+
+		act(() => {
+			useUiStore.setState({ isModuleSelectionDialogOpen: true });
+		});
+
+		expect(await screen.findByTestId("module-selection-dialog")).toBeInTheDocument();
+
+		act(() => {
+			useUiStore.setState({ isModuleSelectionDialogOpen: false });
+		});
+
+		expect(screen.getByTestId("module-selection-dialog")).toBeInTheDocument();
 	});
 });

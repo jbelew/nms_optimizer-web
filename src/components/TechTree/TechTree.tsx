@@ -1,6 +1,6 @@
 import "./TechTreeSection.scss";
 
-import React, { Suspense, useEffect, useMemo, useRef } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Box, ScrollArea, Separator } from "@radix-ui/themes";
 import { useTranslation } from "react-i18next";
 
@@ -10,6 +10,7 @@ import { TechTreeRow } from "@/components/TechTreeRow/TechTreeRow";
 import { useBreakpoint } from "@/hooks/useBreakpoint/useBreakpoint";
 import { useFetchTechTreeSuspense } from "@/hooks/useTechTree/useTechTree";
 import { usePlatformStore } from "@/store/app/platformStore";
+import { useUiStore } from "@/store/ui/uiStore";
 import { lazyNamed } from "@/utils/system/lazyNamed";
 import { Logger } from "@/utils/system/monitoring";
 
@@ -123,6 +124,14 @@ const TechTreeSectionHeader: React.FC<{ section: string }> = ({ section }) => {
  */
 export const TechTree: React.FC<TechTreeProps> = ({ techTree: techTreeProp }) => {
 	const selectedPlatform = usePlatformStore((state) => state.selectedPlatform) || "standard";
+	const isModuleSelectionOpen = useUiStore((state) => state.isModuleSelectionDialogOpen);
+	const [hasMountedModuleSelection, setHasMountedModuleSelection] =
+		useState(isModuleSelectionOpen);
+
+	if (isModuleSelectionOpen && !hasMountedModuleSelection) {
+		setHasMountedModuleSelection(true);
+	}
+
 	const fetchedTechTree = useFetchTechTreeSuspense(selectedPlatform);
 	const techTree = techTreeProp || fetchedTechTree;
 	const isLarge = useBreakpoint("1024px");
@@ -229,9 +238,11 @@ export const TechTree: React.FC<TechTreeProps> = ({ techTree: techTreeProp }) =>
 					{content}
 				</ScrollArea>
 			:	<Box mt="4">{content}</Box>}
-			<Suspense fallback={null}>
-				<ModuleSelectionDialog />
-			</Suspense>
+			{hasMountedModuleSelection ?
+				<Suspense fallback={null}>
+					<ModuleSelectionDialog />
+				</Suspense>
+			:	null}
 		</>
 	);
 };

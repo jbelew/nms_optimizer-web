@@ -80,6 +80,37 @@ const subscribeToLifecycle = (callback: () => void): (() => void) =>
 const getLifecycleIsReady = (): boolean => lifecycleCoordinator.isReady();
 
 /**
+ * Snapshot reader indicating whether the application has reached `IDLE`.
+ *
+ * @returns `true` once deferred idle services are active.
+ */
+const getLifecycleIsIdle = (): boolean => lifecycleCoordinator.getPhase() === "IDLE";
+
+/**
+ * Subscribes a React external store listener to browser `online` / `offline` events.
+ *
+ * @param callback - Listener invoked when network connectivity changes.
+ *
+ * @returns Unsubscribe function.
+ */
+const subscribeToConnectivity = (callback: () => void): (() => void) => {
+	window.addEventListener("online", callback);
+	window.addEventListener("offline", callback);
+
+	return () => {
+		window.removeEventListener("online", callback);
+		window.removeEventListener("offline", callback);
+	};
+};
+
+/**
+ * Snapshot reader indicating whether the browser currently reports offline status.
+ *
+ * @returns `true` when `navigator.onLine` is `false`.
+ */
+const getIsOffline = (): boolean => (typeof navigator !== "undefined" ? !navigator.onLine : false);
+
+/**
  * Inner component that manages core data loading and dialog orchestration.
  *
  * @remarks
@@ -221,6 +252,7 @@ const AppContent: FC = () => {
  * - Global update detection for the PWA via lazy-loaded `UpdatePromptDialog` wrapped in `<Suspense>`,
  *   triggered only when a `"new-version-available"` event arrives.
  * - Root-level error handling via lazy-loaded `ErrorDialog` wrapped in `<Suspense>` when an error is active.
+ * - Offline connectivity overlay via lazy-loaded `OfflineBanner` wrapped in `<Suspense>`, deferred until `IDLE` when online and mounted immediately when offline.
  *
  * It wraps the entire application in a `DialogProvider` to enable routed modals.
  *
@@ -229,6 +261,7 @@ const AppContent: FC = () => {
  * @see {@link DialogProvider}
  * @see {@link Seo}
  * @see {@link ErrorDialog}
+ * @see {@link OfflineBanner}
  * @see {@link UpdatePromptDialog}
  *
  * @component
@@ -243,6 +276,12 @@ const AppContent: FC = () => {
 const App: FC = () => {
 	const showError = useOptimizeStore((s) => s.status.type === "error");
 	const [pendingUpdateEvent, setPendingUpdateEvent] = useState<CustomEvent | null>(null);
+	const isOffline = useSyncExternalStore(subscribeToConnectivity, getIsOffline, () => false);
+	const isIdle = useSyncExternalStore(
+		subscribeToLifecycle,
+		getLifecycleIsIdle,
+		getLifecycleIsIdle,
+	);
 
 	// Initialize file handling for PWA file association
 	useFileHandling();
@@ -288,9 +327,11 @@ const App: FC = () => {
 
 	return (
 		<DialogProvider>
-			<Suspense fallback={null}>
-				<OfflineBanner />
-			</Suspense>
+			{isOffline || isIdle ?
+				<Suspense fallback={null}>
+					<OfflineBanner />
+				</Suspense>
+			:	null}
 
 			<AppContent />
 
