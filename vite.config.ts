@@ -600,6 +600,22 @@ export default defineConfig(async ({ command: _command, mode }): Promise<UserCon
 									urlPattern: /\/assets\/locales\/.*\/translation\.json$/,
 								},
 								{
+									handler: "StaleWhileRevalidate",
+									method: "GET",
+									options: {
+										cacheableResponse: {
+											statuses: [0, 200],
+										},
+										cacheName: "api-catalog-cache",
+										expiration: {
+											maxAgeSeconds: 60 * 60 * 24, // 1 day
+											maxEntries: 50,
+										},
+									},
+									urlPattern:
+										/^https:\/\/api\.nms-optimizer\.app\/(?:platforms(?:[/?#].*)?|tech_tree\/.*)$/,
+								},
+								{
 									handler: "NetworkFirst",
 									method: "GET",
 									options: {

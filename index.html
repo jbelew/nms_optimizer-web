@@ -168,11 +168,7 @@
 						document.head.appendChild(link);
 					};
 
-					preload(
-						"/assets/locales/" + detectedLng + "/translation.json",
-						"fetch",
-						"application/json",
-					);
+					preload("/assets/locales/" + detectedLng + "/translation.json", "fetch");
 					preload(apiUrl + "/platforms", "fetch");
 
 					let platform = "standard";
@@ -341,14 +337,6 @@
 			type="font/woff2"
 			crossorigin="anonymous"
 			fetchpriority="high"
-		/>
-		<link
-			rel="preload"
-			href="/assets/fonts/acumin.woff2"
-			as="font"
-			type="font/woff2"
-			crossorigin="anonymous"
-			fetchpriority="low"
 		/>
 		<link
 			rel="preload"
@@ -691,11 +679,5 @@
 			</header>
 			<!-- SSG content and navigation are injected here during the build process -->
 		</div>
-
-		<script
-			defer
-			src="https://static.cloudflareinsights.com/beacon.min.js"
-			data-cf-beacon='{"token": "614f4aacf3d1446bae6719e156ecc36e", "spa": true}'
-		></script>
 	</body>
 </html>

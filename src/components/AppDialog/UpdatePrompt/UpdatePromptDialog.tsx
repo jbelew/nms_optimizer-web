@@ -104,17 +104,30 @@ export const UpdatePrompt: FC<UpdatePromptProps> = ({ isOpen, onDismiss, onRefre
 };
 
 /**
+ * Props for the {@link UpdatePromptDialog} orchestrator component.
+ *
+ * @category Components
+ */
+export interface UpdatePromptDialogProps {
+	/**
+	 * Optional `"new-version-available"` event captured before this lazy dialog mounted.
+	 */
+	initialEvent?: CustomEvent | null;
+}
+
+/**
  * Orchestrates the in-app PWA update notification flow.
  *
  * @remarks
- * Listens for the `"new-version-available"` custom event on `window`, dynamically
- * imports {@link verifyStagedUpdateFreshness}
- * to keep `setupServiceWorker` out of the initial entry bundle, emits analytics
- * telemetry when an update prompt is displayed, and delegates confirmation to
+ * Listens for the `"new-version-available"` custom event on `window` (and processes an optional
+ * `initialEvent` forwarded from a lazy mount wrapper), dynamically imports
+ * {@link verifyStagedUpdateFreshness} to keep `setupServiceWorker` out of the initial entry bundle,
+ * emits analytics telemetry when an update prompt is displayed, and delegates confirmation to
  * {@link applyStagedServiceWorkerUpdate}.
  *
  * @returns The rendered {@link UpdatePrompt} dialog, or `null` when no verified update is pending.
  *
+ * @see {@link UpdatePromptDialogProps}
  * @see {@link UpdatePrompt}
  * @see {@link trackVirtualPageView}
  * @see {@link ./UpdatePromptDialog.test.tsx Unit Tests}
@@ -130,11 +143,12 @@ export const UpdatePrompt: FC<UpdatePromptProps> = ({ isOpen, onDismiss, onRefre
  * // mounts update listener and renders dialog when a verified update arrives
  * ```
  */
-export const UpdatePromptDialog: FC = () => {
+export const UpdatePromptDialog: FC<UpdatePromptDialogProps> = ({ initialEvent = null }) => {
 	const { t } = useTranslation();
 	const [showUpdatePrompt, setShowUpdatePrompt] = useState(false);
 	const hasDismissedRef = useRef(false);
 	const updateSWRef = useRef<((reloadPage?: boolean) => Promise<void>) | undefined>(undefined);
+	const handledInitialEventRef = useRef<CustomEvent | null>(null);
 
 	useEffect(() => {
 		const handleNewVersion = async (event: Event) => {
@@ -168,12 +182,17 @@ export const UpdatePromptDialog: FC = () => {
 			}
 		};
 
+		if (initialEvent && handledInitialEventRef.current !== initialEvent) {
+			handledInitialEventRef.current = initialEvent;
+			void handleNewVersion(initialEvent);
+		}
+
 		window.addEventListener("new-version-available", handleNewVersion);
 
 		return () => {
 			window.removeEventListener("new-version-available", handleNewVersion);
 		};
-	}, []);
+	}, [initialEvent]);
 
 	useEffect(() => {
 		if (showUpdatePrompt) {

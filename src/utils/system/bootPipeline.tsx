@@ -19,7 +19,7 @@ import type { setupServiceWorkerRegistration } from "@/utils/system/setupService
 import { fetchTechTreeAsync } from "@/hooks/useTechTree/useTechTree";
 import { Root } from "@/Root";
 import { fetchPlatforms, resolveInitialPlatform } from "@/store/app/platformStore";
-import { initializeAnalytics } from "@/utils/analytics/tracking";
+import { initializeAnalytics, registerWebVitals } from "@/utils/analytics/tracking";
 import { performBootstrapMigrations } from "@/utils/system/bootstrap";
 import {
 	handleFatalBootstrapError,
@@ -150,8 +150,10 @@ const registerSentryDeferredTask = (
  * Registers default background capabilities into the {@link LifecycleCoordinator} deferred task registry.
  *
  * @remarks
- * Registers non-critical background services to run during browser idle cycles once the application
- * enters the `IDLE` phase:
+ * Attaches Core Web Vitals observers immediately when entering `READY` (reusing the
+ * analytics pre-initialization queue and hide-flush so slow mobile bounces are not dropped),
+ * and registers non-critical background services to run during browser idle cycles once the
+ * application enters the `IDLE` phase:
  * 1. `api-preload`: Initial state preloading for platforms and tech tree (priority 10).
  * 2. `ga4-analytics`: GA4 analytics client and event tracker initialization (priority 5).
  * 3. `sentry-monitoring`: Deferred Sentry error monitoring initialization when enabled (priority 2).
@@ -163,6 +165,7 @@ const registerSentryDeferredTask = (
  * @returns Side-effects only.
  *
  * @see {@link preloadInitialState}
+ * @see {@link registerWebVitals}
  * @see {@link initializeAnalytics}
  * @see {@link initializeSentry}
  * @see {@link setupServiceWorkerRegistration}
@@ -179,6 +182,16 @@ export const registerDefaultDeferredServices = (
 	coordinator: LifecycleCoordinator,
 	options?: { enableSentry?: boolean },
 ): void => {
+	// 0. Attach Core Web Vitals observers on READY so early bounces still report LCP/FCP/TTFB
+	coordinator.onPhase("READY", () => {
+		void registerWebVitals().catch((error) => {
+			Logger.error('Ready task "web-vitals" failed:', error, {
+				level: "error",
+				tags: { area: "deferred-services", task: "web-vitals" },
+			});
+		});
+	});
+
 	// 1. Initial API state preloading (priority 10)
 	coordinator.registerDeferredTask({
 		name: "api-preload",

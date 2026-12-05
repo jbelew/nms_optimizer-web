@@ -7,7 +7,7 @@
 import { Suspense } from "react";
 import { TooltipProvider } from "@radix-ui/react-tooltip";
 import { Theme } from "@radix-ui/themes";
-import { act, fireEvent, render } from "@testing-library/react";
+import { fireEvent, render } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { vi } from "vitest";
 
@@ -17,6 +17,7 @@ import { useOptimizeStore } from "@/store/ui/uiStore";
 import { routes } from "./routes";
 import { usePlatformStore } from "./store/app/platformStore";
 import { sendEvent } from "./utils/analytics/tracking";
+import * as browserEnvironment from "./utils/browser/environment";
 import { lifecycleCoordinator } from "./utils/system/lifecycleCoordinator";
 
 vi.mock("react-i18next", async () => {
@@ -334,34 +335,43 @@ describe("App", () => {
 			lifecycleCoordinator.reset();
 		});
 
-		test("should defer mounting WelcomeDialog until LifecycleCoordinator reaches IDLE", async () => {
+		test("should mount WelcomeDialog immediately when LifecycleCoordinator reaches READY without waiting for IDLE", async () => {
 			localStorage.removeItem("userVisited");
 
 			const rendered = renderApp(["/"]);
 
-			// Wait for App to mount and signal READY; WelcomeDialog must NOT be mounted during READY
+			// Wait for App to mount and signal READY; WelcomeDialog must mount immediately on READY
 			await vi.waitFor(() => {
 				expect(lifecycleCoordinator.getPhase()).toBe("READY");
-			});
-			expect(rendered.queryAllByText("dialogs.titles.welcome")).toHaveLength(0);
-
-			// Once the application transitions to IDLE, WelcomeDialog mounts
-			act(() => {
-				lifecycleCoordinator.transitionTo("IDLE");
-			});
-
-			await vi.waitFor(() => {
 				expect(rendered.getAllByText("dialogs.titles.welcome")[0]).toBeInTheDocument();
 				expect(rendered.getByText("dialogs.welcome.description")).toBeInTheDocument();
 			});
+			expect(lifecycleCoordinator.getPhase()).toBe("READY");
+		});
+
+		test("should not show WelcomeDialog for bots even after reaching READY", async () => {
+			localStorage.removeItem("userVisited");
+			const isBotSpy = vi.spyOn(browserEnvironment, "isBot").mockReturnValue(true);
+
+			try {
+				const rendered = renderApp(["/"]);
+
+				await vi.waitFor(() => {
+					expect(lifecycleCoordinator.getPhase()).toBe("READY");
+				});
+				expect(rendered.queryAllByText("dialogs.titles.welcome")).toHaveLength(0);
+			} finally {
+				isBotSpy.mockRestore();
+			}
 		});
 
 		test("should not show WelcomeDialog if already visited", async () => {
 			localStorage.setItem("userVisited", "true");
 
 			const rendered = renderApp(["/"]);
-			act(() => {
-				lifecycleCoordinator.transitionTo("IDLE");
+
+			await vi.waitFor(() => {
+				expect(lifecycleCoordinator.getPhase()).toBe("READY");
 			});
 
 			// Should not show welcome dialog
@@ -373,11 +383,8 @@ describe("App", () => {
 			localStorage.removeItem("userVisited");
 
 			const rendered = renderApp(["/"]);
-			act(() => {
-				lifecycleCoordinator.transitionTo("IDLE");
-			});
 
-			// Find the "Get Started" button in the footer
+			// Find the "Get Started" button in the footer once READY mounts WelcomeDialog
 			const footers = await rendered.findAllByTestId("app-dialog-footer");
 			const getStartedButton = await vi.waitFor(() => {
 				const btn = Array.from(footers[0].querySelectorAll("button")).find(
@@ -400,12 +407,10 @@ describe("App", () => {
 
 			// Route /instructions has its own dialog
 			const rendered = renderApp(["/instructions"]);
-			act(() => {
-				lifecycleCoordinator.transitionTo("IDLE");
-			});
 
 			// Welcome dialog title should NOT be in the document
 			await vi.waitFor(() => {
+				expect(lifecycleCoordinator.getPhase()).toBe("READY");
 				const welcomeTitle = rendered.queryAllByText("dialogs.titles.welcome");
 				expect(welcomeTitle.length).toBe(0);
 			});

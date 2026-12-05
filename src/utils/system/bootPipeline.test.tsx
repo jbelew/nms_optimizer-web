@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fetchTechTreeAsync } from "@/hooks/useTechTree/useTechTree";
 import { fetchPlatforms, resolveInitialPlatform } from "@/store/app/platformStore";
-import { initializeAnalytics } from "@/utils/analytics/tracking";
+import { initializeAnalytics, registerWebVitals } from "@/utils/analytics/tracking";
 import { setupServiceWorkerRegistration } from "@/utils/system/setupServiceWorker";
 
 import type * as MonitoringModule from "./monitoring";
@@ -24,6 +24,7 @@ vi.mock("./bootstrap", () => ({
 
 vi.mock("@/utils/analytics/tracking", () => ({
 	initializeAnalytics: vi.fn(),
+	registerWebVitals: vi.fn(() => Promise.resolve()),
 }));
 
 vi.mock("@/store/app/platformStore", () => ({
@@ -606,6 +607,29 @@ describe("bootPipeline", () => {
 				"ga4-analytics",
 				"service-worker",
 			]);
+		});
+
+		it("should attach Web Vitals observers on READY while keeping gtag, Sentry, and SW deferred until IDLE", async () => {
+			const coordinator = new LifecycleCoordinator({ autoTransitionToIdle: false });
+			registerDefaultDeferredServices(coordinator, { enableSentry: true });
+
+			expect(registerWebVitals).not.toHaveBeenCalled();
+			expect(initializeAnalytics).not.toHaveBeenCalled();
+			expect(initializeSentry).not.toHaveBeenCalled();
+			expect(setupServiceWorkerRegistration).not.toHaveBeenCalled();
+
+			coordinator.markReady();
+
+			expect(registerWebVitals).toHaveBeenCalledTimes(1);
+			expect(initializeAnalytics).not.toHaveBeenCalled();
+			expect(initializeSentry).not.toHaveBeenCalled();
+			expect(setupServiceWorkerRegistration).not.toHaveBeenCalled();
+
+			await coordinator.flushDeferredTasks();
+
+			expect(initializeAnalytics).toHaveBeenCalledTimes(1);
+			expect(initializeSentry).toHaveBeenCalledTimes(1);
+			expect(setupServiceWorkerRegistration).toHaveBeenCalledTimes(1);
 		});
 
 		it("should execute registered deferred services when IDLE is reached or flushed", async () => {

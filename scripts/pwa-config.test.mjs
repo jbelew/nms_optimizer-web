@@ -112,6 +112,39 @@ describe("PWA Configuration & Manifest", () => {
 		expect(swContent).toMatch(/networkTimeoutSeconds:\s*3/);
 	});
 
+	itWhenBuilt(
+		"sw.js routes static catalog API endpoints (/platforms, /tech_tree/*) via StaleWhileRevalidate ahead of general api-cache NetworkFirst",
+		() => {
+			expect(swContent).toBeTruthy();
+			const catalogMatch = swContent.match(
+				/registerRoute\(\/([^,]+)\/,new \w+\.StaleWhileRevalidate\(\{cacheName:"api-catalog-cache"/,
+			);
+			const fallbackApiMatch = swContent.match(
+				/registerRoute\(\/([^,]+)\/,new \w+\.NetworkFirst\(\{cacheName:"api-cache"/,
+			);
+			expect(catalogMatch).not.toBeNull();
+			expect(fallbackApiMatch).not.toBeNull();
+			expect(catalogMatch.index).toBeLessThan(fallbackApiMatch.index);
+
+			const catalogPattern = new RegExp(catalogMatch[1]);
+			const fallbackPattern = new RegExp(fallbackApiMatch[1]);
+
+			expect(catalogPattern.test("https://api.nms-optimizer.app/platforms")).toBe(true);
+			expect(catalogPattern.test("https://api.nms-optimizer.app/tech_tree/standard")).toBe(
+				true,
+			);
+			expect(catalogPattern.test("https://api.nms-optimizer.app/tech_tree/exosuit")).toBe(
+				true,
+			);
+			expect(
+				catalogPattern.test("https://api.nms-optimizer.app/analytics/performance_data"),
+			).toBe(false);
+			expect(
+				fallbackPattern.test("https://api.nms-optimizer.app/analytics/performance_data"),
+			).toBe(true);
+		},
+	);
+
 	itWhenBuilt("sw.js contains no duplicate precache URLs", () => {
 		expect(swContent).toBeTruthy();
 		const urls = [...swContent.matchAll(/\{url:"([^"]+)"/g)].map((m) => m[1]);
@@ -161,4 +194,40 @@ describe("PWA Configuration & Manifest", () => {
 		expect(swContent).toBeTruthy();
 		expect(swContent).not.toMatch(/\{url:"[^"]*\.md"/);
 	});
+});
+
+describe("Production HTML Preload & Critical-Path Invariants", () => {
+	const distExists = fs.existsSync(DIST);
+	const itWhenBuilt = distExists ? it : it.skip;
+
+	itWhenBuilt(
+		"built index.html omits hardcoded Cloudflare beacon, omits acumin.woff2 preload, and excludes lazy vendor chunks from modulepreload",
+		() => {
+			const indexHtmlPath = path.join(DIST, "index.html");
+			expect(fs.existsSync(indexHtmlPath)).toBe(true);
+			const html = fs.readFileSync(indexHtmlPath, "utf-8");
+
+			expect(html).not.toContain("static.cloudflareinsights.com/beacon.min.js");
+			expect(html).not.toMatch(
+				/rel="preload"[^>]*acumin\.woff2|acumin\.woff2[^>]*rel="preload"/,
+			);
+
+			const fontsCss = fs.readFileSync(path.join(ROOT, "src/assets/css/fonts.css"), "utf-8");
+			expect(fontsCss).toContain("font-family: Acumin");
+
+			const modulePreloads = [
+				...html.matchAll(/<link[^>]+rel="modulepreload"[^>]+href="([^"]+)"/g),
+			].map((m) => m[1]);
+
+			for (const lazyPrefix of [
+				"vendor-markdown",
+				"vendor-markdown-lib",
+				"vendor-charts",
+				"vendor-html-to-image",
+				"vendor-telemetry",
+			]) {
+				expect(modulePreloads.some((href) => href.includes(lazyPrefix))).toBe(false);
+			}
+		},
+	);
 });

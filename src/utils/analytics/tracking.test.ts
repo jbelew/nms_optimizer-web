@@ -319,6 +319,65 @@ describe("Analytics Tracking", () => {
 			}
 		});
 
+		it("should register Web Vitals observers idempotently across early READY registration and later initializeAnalytics", async () => {
+			fetchMock.mockResolvedValue(new Response(null, { status: 200 }));
+
+			await tracking.registerWebVitals();
+			await tracking.initializeAnalytics();
+
+			expect(onCLS).toHaveBeenCalledTimes(1);
+			expect(onINP).toHaveBeenCalledTimes(1);
+			expect(onFCP).toHaveBeenCalledTimes(1);
+			expect(onLCP).toHaveBeenCalledTimes(1);
+			expect(onTTFB).toHaveBeenCalledTimes(1);
+		});
+
+		it("should queue early LCP metrics registered before initializeAnalytics and flush them via server relay on visibilitychange hidden", async () => {
+			await tracking.registerWebVitals();
+
+			const lcpCallback = vi.mocked(onLCP).mock.calls[0]?.[0];
+			expect(lcpCallback).toBeDefined();
+
+			lcpCallback?.({
+				attribution: {
+					elementRenderDelay: 0,
+					resourceLoadDelay: 0,
+					resourceLoadDuration: 0,
+					target: "div.app-header__logo-text",
+					timeToFirstByte: 0,
+				},
+				delta: 2740,
+				entries: [],
+				id: "v5-12345-67890",
+				name: "LCP",
+				navigationId: 1,
+				navigationType: "navigate",
+				rating: "needs-improvement",
+				value: 2740,
+			});
+
+			expect(getDataLayerEntries()).toHaveLength(0);
+			expect(sendBeaconMock).not.toHaveBeenCalled();
+
+			Object.defineProperty(document, "visibilityState", {
+				configurable: true,
+				value: "hidden",
+			});
+			documentListeners.visibilitychange?.forEach((fn) => fn());
+
+			expect(sendBeaconMock).toHaveBeenCalledTimes(1);
+			const [, beaconPayload] = sendBeaconMock.mock.calls[0];
+			const bodyText =
+				beaconPayload instanceof Blob ? await beaconPayload.text() : String(beaconPayload);
+			expect(bodyText).toContain('"metric_name":"LCP"');
+			expect(bodyText).toContain('"metric_value":2740');
+
+			Object.defineProperty(document, "visibilityState", {
+				configurable: true,
+				value: "visible",
+			});
+		});
+
 		it.each([
 			{ probe: "google-analytics.com", reason: "e.g. Pi-hole DNS sinkhole" },
 			{ probe: "googletagmanager.com", reason: "e.g. script blocker" },

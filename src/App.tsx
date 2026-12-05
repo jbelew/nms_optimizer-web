@@ -1,10 +1,10 @@
 import type { FC } from "react";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet, useLocation } from "react-router-dom";
 
-import { ErrorDialog } from "@/components/AppDialog/Error/ErrorDialog";
-import { UpdatePromptDialog } from "@/components/AppDialog/UpdatePrompt/UpdatePromptDialog";
+import type { UpdatePromptDialogProps } from "@/components/AppDialog/UpdatePrompt/UpdatePromptDialog";
+import { loadWelcomeDialog } from "@/components/AppDialog/Welcome/welcomeDialogLoader";
 import { useOptimizeStore } from "@/store/ui/uiStore";
 import { formatErrorDocumentTitle } from "@shared/page-metadata.js";
 
@@ -20,6 +20,14 @@ import { lifecycleCoordinator } from "./utils/system/lifecycleCoordinator";
 import { Logger } from "./utils/system/monitoring";
 
 /**
+ * Lazy-loaded dialog displaying optimization and server error states.
+ */
+const ErrorDialog = lazyNamed(
+	() => import("@/components/AppDialog/Error/ErrorDialog"),
+	"ErrorDialog",
+);
+
+/**
  * Lazy-loaded component that displays a banner when the user is offline.
  *
  * @category Components
@@ -32,9 +40,17 @@ const OfflineBanner = lazyNamed(() => import("./components/OfflineBanner/Offline
 const ShareLinkDialog = lazyNamed(() => import("./components/AppDialog/ShareLink/ShareLinkDialog"));
 
 /**
+ * Lazy-loaded orchestrator for in-app PWA update notifications.
+ */
+const UpdatePromptDialog = lazyNamed<UpdatePromptDialogProps, "UpdatePromptDialog">(
+	() => import("@/components/AppDialog/UpdatePrompt/UpdatePromptDialog"),
+	"UpdatePromptDialog",
+);
+
+/**
  * Lazy-loaded dialog for the initial application welcome and introduction.
  */
-const WelcomeDialog = lazyNamed(() => import("./components/AppDialog/Welcome/WelcomeDialog"));
+const WelcomeDialog = lazyNamed(loadWelcomeDialog);
 
 /**
  * Lazy-loaded orchestrator for route-based modal dialogs.
@@ -43,6 +59,25 @@ const RoutedDialogs = lazyNamed(
 	() => import("./components/RoutedDialogs/RoutedDialogs"),
 	"RoutedDialogs",
 );
+
+/**
+ * Subscribes a React external store listener to {@link lifecycleCoordinator} phase transitions.
+ *
+ * @param callback - Listener invoked whenever the lifecycle phase changes.
+ *
+ * @returns Unsubscribe function.
+ */
+const subscribeToLifecycle = (callback: () => void): (() => void) =>
+	lifecycleCoordinator.subscribe(() => {
+		callback();
+	});
+
+/**
+ * Snapshot reader indicating whether the application has reached `READY` (or `IDLE`).
+ *
+ * @returns `true` once the primary view is ready.
+ */
+const getLifecycleIsReady = (): boolean => lifecycleCoordinator.isReady();
 
 /**
  * Inner component that manages core data loading and dialog orchestration.
@@ -76,7 +111,11 @@ const AppContent: FC = () => {
 	// Synchronize URL parameters with store state within the DialogProvider context
 	useUrlSync();
 
-	const [isIdle, setIsIdle] = useState(() => lifecycleCoordinator.getPhase() === "IDLE");
+	const isReady = useSyncExternalStore(
+		subscribeToLifecycle,
+		getLifecycleIsReady,
+		getLifecycleIsReady,
+	);
 	const [welcomeDismissed, setWelcomeDismissed] = useState(false);
 
 	useEffect(() => {
@@ -94,12 +133,12 @@ const AppContent: FC = () => {
 			return;
 		}
 
-		return lifecycleCoordinator.onPhase("IDLE", () => {
-			setIsIdle(true);
-		});
+		// Begin fetching the WelcomeDialog chunk immediately for first-time visitors
+		// so it resolves alongside initial READY paint instead of waiting for IDLE.
+		void loadWelcomeDialog().catch(() => {});
 	}, [activeDialog, userVisited, markUserVisited]);
 
-	const showWelcome = !welcomeDismissed && !userVisited && !activeDialog && !isBot() && isIdle;
+	const showWelcome = !welcomeDismissed && !userVisited && !activeDialog && !isBot() && isReady;
 
 	/**
 	 * Dismisses the welcome dialog and records the visit.
@@ -179,8 +218,9 @@ const AppContent: FC = () => {
  * This component sets up the high-level application environment, including:
  * - SEO metadata, document title, and `page_view` telemetry via {@link Seo}.
  * - URL validation and sanitization.
- * - Global update detection for the PWA via {@link UpdatePromptDialog}.
- * - Root-level error handling via ErrorDialog.
+ * - Global update detection for the PWA via lazy-loaded `UpdatePromptDialog` wrapped in `<Suspense>`,
+ *   triggered only when a `"new-version-available"` event arrives.
+ * - Root-level error handling via lazy-loaded `ErrorDialog` wrapped in `<Suspense>` when an error is active.
  *
  * It wraps the entire application in a `DialogProvider` to enable routed modals.
  *
@@ -202,9 +242,25 @@ const AppContent: FC = () => {
  */
 const App: FC = () => {
 	const showError = useOptimizeStore((s) => s.status.type === "error");
+	const [pendingUpdateEvent, setPendingUpdateEvent] = useState<CustomEvent | null>(null);
 
 	// Initialize file handling for PWA file association
 	useFileHandling();
+
+	// Listen for staged PWA updates without eagerly fetching UpdatePromptDialog during initial boot
+	useEffect(() => {
+		const handleNewVersion = (event: Event) => {
+			if (event instanceof CustomEvent) {
+				setPendingUpdateEvent(event);
+			}
+		};
+
+		window.addEventListener("new-version-available", handleNewVersion);
+
+		return () => {
+			window.removeEventListener("new-version-available", handleNewVersion);
+		};
+	}, []);
 
 	// Automatically signal readiness to dismiss splash screen if a global error occurs
 	useEffect(() => {
@@ -238,11 +294,19 @@ const App: FC = () => {
 
 			<AppContent />
 
-			{/* Error dialog - rendered at App level so it's always available */}
-			<ErrorDialog />
+			{/* Error dialog - rendered at App level only when an error is active */}
+			{showError ?
+				<Suspense fallback={null}>
+					<ErrorDialog />
+				</Suspense>
+			:	null}
 
-			{/* Update prompt - manages its own lifecycle and analytics */}
-			<UpdatePromptDialog />
+			{/* Update prompt - lazy-loaded only once a staged PWA update event fires */}
+			{pendingUpdateEvent ?
+				<Suspense fallback={null}>
+					<UpdatePromptDialog initialEvent={pendingUpdateEvent} />
+				</Suspense>
+			:	null}
 		</DialogProvider>
 	);
 };

@@ -122,6 +122,8 @@ let memorySessionState: null | StoredSessionState = null;
 let lastInteractedTargetSelector = "";
 /** Cached promise for ad-blocker detection. */
 let adBlockerDetectionPromise: null | Promise<boolean> = null;
+/** Cached promise for idempotent Core Web Vitals observer registration. */
+let webVitalsRegistrationPromise: null | Promise<void> = null;
 /** Cached result of ad-blocker detection. */
 let adBlockerResult: boolean | null = null;
 /** Active client ID for the session. */
@@ -1232,29 +1234,61 @@ const sendVitalsMetric = (metric: Metric): void => {
 };
 
 /**
- * Lazily imports `web-vitals/attribution` and attaches `PerformanceObserver` listeners.
+ * Lazily imports `web-vitals/attribution` and attaches `PerformanceObserver` listeners idempotently.
  *
  * @remarks
- * Triggered at the start of {@link initializeAnalytics} before awaiting the 3-second
- * ad-blocker probe so early `FCP`, `TTFB`, and `LCP` entries are observed immediately
- * and buffered until transport resolution completes.
+ * Safe to invoke on `READY` (ahead of `IDLE` GA4 initialization) as well as inside
+ * {@link initializeAnalytics} without double-registering observers. Early `FCP`, `TTFB`,
+ * and `LCP` entries are buffered in the pre-initialization event queue and flushed via the
+ * server relay on early `visibilitychange -> hidden` or `pagehide` if the visitor leaves
+ * before `IDLE` analytics initialization completes.
  *
- * @returns Resolves once all five Core Web Vitals observers are registered.
+ * @returns Resolves once all five Core Web Vitals observers are registered or when analytics is disabled.
+ *
+ * @throws {Error} Rethrows dynamic import or `PerformanceObserver` initialization failures after clearing the cached promise so a later retry can recover.
+ *
+ * @see {@link initializeAnalytics}
+ * @see {@link ./tracking.test.ts Unit Tests}
+ *
+ * @category Utilities
+ *
+ * @example
+ * ```ts
+ * await registerWebVitals();
+ * // attaches Core Web Vitals observers once
+ * ```
  */
-const registerWebVitals = async (): Promise<void> => {
-	const vitalsModule = await import("web-vitals/attribution");
-
-	if (typeof vitalsModule?.onCLS !== "function") {
+export const registerWebVitals = async (): Promise<void> => {
+	if (isAnalyticsDisabled()) {
 		return;
 	}
 
-	const { onCLS, onFCP, onINP, onLCP, onTTFB } = vitalsModule;
-	ensureInteractionTargetCaptureListeners();
-	onCLS(sendVitalsMetric, { generateTarget: generateInteractionTarget });
-	onINP(sendVitalsMetric, { generateTarget: generateInteractionTarget });
-	onFCP(sendVitalsMetric);
-	onLCP(sendVitalsMetric, { generateTarget: generateInteractionTarget });
-	onTTFB(sendVitalsMetric);
+	if (webVitalsRegistrationPromise) {
+		return webVitalsRegistrationPromise;
+	}
+
+	webVitalsRegistrationPromise = (async () => {
+		const vitalsModule = await import("web-vitals/attribution");
+
+		if (typeof vitalsModule?.onCLS !== "function") {
+			webVitalsRegistrationPromise = null;
+
+			return;
+		}
+
+		const { onCLS, onFCP, onINP, onLCP, onTTFB } = vitalsModule;
+		ensureInteractionTargetCaptureListeners();
+		onCLS(sendVitalsMetric, { generateTarget: generateInteractionTarget });
+		onINP(sendVitalsMetric, { generateTarget: generateInteractionTarget });
+		onFCP(sendVitalsMetric);
+		onLCP(sendVitalsMetric, { generateTarget: generateInteractionTarget });
+		onTTFB(sendVitalsMetric);
+	})().catch((error) => {
+		webVitalsRegistrationPromise = null;
+		throw error;
+	});
+
+	return webVitalsRegistrationPromise;
 };
 
 /**
@@ -1468,6 +1502,7 @@ export const resetAnalyticsForTesting = (): void => {
 	memorySessionState = null;
 	lastInteractedTargetSelector = "";
 	adBlockerDetectionPromise = null;
+	webVitalsRegistrationPromise = null;
 	adBlockerResult = null;
 	clientId = "";
 	currentPlatformType = null;
