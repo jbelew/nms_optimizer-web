@@ -1,3 +1,13 @@
+## [8.10.4](https://github.com/jbelew/nms_optimizer-web/compare/v8.10.3...v8.10.4) (2026-12-06)
+
+### Bug Fixes
+
+* **performance:** reduce mobile LCP bottlenecks across i18n, WelcomeDialog, and Workbox ([607fc15](https://github.com/jbelew/nms_optimizer-web/commit/607fc15cb200e07c06beb0f396c9473622402783)), closes [#867](https://github.com/jbelew/nms_optimizer-web/issues/867)
+
+### Performance Improvements
+
+* **lcp:** defer non-initial dialogs and hoist critical stylesheets ahead of modulepreload ([83ac0f4](https://github.com/jbelew/nms_optimizer-web/commit/83ac0f4635b4572987dda4cbfa50237c1da526fe))
+
 ## [8.10.3](https://github.com/jbelew/nms_optimizer-web/compare/v8.10.2...v8.10.3) (2026-12-04)
 
 ### Bug Fixes
