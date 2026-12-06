@@ -93,10 +93,11 @@
 /assets/video/*
   Cache-Control: public, max-age=31536000, stale-while-revalidate=86400
 
-# Translations and markdown content: can change on any deploy.
-# Cache for 1 minute, serve stale for 5 minutes during background revalidation.
+# Translations: can change on any deploy (purged at Cloudflare edge on deploy).
+# Browser max-age (1h) must exceed Cloudflare edge TTL (30m) so Age < max-age and
+# <link rel="preload" as="fetch"> stays fresh for i18next without a blocking 304 round-trip.
 /assets/locales/*
-  Cache-Control: public, max-age=60, stale-while-revalidate=300
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 
 # Always fresh: version check and service worker (PWA core).
 /version.json

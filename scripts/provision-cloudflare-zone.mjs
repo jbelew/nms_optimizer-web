@@ -267,16 +267,6 @@ function buildCacheRules(domain) {
 			action_parameters: {
 				browser_ttl: { mode: "respect_origin" },
 				cache: true,
-				edge_ttl: { default: 604800, mode: "override_origin" },
-			},
-			description: "Translation Locales (Cache on Edge, short on browser)",
-			expression: '(starts_with(http.request.uri.path, "/assets/locales/"))',
-		},
-		{
-			action: "set_cache_settings",
-			action_parameters: {
-				browser_ttl: { mode: "respect_origin" },
-				cache: true,
 				edge_ttl: { mode: "respect_origin" },
 			},
 			description: "Immutable Build Assets (Vite hashes)",
@@ -291,6 +281,16 @@ function buildCacheRules(domain) {
 			},
 			description: "Mutable Static Assets (Images/Fonts)",
 			expression: '(starts_with(http.request.uri.path, "/assets/"))',
+		},
+		{
+			action: "set_cache_settings",
+			action_parameters: {
+				browser_ttl: { mode: "respect_origin" },
+				cache: true,
+				edge_ttl: { default: 1800, mode: "override_origin" },
+			},
+			description: "Translation Locales (Edge TTL < Browser max-age so preloads stay fresh)",
+			expression: '(starts_with(http.request.uri.path, "/assets/locales/"))',
 		},
 		{
 			action: "set_cache_settings",

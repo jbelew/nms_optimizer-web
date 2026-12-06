@@ -203,14 +203,31 @@ describe("provisionCloudflareZone (provision-cloudflare-zone.mjs)", () => {
 			'starts_with(http.request.uri.path, "/about/")',
 		);
 
-		const staticAssetsRule = rules.find(
+		const staticAssetsIdx = rules.findIndex(
 			(rule) => rule.description === "Mutable Static Assets (Images/Fonts)",
 		);
-		expect(staticAssetsRule).toBeDefined();
+		const localesIdx = rules.findIndex((rule) =>
+			String(rule.expression).includes(
+				'starts_with(http.request.uri.path, "/assets/locales/")',
+			),
+		);
+
+		expect(staticAssetsIdx).toBeGreaterThanOrEqual(0);
+		expect(localesIdx).toBeGreaterThan(staticAssetsIdx);
+		expect(localesIdx).toBeLessThan(alwaysFreshIdx);
+
+		const staticAssetsRule = rules[staticAssetsIdx];
+		const localesRule = rules[localesIdx];
+
 		expect(staticAssetsRule.action_parameters).toEqual({
 			browser_ttl: { mode: "respect_origin" },
 			cache: true,
 			edge_ttl: { default: 31536000, mode: "override_origin" },
+		});
+		expect(localesRule.action_parameters).toEqual({
+			browser_ttl: { mode: "respect_origin" },
+			cache: true,
+			edge_ttl: { default: 1800, mode: "override_origin" },
 		});
 	});
 
