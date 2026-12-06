@@ -1,3 +1,9 @@
+## [8.10.5](https://github.com/jbelew/nms_optimizer-web/compare/v8.10.4...v8.10.5) (2026-12-06)
+
+### Performance Improvements
+
+* **cloudflare:** keep locale preloads fresh by ordering edge TTL below browser max-age ([71325fb](https://github.com/jbelew/nms_optimizer-web/commit/71325fb194010aa802bfb56fb719512db9b6b9a3))
+
 ## [8.10.4](https://github.com/jbelew/nms_optimizer-web/compare/v8.10.3...v8.10.4) (2026-12-06)
 
 ### Bug Fixes
