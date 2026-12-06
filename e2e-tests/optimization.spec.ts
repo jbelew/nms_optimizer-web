@@ -42,9 +42,9 @@ test.describe("End-to-End Optimization Flow", () => {
 		await expect(moduleSelectionButton).toBeVisible();
 		await moduleSelectionButton.click();
 
-		// 2. Verify dialog is open
+		// 2. Verify dialog is open (allow headroom for WebKit 2x software compositing + trace capture)
 		const dialog = page.getByRole("dialog");
-		await expect(dialog).toBeVisible();
+		await expect(dialog).toBeVisible({ timeout: 15000 });
 		await expect(dialog).toContainText(techName);
 
 		// 3. Select modules
