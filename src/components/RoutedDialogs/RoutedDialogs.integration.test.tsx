@@ -284,7 +284,12 @@ describe("Routed Dialogs & Page Registry Integration", () => {
 				const expectedTitle = i18n.t(dialog.dialogTitleKey!);
 				const matchingElements = await screen.findAllByText(expectedTitle);
 				expect(matchingElements.length).toBeGreaterThanOrEqual(1);
-				expect(await screen.findByText(`Markdown Content: ${fileKey}`)).toBeInTheDocument();
+				// First markdown dialog pays cold React.lazy import cost for react-markdown/remark-gfm under parallel test load
+				expect(
+					await screen.findByText(`Markdown Content: ${fileKey}`, undefined, {
+						timeout: 5000,
+					}),
+				).toBeInTheDocument();
 
 				const h3Heading = await screen.findByRole("heading", {
 					level: 3,
