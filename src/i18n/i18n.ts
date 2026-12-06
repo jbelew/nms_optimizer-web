@@ -47,7 +47,7 @@ export const nativeLanguageNames: { [key: string]: string } = {
  * // returns ["en"]
  * ```
  */
-export const resolveFallbackLng = (code: string): string[] => {
+const resolveFallbackLng = (code: string): string[] => {
 	const baseCode = typeof code === "string" ? code.split("-")[0] : "";
 
 	return languages.includes(baseCode) ? [] : ["en"];
