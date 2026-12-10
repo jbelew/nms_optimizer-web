@@ -56,12 +56,14 @@ vi.mock("@/components/AppDialog/Base/AppDialog", () => ({
 		content,
 		footer,
 		isOpen,
+		noSnippet,
 		onClose,
 		titleKey,
 	}: {
 		content?: React.ReactNode;
 		footer?: React.ReactNode;
 		isOpen?: boolean;
+		noSnippet?: boolean;
 		onClose?: () => void;
 		titleKey?: string;
 	}) => {
@@ -69,6 +71,7 @@ vi.mock("@/components/AppDialog/Base/AppDialog", () => ({
 
 		return (
 			<div
+				data-nosnippet={noSnippet ? "" : undefined}
 				data-testid="app-dialog"
 				role="dialog"
 			>
@@ -101,7 +104,9 @@ describe("ErrorDialog", () => {
 
 		render(<ErrorDialog />);
 
-		expect(await screen.findByTestId("app-dialog")).toBeInTheDocument();
+		const dialog = await screen.findByTestId("app-dialog");
+		expect(dialog).toBeInTheDocument();
+		expect(dialog).toHaveAttribute("data-nosnippet", "");
 		const banner = screen.getByText("errorContent.signalDisruption");
 		expect(banner).toBeInTheDocument();
 		expect(banner).toHaveClass("errorContent__title");

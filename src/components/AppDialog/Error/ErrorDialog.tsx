@@ -32,9 +32,9 @@ interface ErrorDialogProps {
  * @remarks
  * This component is designed to be rendered at the root level of the application.
  * It listens to the global error state from `useOptimizeStore`, renders a user-friendly
- * disruption message with GitHub issue reporting links, displays stack details via
- * {@link ErrorDisplay}, and triggers automated error analytics. It also accepts props
- * for controlled use in testing and Storybook.
+ * disruption message marked `data-nosnippet` with GitHub issue reporting links, displays
+ * stack details via {@link ErrorDisplay}, and triggers automated error analytics. It also
+ * accepts props for controlled use in testing and Storybook.
  *
  * @returns The rendered error dialog, or `null` if no error is active.
  *
@@ -125,6 +125,7 @@ export const ErrorDialog: FC<ErrorDialogProps> = ({ isOpen: propIsOpen, onClose:
 			content={content}
 			footer={footer}
 			isOpen={isError}
+			noSnippet
 			onClose={handleClose}
 			title={t("dialogs.titles.serverError")}
 			titleKey="dialogs.titles.serverError"

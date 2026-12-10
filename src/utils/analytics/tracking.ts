@@ -9,7 +9,7 @@
  * Encapsulates:
  * - Disabled, non-production hostname, and bot/crawler guards across both client and server-relay paths.
  * - Client ID resolution (`_ga` cookie, `localStorage`, or generated `web_<ts>_<rand>`) shared across transports.
- * - Rolling 30-minute GA4 `session_id` (`_ga_<container>` cookie or `sessionStorage`) and foreground `engagement_time_msec` tracking so server-relayed events attribute sessions, entrances, and active users in GA4.
+ * - Browser-cookie GA4 `session_id` (`_ga_<container>`) and foreground `engagement_time_msec` stitching when a real client GA4 session exists, omitting fabricated session IDs on cookieless Measurement Protocol events so ad-blocked traffic flows into BigQuery without spawning unengaged `Unassigned` sessions in GA4.
  * - Synchronized `user_properties` (`app_version`, `is_installed`, `platform_type`) and `app_version` event parameters across both client and server transports.
  * - Real-time `appinstalled` PWA installation listener updating `is_installed` and emitting `app_installed`.
  * - Multi-probe ad-blocker detection with a 3-second timeout safeguard.
@@ -71,22 +71,8 @@ interface AnalyticsUserProperties {
 	platform_type: string;
 }
 
-/**
- * Rolling 30-minute GA4 session state persisted in `sessionStorage` when `_ga_<container>` cookies are unavailable.
- */
-interface StoredSessionState {
-	/** Epoch timestamp (ms) of the most recent analytics event in this session. */
-	lastActivityMs: number;
-	/** Numeric GA4 session ID (epoch seconds at session start). */
-	sessionId: number;
-	/** Monotonically increasing session counter for the tab. */
-	sessionNumber: number;
-}
-
 /** GA4 default session inactivity window (30 minutes in milliseconds). */
 const SESSION_TIMEOUT_MS = 30 * 60 * 1000;
-/** `sessionStorage` key storing rolling GA4 session metadata for server-relayed traffic. */
-const SESSION_STORAGE_KEY = "analytics_session_state";
 /** Matches coordinate-indexed grid cell DOM IDs (e.g., `grid-cell-0-0`, `grid-cell-5-9`). */
 const GRID_CELL_ID_PATTERN = /^grid-cell-\d+-\d+$/;
 /** Maximum length for generated Web Vitals target selectors. */
@@ -116,8 +102,6 @@ let firstHiddenTime = -1;
 let lastEngagementCheckpointMs: null | number = null;
 /** Accumulated foreground engagement duration (ms) waiting to be flushed on the next server-relayed event. */
 let accumulatedEngagementMs = 0;
-/** In-memory fallback session state when `sessionStorage` is unavailable. */
-let memorySessionState: null | StoredSessionState = null;
 /** Most recent pre-unmount DOM selector captured on `pointerdown` or `keydown`. */
 let lastInteractedTargetSelector = "";
 /** Cached promise for ad-blocker detection. */
@@ -512,9 +496,15 @@ const getGaClientIdFromCookie = (): null | string => {
 };
 
 /**
- * Attempts to extract the active GA4 `session_id` and `session_number` from the `_ga_<container>` cookie.
+ * Attempts to extract an active GA4 `session_id` and `session_number` from the `_ga_<container>` cookie.
  *
- * @returns Parsed `{ sessionId, sessionNumber }` when a valid `GS1` or `GS2` container cookie exists, otherwise `null`.
+ * @remarks
+ * Parses both `GS1` (`GS1.<v>.<sessionId>.<sessionNumber>.<engaged>.<lastActivity>...`) and
+ * `GS2` (`GS2.<v>.s<sessionId>$o<sessionNumber>$...$t<lastActivity>...`) cookie formats, and
+ * rejects cookies whose last-activity timestamp exceeds {@link SESSION_TIMEOUT_MS} (30 minutes)
+ * so stale 2-year cookies from prior visits are never stitched as active Measurement Protocol sessions.
+ *
+ * @returns Parsed `{ sessionId, sessionNumber }` when a valid, unexpired container cookie exists, otherwise `null`.
  */
 const getGaSessionFromCookie = (): null | { sessionId: number; sessionNumber: number } => {
 	if (typeof document === "undefined" || typeof document.cookie !== "string") return null;
@@ -526,32 +516,43 @@ const getGaSessionFromCookie = (): null | { sessionId: number; sessionNumber: nu
 	if (!match?.[1]) return null;
 
 	const rawValue = match[1];
+	const nowMs = Date.now();
+	const isActiveSession = (lastActivitySeconds: number): boolean =>
+		Number.isFinite(lastActivitySeconds)
+		&& lastActivitySeconds > 0
+		&& nowMs - lastActivitySeconds * 1000 <= SESSION_TIMEOUT_MS;
 
-	// GS1 format: GS1.1.<sessionId>.<sessionNumber>...
-	const gs1Match = rawValue.match(/^GS1\.\d+\.(\d+)\.(\d+)/);
+	// GS1 format: GS1.1.<sessionId>.<sessionNumber>.<engaged>.<lastActivity>...
+	const gs1Match = rawValue.match(/^GS1\.\d+\.(\d+)\.(\d+)(?:\.\d+\.(\d+))?/);
 
 	if (gs1Match) {
 		const sessionId = Number.parseInt(gs1Match[1], 10);
 		const sessionNumber = Number.parseInt(gs1Match[2], 10);
+		const lastActivitySeconds = gs1Match[3] ? Number.parseInt(gs1Match[3], 10) : sessionId;
 
-		if (Number.isFinite(sessionId) && sessionId > 0) {
+		if (Number.isFinite(sessionId) && sessionId > 0 && isActiveSession(lastActivitySeconds)) {
 			return {
 				sessionId,
 				sessionNumber:
 					Number.isFinite(sessionNumber) && sessionNumber > 0 ? sessionNumber : 1,
 			};
 		}
+
+		return null;
 	}
 
-	// GS2 format: GS2.1.s<sessionId>$o<sessionNumber>$...
+	// GS2 format: GS2.1.s<sessionId>$o<sessionNumber>$g<engaged>$t<lastActivity>...
 	const gs2SessionMatch = rawValue.match(/(?:^|\.|[$])s(\d+)/);
 
 	if (gs2SessionMatch) {
 		const sessionId = Number.parseInt(gs2SessionMatch[1], 10);
 		const gs2NumberMatch = rawValue.match(/[$]o(\d+)/);
+		const gs2TimestampMatch = rawValue.match(/[$]t(\d+)/);
 		const sessionNumber = gs2NumberMatch ? Number.parseInt(gs2NumberMatch[1], 10) : 1;
+		const lastActivitySeconds =
+			gs2TimestampMatch ? Number.parseInt(gs2TimestampMatch[1], 10) : sessionId;
 
-		if (Number.isFinite(sessionId) && sessionId > 0) {
+		if (Number.isFinite(sessionId) && sessionId > 0 && isActiveSession(lastActivitySeconds)) {
 			return {
 				sessionId,
 				sessionNumber:
@@ -561,77 +562,6 @@ const getGaSessionFromCookie = (): null | { sessionId: number; sessionNumber: nu
 	}
 
 	return null;
-};
-
-/**
- * Reads or advances the rolling 30-minute GA4 session state for server-relayed Measurement Protocol events.
- *
- * @returns Active `{ sessionId, sessionNumber }` for the current user session.
- */
-const getOrUpdateSessionState = (): { sessionId: number; sessionNumber: number } => {
-	const cookieSession = getGaSessionFromCookie();
-
-	if (cookieSession) {
-		return cookieSession;
-	}
-
-	const now = Date.now();
-	let stored: null | StoredSessionState = memorySessionState;
-
-	if (typeof window !== "undefined" && window.sessionStorage) {
-		try {
-			const raw = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
-
-			if (raw) {
-				const parsed = JSON.parse(raw) as Partial<StoredSessionState>;
-
-				if (
-					typeof parsed.sessionId === "number"
-					&& parsed.sessionId > 0
-					&& typeof parsed.lastActivityMs === "number"
-				) {
-					stored = {
-						lastActivityMs: parsed.lastActivityMs,
-						sessionId: parsed.sessionId,
-						sessionNumber:
-							typeof parsed.sessionNumber === "number" && parsed.sessionNumber > 0 ?
-								parsed.sessionNumber
-							:	1,
-					};
-				}
-			}
-		} catch {
-			// Ignore sessionStorage access or parse errors in restricted contexts
-		}
-	}
-
-	const nextState: StoredSessionState =
-		!stored || now - stored.lastActivityMs > SESSION_TIMEOUT_MS ?
-			{
-				lastActivityMs: now,
-				sessionId: Math.max(1, Math.floor(now / 1000)),
-				sessionNumber: (stored?.sessionNumber ?? 0) + 1,
-			}
-		:	{
-				lastActivityMs: now,
-				sessionId: stored.sessionId,
-				sessionNumber: stored.sessionNumber,
-			};
-
-	memorySessionState = nextState;
-
-	if (typeof window !== "undefined" && window.sessionStorage) {
-		try {
-			window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(nextState));
-		} catch {
-			// Ignore storage quota or sandbox errors
-		}
-	}
-
-	return {
-		sessionId: nextState.sessionId,
-		sessionNumber: nextState.sessionNumber,
-	};
 };
 
 /**
@@ -922,10 +852,11 @@ const getDefaultPageContext = (): AnalyticsEventParams => {
  * Sends an analytics event to the backend `/api/events` endpoint for Measurement Protocol relay.
  *
  * @remarks
- * Enriches server-relayed events with `session_id`, `session_number`, `engagement_time_msec`,
- * default page context (`page_location`, `page_path`, `page_title`), and `userProperties`
- * (`app_version`, `is_installed`, `platform_type`) before transmitting over `navigator.sendBeacon`
- * or `fetch(..., { keepalive: true })`.
+ * Attaches default page context (`page_location`, `page_path`, `page_title`) and `userProperties`
+ * (`app_version`, `is_installed`, `platform_type`) on all relayed events. Only includes
+ * `session_id`, `session_number`, and `engagement_time_msec` when a real GA4 `_ga_<container>`
+ * browser session cookie exists so cookieless ad-blocked events still populate BigQuery without
+ * creating unengaged `Unassigned` sessions in GA4 ([ADR-0003](../../../docs/adr/0003-ga4-bigquery-telemetry-contract.md)).
  *
  * @param event - Structured GA4 event to relay.
  *
@@ -938,8 +869,9 @@ const sendServerEvent = (event: GA4Event): void => {
 		const { action, category, nonInteraction, ...params } = event;
 		const normalizedParams = normalizeEventParams(params);
 		const defaultPageContext = getDefaultPageContext();
-		const { sessionId, sessionNumber } = getOrUpdateSessionState();
-		const engagementTimeMs = consumeEngagementTimeMs(nonInteraction === true);
+		const cookieSession = getGaSessionFromCookie();
+		const engagementTimeMs =
+			cookieSession ? consumeEngagementTimeMs(nonInteraction === true) : undefined;
 		const userProperties = getUserProperties();
 
 		const payload: AnalyticsEventPayload = {
@@ -957,8 +889,12 @@ const sendServerEvent = (event: GA4Event): void => {
 				...(typeof nonInteraction === "boolean" ?
 					{ non_interaction: nonInteraction ? "true" : "false" }
 				:	{}),
-				session_id: sessionId,
-				session_number: sessionNumber,
+				...(cookieSession ?
+					{
+						session_id: cookieSession.sessionId,
+						session_number: cookieSession.sessionNumber,
+					}
+				:	{}),
 				tracking_source: "server",
 			},
 			userProperties,
@@ -1499,7 +1435,6 @@ export const resetAnalyticsForTesting = (): void => {
 	firstHiddenTime = -1;
 	lastEngagementCheckpointMs = null;
 	accumulatedEngagementMs = 0;
-	memorySessionState = null;
 	lastInteractedTargetSelector = "";
 	adBlockerDetectionPromise = null;
 	webVitalsRegistrationPromise = null;

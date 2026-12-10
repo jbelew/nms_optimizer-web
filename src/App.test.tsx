@@ -256,11 +256,12 @@ describe("App", () => {
 			});
 		});
 
-		test("should dispatch telemetry and format document title when status is fatal error", async () => {
+		test("should dispatch 500 telemetry while preserving canonical SEO metadata without noindex on indexable routes when status is fatal error", async () => {
+			document.head.querySelectorAll('meta[name="robots"]').forEach((el) => el.remove());
 			useOptimizeStore.setState({
 				status: { details: null, severity: "fatal", type: "error" },
 			});
-			renderApp(["/"]);
+			renderApp(["/?platform=solar"]);
 
 			await vi.waitFor(() => {
 				expect(sendEvent).toHaveBeenCalledWith(
@@ -268,10 +269,66 @@ describe("App", () => {
 						action: "page_view",
 						category: "engagement",
 						nonInteraction: true,
-						page: "/#error",
+						page: "/?platform=solar#error",
 						page_title: "500: dialogs.titles.serverError | NMS Optimizer",
 					}),
 				);
+			});
+
+			expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
+			expect(document.title).not.toContain("500:");
+		});
+
+		test("should dispatch telemetry, format 500 document title, and emit noindex on non-indexable routes when status is fatal error", async () => {
+			document.head.querySelectorAll('meta[name="robots"]').forEach((el) => el.remove());
+			useOptimizeStore.setState({
+				status: { details: null, severity: "fatal", type: "error" },
+			});
+			renderApp(["/translation/"]);
+
+			await vi.waitFor(() => {
+				expect(sendEvent).toHaveBeenCalledWith(
+					expect.objectContaining({
+						action: "page_view",
+						category: "engagement",
+						nonInteraction: true,
+						page: "/translation/#error",
+						page_title: "500: dialogs.titles.serverError | NMS Optimizer",
+					}),
+				);
+				expect(document.title).toBe("500: dialogs.titles.serverError | NMS Optimizer");
+				expect(document.head.querySelectorAll('meta[name="robots"]')).toHaveLength(1);
+				expect(document.head.querySelector('meta[name="robots"]')).toHaveAttribute(
+					"content",
+					"noindex, nofollow",
+				);
+			});
+		});
+
+		test("should deduplicate robots meta and title in-place when fatal error occurs after mount on non-indexable route", async () => {
+			document.head.querySelectorAll('meta[name="robots"]').forEach((el) => el.remove());
+			renderApp(["/translation/"]);
+
+			await vi.waitFor(() => {
+				expect(document.head.querySelector('meta[name="robots"]')).toHaveAttribute(
+					"content",
+					"noindex, follow",
+				);
+			});
+
+			act(() => {
+				useOptimizeStore.setState({
+					status: { details: null, severity: "fatal", type: "error" },
+				});
+			});
+
+			await vi.waitFor(() => {
+				expect(document.head.querySelectorAll('meta[name="robots"]')).toHaveLength(1);
+				expect(document.head.querySelector('meta[name="robots"]')).toHaveAttribute(
+					"content",
+					"noindex, nofollow",
+				);
+				expect(document.head.querySelectorAll("title")).toHaveLength(1);
 				expect(document.title).toBe("500: dialogs.titles.serverError | NMS Optimizer");
 			});
 		});

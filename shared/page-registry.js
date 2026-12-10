@@ -245,30 +245,18 @@ export const parseRoutePath = (pathname = "", supportedLanguages = SUPPORTED_LAN
 };
 
 /**
- * Resolves a page definition from a raw or localized URL pathname.
- *
- * @remarks
- * Handles trailing slashes, leading slashes, language prefixes (e.g., "/es/instructions/"),
- * bare route names (e.g., "instructions"), and additional sub-route patterns (e.g., "/performance/inp/").
+ * Resolves a declared page definition from a raw or localized URL pathname without falling back to `"home"`.
  *
  * @param {string} [pathname=""] - The raw URL path or route identifier to look up.
  * @param {string[]} [supportedLanguages=SUPPORTED_LANGUAGES] - Supported language codes.
  *
- * @returns {PageDefinition} The resolved page definition, falling back to the "home" page definition.
+ * @returns {PageDefinition | null} The matched page definition, or `null` when the pathname is undeclared.
  *
  * @see {@link PAGE_REGISTRY}
  * @see {@link parseRoutePath}
  * @see {@link SUPPORTED_LANGUAGES}
- *
- * @category Utilities
- *
- * @example
- * ```ts
- * const page = getPageByPath("/es/about/");
- * // returns PageDefinition for "about"
- * ```
  */
-export const getPageByPath = (pathname = "", supportedLanguages = SUPPORTED_LANGUAGES) => {
+const findRegisteredPageByPath = (pathname = "", supportedLanguages = SUPPORTED_LANGUAGES) => {
 	const { cleanPath } = parseRoutePath(pathname, supportedLanguages);
 
 	if (cleanPath === "/") {
@@ -278,11 +266,9 @@ export const getPageByPath = (pathname = "", supportedLanguages = SUPPORTED_LANG
 	const routeSegment = cleanPath.slice(1, -1);
 	const normalizedPath = `/${routeSegment}/`;
 
-	const directMatch =
-		PAGE_REGISTRY[routeSegment]
-		|| Object.values(PAGE_REGISTRY).find(
-			(page) => page.routePath === normalizedPath || page.id === routeSegment,
-		);
+	const directMatch = Object.values(PAGE_REGISTRY).find(
+		(page) => page.routePath === normalizedPath,
+	);
 
 	if (directMatch) return directMatch;
 
@@ -296,9 +282,68 @@ export const getPageByPath = (pathname = "", supportedLanguages = SUPPORTED_LANG
 		}),
 	);
 
-	if (patternMatch) return patternMatch;
+	return patternMatch || null;
+};
 
-	return PAGE_REGISTRY.home;
+/**
+ * Resolves a page definition from a raw or localized URL pathname.
+ *
+ * @remarks
+ * Handles trailing slashes, leading slashes, language prefixes (e.g., "/es/instructions/"),
+ * bare route names (e.g., "instructions"), and additional sub-route patterns (e.g., "/performance/inp/").
+ *
+ * @param {string} [pathname=""] - The raw URL path or route identifier to look up.
+ * @param {string[]} [supportedLanguages=SUPPORTED_LANGUAGES] - Supported language codes.
+ *
+ * @returns {PageDefinition} The resolved page definition, falling back to the "home" page definition.
+ *
+ * @see {@link findRegisteredPageByPath}
+ * @see {@link PAGE_REGISTRY}
+ * @see {@link SUPPORTED_LANGUAGES}
+ *
+ * @category Utilities
+ *
+ * @example
+ * ```ts
+ * const page = getPageByPath("/es/about/");
+ * // returns PageDefinition for "about"
+ * ```
+ */
+export const getPageByPath = (pathname = "", supportedLanguages = SUPPORTED_LANGUAGES) =>
+	findRegisteredPageByPath(pathname, supportedLanguages) || PAGE_REGISTRY.home;
+
+/**
+ * Determines whether a URL pathname resolves to a declared, indexable route in {@link PAGE_REGISTRY}.
+ *
+ * @remarks
+ * Unlike {@link getPageByPath}, unknown paths do not fall back to `"home"`. Used by runtime
+ * error boundaries and fatal API error screens so transient failures on canonical indexable routes
+ * never emit a `noindex` directive that could deindex live pages, while undeclared 404 paths and
+ * explicitly non-indexable routes (`/translation/`, `/performance/`) remain `noindex`.
+ *
+ * @param {string} [pathname=""] - The raw URL path or route identifier to evaluate.
+ * @param {string[]} [supportedLanguages=SUPPORTED_LANGUAGES] - Supported language codes.
+ *
+ * @returns {boolean} `true` when the pathname matches a declared route without `noindex: true`, otherwise `false`.
+ *
+ * @see {@link findRegisteredPageByPath}
+ * @see {@link PAGE_REGISTRY}
+ * @see {@link SUPPORTED_LANGUAGES}
+ *
+ * @category Utilities
+ *
+ * @example
+ * ```ts
+ * isIndexableRoute("/?platform=solar");
+ * // returns true
+ * isIndexableRoute("/translation/");
+ * // returns false
+ * ```
+ */
+export const isIndexableRoute = (pathname = "", supportedLanguages = SUPPORTED_LANGUAGES) => {
+	const page = findRegisteredPageByPath(pathname, supportedLanguages);
+
+	return Boolean(page && !page.noindex);
 };
 
 /**

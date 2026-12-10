@@ -38,6 +38,18 @@ describe("AppDialog", () => {
 		// The dialog content should be visible
 		expect(screen.getByText("Test Content")).toBeInTheDocument();
 		expect(screen.getAllByText("Test Dialog").length).toBeGreaterThanOrEqual(1);
+		expect(screen.getByRole("dialog")).not.toHaveAttribute("data-nosnippet");
+	});
+
+	test("should attach data-nosnippet to the dialog container when noSnippet is true", () => {
+		render(
+			<AppDialog
+				{...defaultProps}
+				noSnippet
+			/>,
+		);
+
+		expect(screen.getByRole("dialog")).toHaveAttribute("data-nosnippet", "");
 	});
 
 	test("should not render dialog content when isOpen is false", () => {

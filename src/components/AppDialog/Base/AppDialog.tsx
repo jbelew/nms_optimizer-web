@@ -30,6 +30,8 @@ interface AppDialogProps {
 	children: ReactNode;
 	className?: string;
 	isOpen: boolean;
+	/** Whether to attach `data-nosnippet` to the dialog content so crawlers skip transient UI copy. */
+	noSnippet?: boolean;
 	onClose: () => void;
 	size?: "default" | "full" | "wide";
 }
@@ -58,6 +60,7 @@ const AppDialogRoot: React.FC<AppDialogProps> = ({
 	children,
 	className = "",
 	isOpen,
+	noSnippet = false,
 	onClose,
 	size = "default",
 }) => {
@@ -86,6 +89,7 @@ const AppDialogRoot: React.FC<AppDialogProps> = ({
 							className={`appDialog__content ${
 								size !== "default" ? `appDialog__content--${size}` : ""
 							} ${className}`}
+							data-nosnippet={noSnippet ? "" : undefined}
 						>
 							{children}
 
@@ -299,6 +303,8 @@ interface LegacyAppDialogProps {
 	footer?: ReactNode;
 	headerIcon?: ReactNode;
 	isOpen: boolean;
+	/** Whether to attach `data-nosnippet` to the dialog content so crawlers skip transient UI copy. */
+	noSnippet?: boolean;
 	onClose: () => void;
 	pageId?: string;
 	size?: "default" | "full" | "wide";
@@ -312,6 +318,7 @@ const LegacyAppDialog: React.FC<LegacyAppDialogProps> = ({
 	footer,
 	headerIcon,
 	isOpen,
+	noSnippet,
 	onClose,
 	pageId,
 	size,
@@ -326,6 +333,7 @@ const LegacyAppDialog: React.FC<LegacyAppDialogProps> = ({
 		<AppDialogRoot
 			className={className}
 			isOpen={isOpen}
+			noSnippet={noSnippet}
 			onClose={onClose}
 			size={resolvedSize}
 		>

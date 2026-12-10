@@ -510,9 +510,11 @@ describe("Analytics Tracking", () => {
 		});
 
 		it("should enrich server-relayed events with session_id, session_number, engagement_time_msec, default page context, and userProperties", async () => {
+			const nowSeconds = Math.floor(Date.now() / 1000);
+			const activeSessionId = nowSeconds - 120;
 			Object.defineProperty(document, "cookie", {
 				configurable: true,
-				value: "_ga=GA1.1.123456.789012; _ga_P5VBZQ69Q9=GS2.1.s1731369600$o3$g1$t1731369610",
+				value: `_ga=GA1.1.123456.789012; _ga_P5VBZQ69Q9=GS2.1.s${activeSessionId}$o3$g1$t${nowSeconds - 10}`,
 				writable: true,
 			});
 			sendBeaconMock.mockReturnValue(false);
@@ -555,7 +557,7 @@ describe("Analytics Tracking", () => {
 					page_title: "NMS Starship Optimizer",
 					platform: "standard",
 					reset_scope: "session",
-					session_id: 1731369600,
+					session_id: activeSessionId,
 					session_number: 3,
 					tracking_source: "server",
 					transport: "fetch-keepalive",
@@ -569,11 +571,15 @@ describe("Analytics Tracking", () => {
 			expect(Number(parsedBody.params.engagement_time_msec)).toBeGreaterThanOrEqual(1);
 		});
 
-		it("should maintain a rolling 30-minute sessionStorage session_id when _ga_<container> cookie is absent", async () => {
+		it("should omit session_id, session_number, and engagement_time_msec when _ga_<container> cookie is expired (>30m)", async () => {
 			vi.useFakeTimers();
 
 			try {
-				vi.setSystemTime(new Date("2026-11-11T12:00:00Z"));
+				vi.setSystemTime(new Date("2026-12-10T12:00:00Z"));
+				const nowSeconds = Math.floor(Date.now() / 1000);
+				const expiredActivitySeconds = nowSeconds - 31 * 60;
+				const expiredSessionId = expiredActivitySeconds - 600;
+
 				sendBeaconMock.mockReturnValue(false);
 				fetchMock.mockImplementation((input) => {
 					if (String(input).includes("google")) {
@@ -583,15 +589,31 @@ describe("Analytics Tracking", () => {
 					return Promise.resolve(new Response(null, { status: 200 }));
 				});
 
+				// 1. Expired GS2 cookie (>30m inactive)
+				Object.defineProperty(document, "cookie", {
+					configurable: true,
+					value: `_ga=GA1.1.123456.789012; _ga_P5VBZQ69Q9=GS2.1.s${expiredSessionId}$o3$g1$t${expiredActivitySeconds}`,
+					writable: true,
+				});
 				await tracking.initializeAnalytics();
 				tracking.sendEvent(testEvent);
 
-				// 10 minutes later: same sessionId, sessionNumber = 1
-				vi.advanceTimersByTime(10 * 60 * 1000);
+				// 2. Expired GS1 cookie (>30m inactive)
+				Object.defineProperty(document, "cookie", {
+					configurable: true,
+					value: `_ga=GA1.1.123456.789012; _ga_P5VBZQ69Q9=GS1.1.${expiredSessionId}.3.1.${expiredActivitySeconds}.0.0.0`,
+					writable: true,
+				});
 				tracking.sendEvent(testEvent);
 
-				// 31 minutes later: expired -> new sessionId, sessionNumber = 2
-				vi.advanceTimersByTime(31 * 60 * 1000);
+				// 3. Active GS1 cookie (within 30m)
+				const activeActivitySeconds = nowSeconds - 120;
+				const activeSessionId = activeActivitySeconds - 300;
+				Object.defineProperty(document, "cookie", {
+					configurable: true,
+					value: `_ga=GA1.1.123456.789012; _ga_P5VBZQ69Q9=GS1.1.${activeSessionId}.4.1.${activeActivitySeconds}.0.0.0`,
+					writable: true,
+				});
 				tracking.sendEvent(testEvent);
 
 				const relayPayloads = fetchMock.mock.calls
@@ -602,25 +624,73 @@ describe("Analytics Tracking", () => {
 					);
 
 				expect(relayPayloads).toHaveLength(3);
-				expect(relayPayloads[0]?.params.session_number).toBe(1);
-				expect(relayPayloads[1]?.params.session_id).toBe(
-					relayPayloads[0]?.params.session_id,
-				);
-				expect(relayPayloads[1]?.params.session_number).toBe(1);
-				expect(Number(relayPayloads[2]?.params.session_id)).toBeGreaterThan(
-					Number(relayPayloads[1]?.params.session_id),
-				);
-				expect(relayPayloads[2]?.params.session_number).toBe(2);
+				expect(relayPayloads[0]?.params.session_id).toBeUndefined();
+				expect(relayPayloads[0]?.params.session_number).toBeUndefined();
+				expect(relayPayloads[0]?.params.engagement_time_msec).toBeUndefined();
+				expect(relayPayloads[1]?.params.session_id).toBeUndefined();
+				expect(relayPayloads[1]?.params.session_number).toBeUndefined();
+				expect(relayPayloads[1]?.params.engagement_time_msec).toBeUndefined();
+				expect(relayPayloads[2]?.params.session_id).toBe(activeSessionId);
+				expect(relayPayloads[2]?.params.session_number).toBe(4);
+				expect(relayPayloads[2]?.params.engagement_time_msec).toEqual(expect.any(Number));
 			} finally {
 				vi.useRealTimers();
 			}
 		});
 
-		it("should omit engagement_time_msec on passive nonInteraction events while preserving foreground time for the next interactive event", async () => {
+		it("should omit session_id, session_number, and engagement_time_msec on server-relayed events when _ga_<container> cookie is absent", async () => {
+			sendBeaconMock.mockReturnValue(false);
+			fetchMock.mockImplementation((input) => {
+				if (String(input).includes("google")) {
+					return Promise.reject(new Error("blocked"));
+				}
+
+				return Promise.resolve(new Response(null, { status: 200 }));
+			});
+
+			await tracking.initializeAnalytics();
+			tracking.sendEvent(testEvent);
+
+			const relayPayloads = fetchMock.mock.calls
+				.filter(([url]) => String(url).includes("api/events"))
+				.map(
+					([, init]) =>
+						JSON.parse(String(init?.body)) as {
+							clientId: string;
+							eventName: string;
+							params: Record<string, unknown>;
+							userProperties: Record<string, unknown>;
+						},
+				);
+
+			expect(relayPayloads).toHaveLength(1);
+			expect(relayPayloads[0]?.eventName).toBe("reset_grid");
+			expect(relayPayloads[0]?.clientId).toMatch(/^web_\d+_[a-z0-9]+$/);
+			expect(relayPayloads[0]?.params.session_id).toBeUndefined();
+			expect(relayPayloads[0]?.params.session_number).toBeUndefined();
+			expect(relayPayloads[0]?.params.engagement_time_msec).toBeUndefined();
+			expect(relayPayloads[0]?.params.tracking_source).toBe("server");
+			expect(relayPayloads[0]?.params.page_location).toBe("https://nms-optimizer.app/");
+			expect(relayPayloads[0]?.userProperties).toEqual({
+				app_version: expect.any(String),
+				is_installed: "no",
+				platform_type: "standard",
+			});
+			expect(sessionStorage.getItem("analytics_session_state")).toBeNull();
+		});
+
+		it("should omit engagement_time_msec on passive nonInteraction events while preserving foreground time for the next interactive event when a GA4 session cookie exists", async () => {
 			vi.useFakeTimers();
 
 			try {
 				vi.setSystemTime(new Date("2026-11-11T12:00:00Z"));
+				const nowSeconds = Math.floor(Date.now() / 1000);
+				const activeSessionId = nowSeconds - 60;
+				Object.defineProperty(document, "cookie", {
+					configurable: true,
+					value: `_ga=GA1.1.123456.789012; _ga_P5VBZQ69Q9=GS2.1.s${activeSessionId}$o3$g1$t${nowSeconds}`,
+					writable: true,
+				});
 				sendBeaconMock.mockReturnValue(false);
 				fetchMock.mockImplementation((input) => {
 					if (String(input).includes("google")) {
@@ -658,8 +728,10 @@ describe("Analytics Tracking", () => {
 
 				expect(relayPayloads).toHaveLength(2);
 				expect(relayPayloads[0]?.eventName).toBe("exception");
+				expect(relayPayloads[0]?.params.session_id).toBe(activeSessionId);
 				expect(relayPayloads[0]?.params.engagement_time_msec).toBeUndefined();
 				expect(relayPayloads[1]?.eventName).toBe("reset_grid");
+				expect(relayPayloads[1]?.params.session_id).toBe(activeSessionId);
 				expect(relayPayloads[1]?.params.engagement_time_msec).toBe(4000);
 			} finally {
 				vi.useRealTimers();

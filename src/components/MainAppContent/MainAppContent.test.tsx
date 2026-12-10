@@ -1,4 +1,5 @@
 import React from "react";
+import type { i18n as I18nInstance } from "i18next";
 import { Theme } from "@radix-ui/themes";
 import { render } from "@testing-library/react";
 import { I18nextProvider } from "react-i18next";
@@ -9,12 +10,13 @@ import type * as dialogUtilsModule from "@/utils/system/dialogUtils";
 import { useBreakpoint } from "@/hooks/useBreakpoint/useBreakpoint";
 import { usePlatformStore } from "@/store/app/platformStore";
 import { useGridStore } from "@/store/grid/gridStore";
-import i18n from "@/test/i18n";
+import i18n, { createRealI18nInstance } from "@/test/i18n";
 
 import { MainAppContent } from "./MainAppContent";
 
-const { mockShowInfo } = vi.hoisted(() => ({
+const { mockShowInfo, mockUseDialog } = vi.hoisted(() => ({
 	mockShowInfo: vi.fn(),
+	mockUseDialog: vi.fn(),
 }));
 
 vi.mock("@/hooks/useBreakpoint/useBreakpoint", () => ({
@@ -41,14 +43,7 @@ vi.mock("@/utils/system/dialogUtils", async (importOriginal) => {
 
 	return {
 		...actual,
-		useDialog: () => ({
-			activeDialog: null,
-			closeDialog: vi.fn(),
-			getDialogHref: vi.fn((dialog: string) => `/${dialog}/`),
-			markTutorialFinished: vi.fn(),
-			openDialog: vi.fn(),
-			tutorialFinished: true,
-		}),
+		useDialog: mockUseDialog,
 	};
 });
 
@@ -79,13 +74,24 @@ vi.mock("@/store/app/platformStore", () => ({
 }));
 
 describe("MainAppContent", () => {
+	let activeDialogState: null | string = null;
 	let isSharedGridState = false;
 	let selectedPlatformState = "standard";
 
 	beforeEach(() => {
 		vi.clearAllMocks();
+		activeDialogState = null;
 		isSharedGridState = false;
 		selectedPlatformState = "standard";
+
+		mockUseDialog.mockImplementation(() => ({
+			activeDialog: activeDialogState,
+			closeDialog: vi.fn(),
+			getDialogHref: vi.fn((dialog: string) => `/${dialog}/`),
+			markTutorialFinished: vi.fn(),
+			openDialog: vi.fn(),
+			tutorialFinished: true,
+		}));
 
 		vi.mocked(useGridStore).mockImplementation(((selector: (state: unknown) => unknown) =>
 			selector({
@@ -104,10 +110,10 @@ describe("MainAppContent", () => {
 			selector({ selectedPlatform: selectedPlatformState })) as typeof usePlatformStore);
 	});
 
-	const renderWorkspace = () =>
+	const renderWorkspace = (i18nInstance: I18nInstance = i18n) =>
 		render(
 			<MemoryRouter>
-				<I18nextProvider i18n={i18n}>
+				<I18nextProvider i18n={i18nInstance}>
 					<Theme>
 						<MainAppContent />
 					</Theme>
@@ -206,5 +212,43 @@ describe("MainAppContent", () => {
 		} finally {
 			rectSpy.mockRestore();
 		}
+	});
+
+	it("renders a localized screen-reader workspace summary on the hydrated root route", async () => {
+		vi.mocked(useBreakpoint).mockReturnValue(true);
+		const enI18n = await createRealI18nInstance("en", ["en"]);
+
+		const { container, unmount } = renderWorkspace(enI18n);
+		const main = container.querySelector<HTMLElement>("main#main-content");
+		const summary = main?.querySelector<HTMLElement>("#workspace-summary") ?? null;
+
+		expect(main).not.toHaveAttribute("aria-describedby");
+		expect(summary).toHaveClass("sr-only");
+		expect(summary?.textContent).toContain("adjacency bonuses");
+		expect(summary?.textContent).toContain("supercharged slot");
+		expect(summary?.textContent).toContain("Corvettes");
+		expect(summary?.querySelectorAll("li").length).toBeGreaterThanOrEqual(5);
+
+		unmount();
+
+		const esI18n = await createRealI18nInstance("es", ["en", "es"]);
+		const { container: esContainer } = renderWorkspace(esI18n);
+		const esSummary = esContainer.querySelector<HTMLElement>("#workspace-summary");
+
+		expect(esSummary?.textContent).toContain("líneas ley");
+		expect(esSummary?.textContent).toContain("bonificaciones de adyacencia");
+		expect(esSummary?.textContent).toContain("corbetas");
+	});
+
+	it("omits the workspace summary while a Routed Dialog is active so subpages stay focused on dialog copy", async () => {
+		activeDialogState = "about";
+		vi.mocked(useBreakpoint).mockReturnValue(true);
+		const enI18n = await createRealI18nInstance("en", ["en"]);
+
+		const { container } = renderWorkspace(enI18n);
+		const main = container.querySelector<HTMLElement>("main#main-content");
+
+		expect(container.querySelector("#workspace-summary")).toBeNull();
+		expect(main).not.toHaveAttribute("aria-describedby");
 	});
 });

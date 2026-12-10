@@ -149,7 +149,26 @@ describe("ErrorBoundary", () => {
 	});
 
 	describe("robots metadata lifecycle", () => {
-		it("injects noindex, nofollow into document.head when fallback mounts and removes it on unmount", () => {
+		afterEach(() => {
+			window.history.replaceState({}, "", "/");
+		});
+
+		it("omits noindex on canonical indexable routes while marking error UI data-nosnippet", () => {
+			window.history.replaceState({}, "", "/about/");
+			expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
+
+			const { container } = render(
+				<ErrorBoundary>
+					<ThrowError shouldThrow={true} />
+				</ErrorBoundary>,
+			);
+
+			expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
+			expect(container.querySelector(".error-content")).toHaveAttribute("data-nosnippet");
+		});
+
+		it("injects noindex, nofollow into document.head on non-indexable or unknown routes and removes it on unmount", () => {
+			window.history.replaceState({}, "", "/unknown-route");
 			expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
 
 			const { unmount } = render(
@@ -167,7 +186,8 @@ describe("ErrorBoundary", () => {
 			expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
 		});
 
-		it("injects noindex, nofollow when a custom fallback prop mounts and cleans up on unmount", () => {
+		it("injects noindex, nofollow for custom fallback on non-indexable routes and omits it on indexable routes", () => {
+			window.history.replaceState({}, "", "/unknown-route");
 			const { unmount } = render(
 				<ErrorBoundary fallback={<div>Custom crash fallback</div>}>
 					<ThrowError shouldThrow={true} />
@@ -183,9 +203,19 @@ describe("ErrorBoundary", () => {
 			unmount();
 
 			expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
+
+			window.history.replaceState({}, "", "/");
+			render(
+				<ErrorBoundary fallback={<div>Custom crash fallback</div>}>
+					<ThrowError shouldThrow={true} />
+				</ErrorBoundary>,
+			);
+
+			expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
 		});
 
-		it("overrides an existing robots meta tag in-place with noindex, nofollow and restores prior content on unmount", () => {
+		it("overrides an existing robots meta tag in-place on non-indexable routes and restores prior content on unmount", () => {
+			window.history.replaceState({}, "", "/translation/");
 			const priorMeta = document.createElement("meta");
 			priorMeta.setAttribute("name", "robots");
 			priorMeta.setAttribute("content", "noindex, follow");
@@ -468,13 +498,15 @@ describe("RouteError", () => {
 	});
 
 	afterEach(() => {
+		window.history.replaceState({}, "", "/");
 		removeRobotsMetas();
 		vi.restoreAllMocks();
 	});
 
-	it("injects noindex, nofollow into document.head when RouteError mounts and removes it on unmount", () => {
+	it("injects noindex, nofollow on non-indexable routes and omits it on canonical indexable routes", () => {
 		vi.mocked(useRouteError).mockReturnValue(new Error("Route loading failed"));
 
+		window.history.replaceState({}, "", "/unknown-route");
 		const { unmount } = render(<RouteError />);
 
 		expect(document.head.querySelector('meta[name="robots"]')).toHaveAttribute(
@@ -483,6 +515,11 @@ describe("RouteError", () => {
 		);
 
 		unmount();
+
+		expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
+
+		window.history.replaceState({}, "", "/instructions/");
+		render(<RouteError />);
 
 		expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
 	});

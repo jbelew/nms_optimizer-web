@@ -17,6 +17,7 @@ import { useToast } from "@/hooks/useToast/useToast";
 import { usePlatformStore } from "@/store/app/platformStore";
 import { useGridStore } from "@/store/grid/gridStore";
 import { useOptimizeStore, useUiStore } from "@/store/ui/uiStore";
+import { useDialog } from "@/utils/system/dialogUtils";
 import { lazyNamed } from "@/utils/system/lazyNamed";
 
 /**
@@ -244,11 +245,15 @@ const MainAppSidebarSection: React.FC = () => {
  *
  * @remarks
  * Coordinates workspace-level lifecycle effects (Shared Grid notifications and `ResizeObserver`
- * layout measurements), triggers initial Platform Type loading via Suspense, and renders the
- * header, Platform Type selector, technology grid, sidebar, and footers.
+ * layout measurements), triggers initial Platform Type loading via Suspense, exposes a
+ * localized screen-reader workspace summary (`#workspace-summary`) inside `<main>`
+ * when no Routed Dialog is active so assistive technology and post-hydration crawlers retain
+ * core tool semantics without double-announcement, and renders the header, Platform Type
+ * selector, technology grid, sidebar, and footers.
  *
  * @returns The orchestrated main application workspace.
  *
+ * @see {@link useDialog}
  * @see {@link ./MainAppContent.test.tsx Unit Tests}
  * @see {@link ./MainAppContent.stories.tsx Storybook}
  *
@@ -264,9 +269,28 @@ const MainAppSidebarSection: React.FC = () => {
  */
 export const MainAppContent: React.FC = () => {
 	const { t } = useTranslation();
+	const { activeDialog } = useDialog();
 	const isSharedGrid = useGridStore((state) => state.isSharedGrid);
 	const { showInfo } = useToast();
 	const { gridContainerRef } = useOptimize();
+
+	const rawDescription = t("seo.appDescription", { defaultValue: "" });
+	const workspaceDescription =
+		typeof rawDescription === "string" && rawDescription !== "seo.appDescription" ?
+			rawDescription.trim()
+		:	"";
+	const rawFeatureList: unknown = t("seo.featureList", {
+		defaultValue: [],
+		returnObjects: true,
+	});
+	const workspaceFeatures =
+		Array.isArray(rawFeatureList) ?
+			rawFeatureList.filter(
+				(item): item is string => typeof item === "string" && item.trim().length > 0,
+			)
+		:	[];
+	const showWorkspaceSummary =
+		!activeDialog && (workspaceDescription.length > 0 || workspaceFeatures.length > 0);
 
 	useEffect(() => {
 		if (isSharedGrid) {
@@ -305,6 +329,23 @@ export const MainAppContent: React.FC = () => {
 							ref={gridContainerRef}
 						>
 							<main id="main-content">
+								{showWorkspaceSummary ?
+									<div
+										className="sr-only"
+										id="workspace-summary"
+									>
+										{workspaceDescription ?
+											<p>{workspaceDescription}</p>
+										:	null}
+										{workspaceFeatures.length > 0 ?
+											<ul>
+												{workspaceFeatures.map((feature) => (
+													<li key={feature}>{feature}</li>
+												))}
+											</ul>
+										:	null}
+									</div>
+								:	null}
 								<MainAppGridSection />
 								<MainAppSidebarSection />
 							</main>

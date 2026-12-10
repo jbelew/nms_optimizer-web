@@ -27,6 +27,7 @@ import { useRouteError } from "react-router-dom";
 import { useBreakpoint } from "@/hooks/useBreakpoint/useBreakpoint";
 import { buildExceptionEvent, sendEvent } from "@/utils/analytics/tracking";
 import { isBot } from "@/utils/browser/environment";
+import { useErrorRobotsMeta } from "@/utils/seo/errorRobotsMeta";
 import { lifecycleCoordinator } from "@/utils/system/lifecycleCoordinator";
 import { Logger } from "@/utils/system/monitoring";
 
@@ -243,57 +244,8 @@ export const ErrorDisplay = ({
 };
 
 /**
- * Synchronizes `<meta name="robots" content="noindex, nofollow">` in `document.head`
- * while an error boundary fallback is mounted, restoring or removing it on unmount.
- *
- * @remarks
- * Deduplicates pre-existing `<meta name="robots">` elements, updates the active tag
- * in-place so `querySelector('meta[name="robots"]')` resolves deterministically to
- * `"noindex, nofollow"`, and restores any prior `content` attribute on unmount.
- *
- * @returns Side-effects only.
- *
- * @hook
- */
-const useErrorRobotsMeta = (): void => {
-	useEffect(() => {
-		const existingRobotsMetas =
-			document.head.querySelectorAll<HTMLMetaElement>('meta[name="robots"]');
-
-		for (let i = 1; i < existingRobotsMetas.length; i++) {
-			existingRobotsMetas[i]?.remove();
-		}
-
-		const existingRobotsMeta = existingRobotsMetas[0] ?? null;
-		const previousRobotsContent = existingRobotsMeta?.getAttribute("content") ?? null;
-		const robotsMeta = existingRobotsMeta ?? document.createElement("meta");
-
-		if (!existingRobotsMeta) {
-			robotsMeta.setAttribute("name", "robots");
-			document.head.appendChild(robotsMeta);
-		}
-
-		robotsMeta.setAttribute("content", "noindex, nofollow");
-
-		return () => {
-			if (existingRobotsMeta) {
-				if (existingRobotsMeta.isConnected) {
-					if (previousRobotsContent !== null) {
-						existingRobotsMeta.setAttribute("content", previousRobotsContent);
-					} else {
-						existingRobotsMeta.remove();
-					}
-				}
-			} else {
-				robotsMeta.remove();
-			}
-		};
-	}, []);
-};
-
-/**
  * Head-only guard mounted alongside custom {@link ErrorBoundary} `fallback` nodes
- * so custom fallbacks also enforce `noindex, nofollow` during crash recovery.
+ * so custom fallbacks also enforce `noindex, nofollow` on non-indexable or unknown routes.
  *
  * @returns `null` (head side-effects only).
  *
@@ -310,9 +262,10 @@ const ErrorFallbackRobotsGuard = () => {
  *
  * @remarks
  * Used by both the global {@link ErrorBoundary} and {@link RouteError}.
- * Enforces `<meta name="robots" content="noindex, nofollow">` via {@link useErrorRobotsMeta}
- * while mounted, ensures the splash screen is hidden, and adapts its styling based on
- * `variant` (full-page overlay vs. inset card).
+ * Enforces `<meta name="robots" content="noindex, nofollow">` on non-indexable or unknown
+ * routes via {@link useErrorRobotsMeta} while mounted, marks crash copy `data-nosnippet`
+ * to prevent error text from appearing in search snippets, ensures the splash screen is
+ * hidden, and adapts its styling based on `variant` (full-page overlay vs. inset card).
  *
  * @see {@link ErrorContentProps}
  * @see {@link ErrorDisplay}
@@ -373,7 +326,10 @@ export const ErrorContent = ({ children, error, errorInfo, variant }: ErrorConte
 	}, []);
 
 	const content = (
-		<div className="error-content">
+		<div
+			className="error-content"
+			data-nosnippet=""
+		>
 			<section className="error-content__header">
 				<h2 className="heading-styled flex items-start gap-2 text-xl sm:text-2xl">
 					<div className="mt-px shrink-0 sm:mt-[4px]">

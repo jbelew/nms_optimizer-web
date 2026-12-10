@@ -15,6 +15,7 @@ import {
 	getPageById,
 	getPageByPath,
 	getRoutedDialogs,
+	isIndexableRoute,
 	PAGE_IDS,
 	PAGE_REGISTRY,
 	ROUTED_DIALOG_IDS,
@@ -583,6 +584,32 @@ describe("page-metadata.js", () => {
 			expect(all.length).toBe(8);
 			expect(all.map((p) => p.id)).toContain("home");
 			expect(all.map((p) => p.id)).toContain("about");
+		});
+
+		it("distinguishes canonical indexable routes from noindex and unknown paths via isIndexableRoute", () => {
+			expect(isIndexableRoute("/")).toBe(true);
+			expect(isIndexableRoute("/?platform=solar")).toBe(true);
+			expect(isIndexableRoute("/es/")).toBe(true);
+			expect(isIndexableRoute("/about/")).toBe(true);
+			expect(isIndexableRoute("/about")).toBe(true);
+			expect(isIndexableRoute("/fr/instructions/")).toBe(true);
+			expect(isIndexableRoute("/de/changelog")).toBe(true);
+			expect(isIndexableRoute("/userstats/")).toBe(true);
+			expect(isIndexableRoute("/it/privacy/")).toBe(true);
+
+			expect(isIndexableRoute("/translation/")).toBe(false);
+			expect(isIndexableRoute("/es/translation/")).toBe(false);
+			expect(isIndexableRoute("/performance/")).toBe(false);
+			expect(isIndexableRoute("/performance/lcp/")).toBe(false);
+			expect(isIndexableRoute("/fr/performance/inp/")).toBe(false);
+			expect(isIndexableRoute("/unknown-page")).toBe(false);
+			expect(isIndexableRoute("/es/unknown-page/")).toBe(false);
+			expect(isIndexableRoute("/home/")).toBe(false);
+			expect(isIndexableRoute("/es/home/")).toBe(false);
+			expect(isIndexableRoute("/constructor")).toBe(false);
+			expect(isIndexableRoute("/toString")).toBe(false);
+			expect(isIndexableRoute("/about/invalid-subpath")).toBe(false);
+			expect(isIndexableRoute("/build/entry-abc123.js:2:10")).toBe(false);
 		});
 	});
 });

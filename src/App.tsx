@@ -7,6 +7,7 @@ import type { UpdatePromptDialogProps } from "@/components/AppDialog/UpdatePromp
 import { loadWelcomeDialog } from "@/components/AppDialog/Welcome/welcomeDialogLoader";
 import { useOptimizeStore } from "@/store/ui/uiStore";
 import { formatErrorDocumentTitle } from "@shared/page-metadata.js";
+import { isIndexableRoute } from "@shared/page-registry.js";
 
 import { Seo } from "./components/Seo/Seo";
 import { useFileHandling } from "./hooks/useBuildFileManager/useBuildFileManager";
@@ -14,6 +15,7 @@ import { fetchTechTree } from "./hooks/useTechTree/useTechTree";
 import { useUrlSync } from "./hooks/useUrlSync/useUrlSync";
 import { trackVirtualPageView } from "./utils/analytics/pageView";
 import { isBot } from "./utils/browser/environment";
+import { useErrorRobotsMeta } from "./utils/seo/errorRobotsMeta";
 import { DialogProvider, useDialog } from "./utils/system/dialogUtils";
 import { lazyNamed } from "./utils/system/lazyNamed";
 import { lifecycleCoordinator } from "./utils/system/lifecycleCoordinator";
@@ -116,20 +118,28 @@ const getIsOffline = (): boolean => (typeof navigator !== "undefined" ? !navigat
  * @remarks
  * It uses `useUrlSync` to restore state from URL parameters. It also manages the
  * conditional rendering of routed dialogs and the initial welcome dialog.
- * This component handles the core logic of the application after the initial
- * setup in the `App` component.
+ * When a fatal API error occurs on a canonical indexable route (checked via
+ * {@link isIndexableRoute}), `<Seo />` remains mounted without `noindex` so
+ * transient backend outages never deindex live pages; on non-indexable or unknown
+ * routes, a `500` document title and `noindex, nofollow` robots tag are rendered.
  *
- * @returns The application content, or `null` if a fatal error occurs.
+ * @returns The application content, `<Seo />` during a fatal outage on indexable routes,
+ * or error document metadata on non-indexable routes.
  *
  * @see {@link App}
+ * @see {@link isIndexableRoute}
  * @see {@link useDialog}
+ * @see {@link useErrorRobotsMeta}
  * @see {@link formatErrorDocumentTitle}
+ *
+ * @component
  *
  * @category Components
  *
  * @example
  * ```tsx
  * <AppContent />
+ * // mounts AppContent
  * ```
  */
 const AppContent: FC = () => {
@@ -138,6 +148,9 @@ const AppContent: FC = () => {
 	const { activeDialog, closeDialog, markUserVisited, shareUrl, userVisited } = useDialog();
 	const { t } = useTranslation();
 	const location = useLocation();
+	const isNonIndexableFatal = isFatal && !isIndexableRoute(location.pathname);
+
+	useErrorRobotsMeta(isNonIndexableFatal, location.pathname);
 
 	// Synchronize URL parameters with store state within the DialogProvider context
 	useUrlSync();
@@ -194,50 +207,63 @@ const AppContent: FC = () => {
 		}
 	}, [status, t, location.pathname, location.search]);
 
-	// If an API error occurred during loading, don't render the main app
-	if (isFatal) {
+	// Synchronize 500 error document title in-place on non-indexable fatal routes so
+	// post-mount fatal transitions never leave duplicate <title> or robots tags in <head>.
+	useEffect(() => {
+		if (!isNonIndexableFatal) {
+			return;
+		}
+
 		const appName = t("appName", { defaultValue: "NMS Optimizer" });
 		const errorTopic = t("dialogs.titles.serverError");
 		const pageTitle = formatErrorDocumentTitle(500, errorTopic, appName);
 
-		return (
-			<>
-				<title>{pageTitle}</title>
-				<meta
-					content="noindex, nofollow"
-					name="robots"
-				/>
-			</>
-		);
+		const titles = document.head.querySelectorAll("title");
+
+		for (let i = 1; i < titles.length; i++) {
+			titles[i]?.remove();
+		}
+
+		document.title = pageTitle;
+	}, [isNonIndexableFatal, t]);
+
+	// If an API error occurred during loading on a non-indexable or unknown route,
+	// skip mounting <Seo /> and workspace routes while useErrorRobotsMeta handles robots.
+	if (isNonIndexableFatal) {
+		return null;
 	}
 
 	return (
 		<>
 			<Seo />
-			<Outlet />
-			{shareUrl ?
-				<Suspense fallback={null}>
-					<ShareLinkDialog
-						isOpen={!!shareUrl}
-						onClose={closeDialog}
-						shareUrl={shareUrl}
-					/>
-				</Suspense>
-			:	null}
-			{activeDialog ?
-				<Suspense fallback={null}>
-					<RoutedDialogs />
-				</Suspense>
-			:	null}
+			{!isFatal && (
+				<>
+					<Outlet />
+					{shareUrl ?
+						<Suspense fallback={null}>
+							<ShareLinkDialog
+								isOpen={!!shareUrl}
+								onClose={closeDialog}
+								shareUrl={shareUrl}
+							/>
+						</Suspense>
+					:	null}
+					{activeDialog ?
+						<Suspense fallback={null}>
+							<RoutedDialogs />
+						</Suspense>
+					:	null}
 
-			{showWelcome ?
-				<Suspense fallback={null}>
-					<WelcomeDialog
-						isOpen={showWelcome}
-						onClose={handleCloseWelcome}
-					/>
-				</Suspense>
-			:	null}
+					{showWelcome ?
+						<Suspense fallback={null}>
+							<WelcomeDialog
+								isOpen={showWelcome}
+								onClose={handleCloseWelcome}
+							/>
+						</Suspense>
+					:	null}
+				</>
+			)}
 		</>
 	);
 };
