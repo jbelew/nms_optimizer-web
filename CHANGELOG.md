@@ -1,3 +1,9 @@
+## [8.10.6](https://github.com/jbelew/nms_optimizer-web/compare/v8.10.5...v8.10.6) (2026-12-10)
+
+### Bug Fixes
+
+* **seo:** guard transient error noindex, preserve hydrated summary, and stop GA4 Unassigned sessions ([985c3b9](https://github.com/jbelew/nms_optimizer-web/commit/985c3b95fd2fc33066a5af53d9dc92d23a0ea186))
+
 ## [8.10.5](https://github.com/jbelew/nms_optimizer-web/compare/v8.10.4...v8.10.5) (2026-12-06)
 
 ### Performance Improvements
