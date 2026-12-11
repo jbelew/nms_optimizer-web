@@ -119,7 +119,7 @@
 		"@size-limit/file": "^14.3.0",
 		"@storybook/addon-a11y": "^10.6.10",
 		"@storybook/addon-docs": "^10.6.10",
-		"@storybook/addon-vitest": "^10.6.10",
+		"@storybook/addon-vitest": "^11.0.3",
 		"@storybook/react": "^10.6.10",
 		"@storybook/react-vite": "^10.6.10",
 		"@tailwindcss/vite": "^4.3.5",
