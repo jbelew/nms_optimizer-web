@@ -146,7 +146,7 @@
 		"eslint-plugin-perfectionist": "^5.14.0",
 		"eslint-plugin-react-hooks": "^7.1.1",
 		"eslint-plugin-react-refresh": "^0.5.8",
-		"eslint-plugin-storybook": "^10.6.10",
+		"eslint-plugin-storybook": "^11.0.3",
 		"globals": "^17.15.0",
 		"happy-dom": "^21.0.4",
 		"knip": "^6.53.0",
