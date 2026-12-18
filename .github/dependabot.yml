@@ -24,6 +24,11 @@ updates:
               patterns:
                   - "i18next*"
                   - "react-i18next"
+          storybook:
+              patterns:
+                  - "storybook"
+                  - "@storybook/*"
+                  - "eslint-plugin-storybook"
           dev-dependencies:
               dependency-type: "development"
               update-types: ["minor", "patch"]
