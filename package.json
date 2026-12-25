@@ -81,7 +81,7 @@
 		"@radix-ui/react-toolbar": "^1.2.6",
 		"@radix-ui/themes": "^3.3.0",
 		"@sentry/react": "^11.29.0",
-		"html-to-image": "^1.11.13",
+		"html-to-image": "^2.2.5",
 		"i18next": "^27.2.16",
 		"i18next-browser-languagedetector": "^8.3.2",
 		"i18next-fs-backend": "^2.7.4",
