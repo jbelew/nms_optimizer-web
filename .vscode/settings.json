@@ -1,0 +1,76 @@
+{
+	"css.lint.unknownAtRules": "ignore",
+	"editor.codeActionsOnSave": {
+		"source.fixAll.eslint": "explicit",
+		"source.fixAll.stylelint": "explicit"
+	},
+	"editor.defaultFormatter": "esbenp.prettier-vscode",
+	"editor.formatOnSave": true,
+	"editor.insertSpaces": false,
+	"editor.tabSize": 4,
+	"eslint.useFlatConfig": true,
+	"eslint.validate": ["javascript", "javascriptreact", "typescript", "typescriptreact"],
+	"files.eol": "\n",
+	"files.insertFinalNewline": true,
+	"files.trimTrailingWhitespace": true,
+	"files.watcherExclude": {
+		"**/.lighthouseci/**": true,
+		"**/.ruff_cache/**": true,
+		"**/.wrangler/**": true,
+		"**/bundle/**": true,
+		"**/coverage/**": true,
+		"**/dist/**": true,
+		"**/playwright-report/**": true,
+		"**/storybook-static/**": true,
+		"**/test-results/**": true,
+		"**/venv/**": true
+	},
+	"scss.lint.unknownAtRules": "ignore",
+	"search.exclude": {
+		"**/.lighthouseci": true,
+		"**/.ruff_cache": true,
+		"**/.wrangler": true,
+		"**/bun.lock": true,
+		"**/bundle": true,
+		"**/coverage": true,
+		"**/dist": true,
+		"**/playwright-report": true,
+		"**/storybook-static": true,
+		"**/test-results": true,
+		"**/venv": true
+	},
+	"stylelint.validate": ["scss"],
+	"tailwindCSS.experimental.configFile": "src/index.css",
+	"typescript.enablePromptUseWorkspaceTsdk": true,
+	"typescript.tsdk": "node_modules/typescript/lib",
+	"[css]": {
+		"editor.defaultFormatter": "esbenp.prettier-vscode"
+	},
+	"[html]": {
+		"editor.defaultFormatter": "esbenp.prettier-vscode"
+	},
+	"[javascript]": {
+		"editor.defaultFormatter": "esbenp.prettier-vscode"
+	},
+	"[javascriptreact]": {
+		"editor.defaultFormatter": "esbenp.prettier-vscode"
+	},
+	"[json]": {
+		"editor.defaultFormatter": "esbenp.prettier-vscode"
+	},
+	"[jsonc]": {
+		"editor.defaultFormatter": "esbenp.prettier-vscode"
+	},
+	"[markdown]": {
+		"editor.defaultFormatter": "esbenp.prettier-vscode"
+	},
+	"[scss]": {
+		"editor.defaultFormatter": "esbenp.prettier-vscode"
+	},
+	"[typescript]": {
+		"editor.defaultFormatter": "esbenp.prettier-vscode"
+	},
+	"[typescriptreact]": {
+		"editor.defaultFormatter": "esbenp.prettier-vscode"
+	}
+}

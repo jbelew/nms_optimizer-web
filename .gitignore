@@ -47,7 +47,11 @@ stats.json
 frames/*
 
 # Editor directories and files
-.vscode
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+!.vscode/tasks.json
+!.vscode/launch.json
 .idea
 .DS_Store
 *.suo
