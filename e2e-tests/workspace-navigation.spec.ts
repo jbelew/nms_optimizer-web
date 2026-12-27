@@ -114,6 +114,10 @@ test.describe("Workspace Navigation, URL Sync & Build File Flows", () => {
 		expect(isSharedGrid).toBe(true);
 		await expect(populatedLocator).toHaveCount(populatedAfterApply);
 
+		const sharedGridToast = page.locator(".Toast");
+		await expect(sharedGridToast).toBeVisible();
+		await expect(sharedGridToast).toContainText(/You are viewing a Shared Grid/i);
+
 		// In Shared Grid mode, ShipSelection is disabled and edit/share actions are hidden
 		const shipSelectionTrigger = page.getByRole("button", { name: /Select Platform Type/i });
 		await expect(shipSelectionTrigger).toBeDisabled();

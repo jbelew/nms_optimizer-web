@@ -15,7 +15,7 @@ import "./Toast.scss";
 import { useEffect } from "react";
 
 import { NmsToast } from "./Toast";
-import { closeToast, resetToastStore, useToastStore } from "./toastStore";
+import { closeToast, useToastStore } from "./toastStore";
 
 /**
  * Renders the active toast notification directly from {@link useToastStore}
@@ -46,12 +46,6 @@ export const ToastRenderer = () => {
 	const toastConfig = useToastStore((state) => state.toastConfig);
 
 	useEffect(() => {
-		return () => {
-			resetToastStore();
-		};
-	}, []);
-
-	useEffect(() => {
 		if (!isOpen) return;
 
 		const handleGlobalDismiss = () => {
@@ -79,7 +73,11 @@ export const ToastRenderer = () => {
 			description={toastConfig.description}
 			duration={toastConfig.duration}
 			key={toastConfig.id}
-			onOpenChange={closeToast}
+			onOpenChange={(open) => {
+				if (!open) {
+					closeToast();
+				}
+			}}
 			open={isOpen}
 			title={toastConfig.title}
 			variant={toastConfig.variant}

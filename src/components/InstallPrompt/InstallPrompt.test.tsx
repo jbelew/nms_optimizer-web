@@ -1,8 +1,9 @@
 import * as Toast from "@radix-ui/react-toast";
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ToastRenderer } from "@/components/Toast/ToastRenderer";
+import { resetToastStore } from "@/components/Toast/toastStore";
 
 import { INSTALL_PROMPT_DISMISSED_KEY, InstallPrompt, USER_VISIT_KEY } from "./InstallPrompt";
 
@@ -15,11 +16,14 @@ vi.mock("react-i18next", () => ({
 
 describe("InstallPrompt", () => {
 	beforeEach(() => {
+		resetToastStore();
 		localStorage.clear();
 		vi.restoreAllMocks();
 	});
 
 	afterEach(() => {
+		cleanup();
+		resetToastStore();
 		localStorage.clear();
 		vi.unstubAllGlobals();
 		vi.restoreAllMocks();
