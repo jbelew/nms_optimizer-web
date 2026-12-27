@@ -16,7 +16,7 @@ import { useUrlSync } from "./hooks/useUrlSync/useUrlSync";
 import { trackVirtualPageView } from "./utils/analytics/pageView";
 import { isBot } from "./utils/browser/environment";
 import { useErrorRobotsMeta } from "./utils/seo/errorRobotsMeta";
-import { DialogProvider, useDialog } from "./utils/system/dialogUtils";
+import { useDialog } from "./utils/system/dialogUtils";
 import { lazyNamed } from "./utils/system/lazyNamed";
 import { lifecycleCoordinator } from "./utils/system/lifecycleCoordinator";
 import { Logger } from "./utils/system/monitoring";
@@ -144,15 +144,19 @@ const getIsOffline = (): boolean => (typeof navigator !== "undefined" ? !navigat
  */
 const AppContent: FC = () => {
 	const status = useUiStore((s) => s.optimizeStatus);
+	const shareUrl = useUiStore((s) => s.shareUrl);
+	const closeShareDialog = useUiStore((s) => s.closeShareDialog);
+	const userVisited = useUiStore((s) => s.userVisited);
+	const markUserVisited = useUiStore((s) => s.markUserVisited);
 	const isFatal = status.type === "error" && status.severity === "fatal";
-	const { activeDialog, closeDialog, markUserVisited, shareUrl, userVisited } = useDialog();
+	const { activeDialog } = useDialog();
 	const { t } = useTranslation();
 	const location = useLocation();
 	const isNonIndexableFatal = isFatal && !isIndexableRoute(location.pathname);
 
 	useErrorRobotsMeta(isNonIndexableFatal, location.pathname);
 
-	// Synchronize URL parameters with store state within the DialogProvider context
+	// Synchronize URL parameters with store state
 	useUrlSync();
 
 	const isReady = useSyncExternalStore(
@@ -243,7 +247,7 @@ const AppContent: FC = () => {
 						<Suspense fallback={null}>
 							<ShareLinkDialog
 								isOpen={!!shareUrl}
-								onClose={closeDialog}
+								onClose={closeShareDialog}
 								shareUrl={shareUrl}
 							/>
 						</Suspense>
@@ -280,11 +284,6 @@ const AppContent: FC = () => {
  * - Root-level error handling via lazy-loaded `ErrorDialog` wrapped in `<Suspense>` when an error is active.
  * - Offline connectivity overlay via lazy-loaded `OfflineBanner` wrapped in `<Suspense>`, deferred until `IDLE` when online and mounted immediately when offline.
  *
- * It wraps the entire application in a `DialogProvider` to enable routed modals.
- *
- * @returns The rendered root component.
- *
- * @see {@link DialogProvider}
  * @see {@link Seo}
  * @see {@link ErrorDialog}
  * @see {@link OfflineBanner}
@@ -352,7 +351,7 @@ const App: FC = () => {
 	}, []);
 
 	return (
-		<DialogProvider>
+		<>
 			{isOffline || isIdle ?
 				<Suspense fallback={null}>
 					<OfflineBanner />
@@ -374,7 +373,7 @@ const App: FC = () => {
 					<UpdatePromptDialog initialEvent={pendingUpdateEvent} />
 				</Suspense>
 			:	null}
-		</DialogProvider>
+		</>
 	);
 };
 

@@ -8,6 +8,7 @@ import type * as dialogUtilsModule from "@/utils/system/dialogUtils";
 import { useBreakpoint } from "@/hooks/useBreakpoint/useBreakpoint";
 import { sessionCoordinator } from "@/store/sessionCoordinator";
 import { useTechStore } from "@/store/tech/techStore";
+import { useUiStore } from "@/store/ui/uiStore";
 import { __resetScrollGridIntoViewRef, gridContainerRef } from "@/utils/browser/scrollGridIntoView";
 
 import GridTableButtons from "./GridTableButtons";
@@ -302,7 +303,7 @@ describe("GridTableButtons", () => {
 		fireEvent.click(screen.getByLabelText("buttons.instructions"));
 
 		expect(openDialogMock).toHaveBeenCalledWith("instructions");
-		expect(markTutorialFinishedMock).toHaveBeenCalled();
+		expect(useUiStore.getState().tutorialFinished).toBe(true);
 	});
 
 	it("calls handleShowAboutPage on about button click", () => {
@@ -313,6 +314,7 @@ describe("GridTableButtons", () => {
 	});
 
 	it("calls handleShareClick and tracks GA event on share button click", () => {
+		useUiStore.setState({ shareUrl: "" });
 		const getShareUrlSpy = vi
 			.spyOn(sessionCoordinator, "getShareUrl")
 			.mockReturnValue("http://share.url");
@@ -320,7 +322,7 @@ describe("GridTableButtons", () => {
 		fireEvent.click(screen.getByLabelText("buttons.share"));
 
 		expect(getShareUrlSpy).toHaveBeenCalled();
-		expect(openDialogMock).toHaveBeenCalledWith(null, { shareUrl: "http://share.url" });
+		expect(useUiStore.getState().shareUrl).toBe("http://share.url");
 		expect(mockSendEvent).toHaveBeenCalledWith({
 			action: "share",
 			category: "ui",
@@ -360,7 +362,7 @@ describe("GridTableButtons", () => {
 		fireEvent.click(svg!);
 
 		expect(openDialogMock).toHaveBeenCalledWith("instructions");
-		expect(markTutorialFinishedMock).toHaveBeenCalled();
+		expect(useUiStore.getState().tutorialFinished).toBe(true);
 	});
 
 	it("triggers reset grid action handler when clicking its child SVG icon", async () => {

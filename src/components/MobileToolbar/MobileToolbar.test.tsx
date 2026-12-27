@@ -8,7 +8,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/test/i18n";
 import { sendDeferredEvent } from "@/utils/analytics/tracking";
 import { registerToolbarForceShow } from "@/utils/browser/scrollGridIntoView";
-import { DialogProvider } from "@/utils/system/dialogUtils";
 
 import { MobileToolbar } from "./MobileToolbar";
 
@@ -67,6 +66,7 @@ vi.mock("@/store/ui/uiStore", () => ({
 	useUiStore: vi.fn((selector) =>
 		selector({
 			a11yMode: false,
+			openShareDialog: vi.fn(),
 			optimizeStatus: solvingState ? { progress: 0, type: "solving" } : { type: "idle" },
 			toggleA11yMode: vi.fn(),
 		}),
@@ -83,12 +83,10 @@ const renderToolbar = (initialEntry = "/") =>
 	render(
 		<I18nextProvider i18n={i18n}>
 			<MemoryRouter initialEntries={[initialEntry]}>
-				<DialogProvider>
-					<Theme>
-						<MobileToolbar />
-						<LocationDisplay />
-					</Theme>
-				</DialogProvider>
+				<Theme>
+					<MobileToolbar />
+					<LocationDisplay />
+				</Theme>
 			</MemoryRouter>
 		</I18nextProvider>,
 	);

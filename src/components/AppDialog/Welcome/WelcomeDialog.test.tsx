@@ -3,11 +3,11 @@ import { cloneElement, isValidElement } from "react";
 import { Theme } from "@radix-ui/themes";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { vi } from "vitest";
 
-import type { DialogContextType } from "@/utils/system/dialogUtils";
+import type * as dialogUtilsModule from "@/utils/system/dialogUtils";
 import { sendEvent } from "@/utils/analytics/tracking";
-import { DialogContext } from "@/utils/system/dialogUtils";
 
 import WelcomeDialog from "./WelcomeDialog";
 
@@ -71,18 +71,22 @@ vi.mock("react-i18next", () => ({
 	}),
 }));
 
-const mockDialogContext: DialogContextType = {
-	activeDialog: null,
-	closeDialog: vi.fn(),
-	getDialogHref: vi.fn((dialog) => `/${dialog}/`),
-	markTutorialFinished: vi.fn(),
-	markUserVisited: vi.fn(),
-	openDialog: vi.fn(),
-	sectionToScrollTo: undefined,
-	shareUrl: "",
-	tutorialFinished: false,
-	userVisited: false,
-};
+const mockOpenDialog = vi.fn();
+
+vi.mock("@/utils/system/dialogUtils", async (importOriginal) => {
+	const actual = await importOriginal<typeof dialogUtilsModule>();
+
+	return {
+		...actual,
+		useDialog: () => ({
+			activeDialog: null,
+			closeDialog: vi.fn(),
+			getDialogHref: vi.fn((dialog: string) => `/${dialog}/?platform=corvette`),
+			openDialog: mockOpenDialog,
+			sectionToScrollTo: undefined,
+		}),
+	};
+});
 
 describe("WelcomeDialog", () => {
 	beforeEach(() => {
@@ -92,14 +96,14 @@ describe("WelcomeDialog", () => {
 	it("does not render or dispatch analytics when closed", () => {
 		const onClose = vi.fn();
 		render(
-			<DialogContext.Provider value={mockDialogContext}>
+			<MemoryRouter>
 				<Theme>
 					<WelcomeDialog
 						isOpen={false}
 						onClose={onClose}
 					/>
 				</Theme>
-			</DialogContext.Provider>,
+			</MemoryRouter>,
 		);
 
 		expect(screen.queryByTestId("app-dialog")).not.toBeInTheDocument();
@@ -109,14 +113,14 @@ describe("WelcomeDialog", () => {
 	it("dispatches page view analytics with standardized title when open", () => {
 		const onClose = vi.fn();
 		render(
-			<DialogContext.Provider value={mockDialogContext}>
+			<MemoryRouter>
 				<Theme>
 					<WelcomeDialog
 						isOpen={true}
 						onClose={onClose}
 					/>
 				</Theme>
-			</DialogContext.Provider>,
+			</MemoryRouter>,
 		);
 
 		expect(sendEvent).toHaveBeenCalledWith(
@@ -131,14 +135,14 @@ describe("WelcomeDialog", () => {
 	it("renders correctly with feature list and footer button", async () => {
 		const onClose = vi.fn();
 		render(
-			<DialogContext.Provider value={mockDialogContext}>
+			<MemoryRouter>
 				<Theme>
 					<WelcomeDialog
 						isOpen={true}
 						onClose={onClose}
 					/>
 				</Theme>
-			</DialogContext.Provider>,
+			</MemoryRouter>,
 		);
 
 		expect(screen.getByText("dialogs.welcome.description")).toBeInTheDocument();
@@ -155,25 +159,25 @@ describe("WelcomeDialog", () => {
 		expect(onClose).toHaveBeenCalledTimes(1);
 	});
 
-	it("calls onClose and openDialog when instructions link is clicked", async () => {
+	it("calls onClose and openDialog with localized trailing-slash href when instructions link is clicked", async () => {
 		const onClose = vi.fn();
 		render(
-			<DialogContext.Provider value={mockDialogContext}>
+			<MemoryRouter>
 				<Theme>
 					<WelcomeDialog
 						isOpen={true}
 						onClose={onClose}
 					/>
 				</Theme>
-			</DialogContext.Provider>,
+			</MemoryRouter>,
 		);
 
 		const link = screen.getByRole("link", { name: "see the complete instructions" });
-		expect(link).toHaveAttribute("href", "/instructions");
+		expect(link).toHaveAttribute("href", "/instructions/?platform=corvette");
 		expect(link).not.toHaveAttribute("aria-label");
 		await userEvent.click(link);
 
 		expect(onClose).toHaveBeenCalled();
-		expect(mockDialogContext.openDialog).toHaveBeenCalledWith("instructions");
+		expect(mockOpenDialog).toHaveBeenCalledWith("instructions");
 	});
 });

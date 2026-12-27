@@ -26,6 +26,7 @@ import { IconButton } from "@radix-ui/themes";
 import { useTranslation } from "react-i18next";
 
 import { LanguageSelector } from "@/components/LanguageSelector/LanguageSelector";
+import { RoutedDialogLink } from "@/components/RoutedDialogLink/RoutedDialogLink";
 import { useBuildFileManager } from "@/hooks/useBuildFileManager/useBuildFileManager";
 import { useScrollHide } from "@/hooks/useScrollHide/useScrollHide";
 import { usePlatformStore } from "@/store/app/platformStore";
@@ -34,7 +35,6 @@ import { sessionCoordinator } from "@/store/sessionCoordinator";
 import { useUiStore } from "@/store/ui/uiStore";
 import { sendDeferredEvent } from "@/utils/analytics/tracking";
 import { registerToolbarForceShow } from "@/utils/browser/scrollGridIntoView";
-import { isPlainLeftClick, useDialog } from "@/utils/system/dialogUtils";
 
 /**
  * A responsive toolbar designed for mobile devices.
@@ -66,7 +66,7 @@ import { isPlainLeftClick, useDialog } from "@/utils/system/dialogUtils";
  */
 export const MobileToolbar: React.FC = () => {
 	const { t } = useTranslation();
-	const { getDialogHref, openDialog } = useDialog();
+	const openShareDialog = useUiStore((state) => state.openShareDialog);
 	const a11yMode = useUiStore((state) => state.a11yMode);
 	const toggleA11yMode = useUiStore((state) => state.toggleA11yMode);
 	const isSharedGrid = useGridStore((state) => state.isSharedGrid);
@@ -89,7 +89,7 @@ export const MobileToolbar: React.FC = () => {
 	const handleShareClick = () => {
 		startShareTransition(() => {
 			const shareUrl = sessionCoordinator.getShareUrl();
-			openDialog(null, { shareUrl });
+			openShareDialog(shareUrl);
 		});
 		sendDeferredEvent({
 			action: "share",
@@ -174,18 +174,12 @@ export const MobileToolbar: React.FC = () => {
 					size="2"
 					variant="soft"
 				>
-					<a
+					<RoutedDialogLink
 						aria-label={t("buttons.changelog") ?? ""}
-						href={getDialogHref("changelog")}
-						onClick={(event) => {
-							if (isPlainLeftClick(event)) {
-								event.preventDefault();
-								openDialog("changelog");
-							}
-						}}
+						dialog="changelog"
 					>
 						<CounterClockwiseClockIcon className="h-4 w-4" />
-					</a>
+					</RoutedDialogLink>
 				</IconButton>
 
 				<IconButton
@@ -193,18 +187,12 @@ export const MobileToolbar: React.FC = () => {
 					size="2"
 					variant="soft"
 				>
-					<a
+					<RoutedDialogLink
 						aria-label={t("buttons.userStats") ?? ""}
-						href={getDialogHref("userstats")}
-						onClick={(event) => {
-							if (isPlainLeftClick(event)) {
-								event.preventDefault();
-								openDialog("userstats");
-							}
-						}}
+						dialog="userstats"
 					>
 						<PieChartIcon className="h-4 w-4" />
-					</a>
+					</RoutedDialogLink>
 				</IconButton>
 
 				{/* Focus Mode switch */}

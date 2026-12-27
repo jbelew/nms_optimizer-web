@@ -29,7 +29,7 @@ import { RoutedDialogs } from "@/components/RoutedDialogs/RoutedDialogs";
 import { Seo } from "@/components/Seo/Seo";
 import i18n, { createRealI18nInstance } from "@/test/i18n";
 import { getDialogIconAndStyle, radixIconRegistry } from "@/utils/icons/iconRegistry";
-import { DialogProvider, useDialog } from "@/utils/system/dialogUtils";
+import { useDialog } from "@/utils/system/dialogUtils";
 import { formatDocumentTitle, getPageMetadata } from "@shared/page-metadata.js";
 import { getRoutedDialogs, PAGE_REGISTRY } from "@shared/page-registry.js";
 
@@ -269,13 +269,11 @@ describe("Routed Dialogs & Page Registry Integration", () => {
 				render(
 					<MemoryRouter initialEntries={[`/${dialog.id}/`]}>
 						<I18nextProvider i18n={i18n}>
-							<DialogProvider>
-								<Theme>
-									<Suspense fallback={<div>Loading...</div>}>
-										<RoutedDialogs />
-									</Suspense>
-								</Theme>
-							</DialogProvider>
+							<Theme>
+								<Suspense fallback={<div>Loading...</div>}>
+									<RoutedDialogs />
+								</Suspense>
+							</Theme>
 						</I18nextProvider>
 					</MemoryRouter>,
 				);
@@ -360,9 +358,7 @@ describe("Routed Dialogs & Page Registry Integration", () => {
 			render(
 				<MemoryRouter initialEntries={["/performance/inp/"]}>
 					<I18nextProvider i18n={i18n}>
-						<DialogProvider>
-							<ActiveDialogSpy />
-						</DialogProvider>
+						<ActiveDialogSpy />
 					</I18nextProvider>
 				</MemoryRouter>,
 			);
@@ -402,15 +398,13 @@ describe("Routed Dialogs & Page Registry Integration", () => {
 
 		const WorkspaceShell: React.FC<{ solving?: boolean }> = ({ solving = false }) => (
 			<I18nextProvider i18n={realI18n}>
-				<DialogProvider>
-					<Theme>
-						<TooltipProvider>
-							<ToastProviderRadix swipeDirection="right">
-								<WorkspaceHarness solving={solving} />
-							</ToastProviderRadix>
-						</TooltipProvider>
-					</Theme>
-				</DialogProvider>
+				<Theme>
+					<TooltipProvider>
+						<ToastProviderRadix swipeDirection="right">
+							<WorkspaceHarness solving={solving} />
+						</ToastProviderRadix>
+					</TooltipProvider>
+				</Theme>
 			</I18nextProvider>
 		);
 

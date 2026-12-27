@@ -6,10 +6,6 @@ import { Theme } from "@radix-ui/themes";
 import { I18nextProvider } from "react-i18next";
 import { BrowserRouter } from "react-router-dom";
 
-import { TooltipProvider } from "@/context/TooltipContext";
-import { ToastProvider } from "@/hooks/useToast/useToast";
-import { DialogProvider } from "@/utils/system/dialogUtils";
-
 import i18n from "../src/i18n/i18n";
 import { SplashHider } from "./SplashHider";
 // Base theme tokens
@@ -140,19 +136,13 @@ const withGlobalProviders: Decorator = (Story, context) => {
 				appearance={theme as "dark" | "light"}
 				panelBackground="solid"
 			>
-				<TooltipProvider>
-					<DialogProvider>
-						<Toast.Provider swipeDirection="right">
-							<ToastProvider>
-								<SplashHider />
-								<I18nextProvider i18n={i18n}>
-									<Story />
-								</I18nextProvider>
-							</ToastProvider>
-							<Toast.Viewport className="ToastViewport" />
-						</Toast.Provider>
-					</DialogProvider>
-				</TooltipProvider>
+				<Toast.Provider swipeDirection="right">
+					<SplashHider />
+					<I18nextProvider i18n={i18n}>
+						<Story />
+					</I18nextProvider>
+					<Toast.Viewport className="ToastViewport" />
+				</Toast.Provider>
 			</Theme>
 		</BrowserRouter>
 	);

@@ -4,49 +4,23 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { usePlatformsSuspense, usePlatformStore } from "@/store/app/platformStore";
 import { useGridStore } from "@/store/grid/gridStore";
 import { sessionCoordinator } from "@/store/sessionCoordinator";
-import { captureAcquisitionParams } from "@/utils/analytics/pageView";
-import { useDialog } from "@/utils/system/dialogUtils";
+import { useUiStore } from "@/store/ui/uiStore";
+import { sanitizeSearchParams, useDialog } from "@/utils/system/dialogUtils";
 import { Logger } from "@/utils/system/monitoring";
 
-const ALLOWED_URL_QUERY_KEYS = ["platform", "grid"];
-
 /**
- * Sanitizes URL query parameters by capturing inbound acquisition parameters,
- * stripping non-whitelisted keys, and removing orphaned `grid` parameters when
- * `platform` is missing.
- *
- * @param pathname - The URL pathname to preserve.
- * @param search - The raw query string to validate.
- *
- * @returns The sanitized search string (including leading `?` if non-empty).
+ * Sanitizes URL query parameters via the single-source {@link sanitizeSearchParams} helper
+ * (capturing inbound ADR-0003 acquisition params first) and updates browser history if changed.
  */
 const sanitizeUrlSearchParams = (pathname: string, search: string): string => {
-	captureAcquisitionParams(search);
-	const currentParams = new URLSearchParams(search);
-	let changed = false;
+	const searchSuffix = sanitizeSearchParams(search, { captureAcquisition: true });
 
-	Array.from(currentParams.keys()).forEach((key) => {
-		if (!ALLOWED_URL_QUERY_KEYS.includes(key)) {
-			currentParams.delete(key);
-			changed = true;
-		}
-	});
-
-	if (currentParams.has("grid") && !currentParams.has("platform")) {
-		currentParams.delete("grid");
-		changed = true;
-	}
-
-	if (changed) {
-		const normalizedSearch = currentParams.toString();
-		const searchSuffix = normalizedSearch ? `?${normalizedSearch}` : "";
+	if (searchSuffix !== search && (search !== "" || searchSuffix !== "")) {
 		const newUrl = `${pathname}${searchSuffix}`;
 		window.history.replaceState({}, "", newUrl);
-
-		return searchSuffix;
 	}
 
-	return search;
+	return searchSuffix;
 };
 
 /**
@@ -91,7 +65,8 @@ export const useUrlSync = () => {
 	const isSharedGrid = useGridStore((state) => state.isSharedGrid);
 	const platforms = usePlatformsSuspense();
 
-	const { activeDialog, userVisited } = useDialog();
+	const { activeDialog } = useDialog();
+	const userVisited = useUiStore((state) => state.userVisited);
 
 	const pathname = location?.pathname ?? window.location.pathname;
 	const search = location?.search ?? window.location.search;

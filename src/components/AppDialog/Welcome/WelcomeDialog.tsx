@@ -1,9 +1,10 @@
 import React from "react";
-import { Button, Link, Text } from "@radix-ui/themes";
+import { Button, Text } from "@radix-ui/themes";
 import { Trans, useTranslation } from "react-i18next";
 
 import AppDialog from "@/components/AppDialog/Base/AppDialog";
 import DynamicRadixIcon from "@/components/AppDialog/Common/DynamicRadixIcon";
+import { RoutedDialogLink } from "@/components/RoutedDialogLink/RoutedDialogLink";
 import { trackVirtualPageView } from "@/utils/analytics/pageView";
 import { useDialog } from "@/utils/system/dialogUtils";
 
@@ -67,18 +68,8 @@ const WelcomeDialog: React.FC<WelcomeDialogProps> = ({ isOpen, onClose }) => {
 
 	/**
 	 * Closes the welcome dialog and immediately opens the instructions dialog.
-	 *
-	 * @param e - The click event.
-	 *
-	 * @returns Side-effects only.
-	 *
-	 * @example Interaction handler
-	 * ```typescript
-	 * handleViewInstructions(event);
-	 * ```
 	 */
-	const handleViewInstructions = (e: React.MouseEvent) => {
-		e.preventDefault();
+	const handleViewInstructions = () => {
 		onClose(); // Close the welcome dialog (marks as visited)
 		openDialog("instructions");
 	};
@@ -161,14 +152,13 @@ const WelcomeDialog: React.FC<WelcomeDialogProps> = ({ isOpen, onClose }) => {
 				<Trans
 					components={{
 						1: (
-							<Link
-								href="/instructions"
-								onClick={handleViewInstructions}
-								underline="always"
-								weight="medium"
+							<RoutedDialogLink
+								className="rt-Text rt-reset rt-Link rt-r-weight-medium rt-underline-always"
+								dialog="instructions"
+								onActivate={handleViewInstructions}
 							>
 								{t("dialogs.titles.instructions")}
-							</Link>
+							</RoutedDialogLink>
 						),
 					}}
 					i18nKey="dialogs.welcome.viewInstructions"

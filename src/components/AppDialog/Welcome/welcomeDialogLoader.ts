@@ -10,21 +10,11 @@
  * @category Utilities
  */
 
+import { languages } from "@/routeConfig";
 import { isBot, safeGetItem } from "@/utils/browser/environment";
-import { KNOWN_DIALOGS } from "@shared/config.js";
+import { getPageByPath, ROUTED_DIALOG_IDS } from "@shared/page-registry.js";
 
-/**
- * Checks whether a pathname targets a known Routed Dialog route (with or without a locale prefix).
- *
- * @param pathname - Current `window.location.pathname`.
- *
- * @returns `true` if the path corresponds to a Routed Dialog route.
- */
-const isRoutedDialogPathname = (pathname: string): boolean => {
-	const segments = pathname.split("/").filter(Boolean);
-
-	return segments.some((segment) => (KNOWN_DIALOGS as readonly string[]).includes(segment));
-};
+const VALID_ROUTED_DIALOG_IDS = new Set<string>(ROUTED_DIALOG_IDS);
 
 /**
  * Dynamically imports the {@link WelcomeDialog} module.
@@ -77,5 +67,7 @@ export const shouldPreloadWelcomeDialog = (): boolean => {
 		return false;
 	}
 
-	return !isRoutedDialogPathname(window.location.pathname);
+	const page = getPageByPath(window.location.pathname, languages);
+
+	return !(page?.isDialog && VALID_ROUTED_DIALOG_IDS.has(page.id));
 };

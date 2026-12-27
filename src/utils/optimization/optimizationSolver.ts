@@ -77,7 +77,7 @@ export interface SolverConnection {
  *
  * @category Utilities
  */
-export type SolverTransportPort = () => Promise<null | SolverConnection>;
+type SolverTransportPort = () => Promise<null | SolverConnection>;
 
 /**
  * Creates a deep Optimization Solver module governing Technology Category solve execution

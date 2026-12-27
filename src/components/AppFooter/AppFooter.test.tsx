@@ -7,7 +7,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type * as trackingModule from "@/utils/analytics/tracking";
 import i18n from "@/test/i18n";
 import { sendDeferredEvent } from "@/utils/analytics/tracking";
-import { DialogProvider } from "@/utils/system/dialogUtils";
 
 import AppFooter from "./AppFooter";
 
@@ -36,12 +35,10 @@ describe("AppFooter Component", () => {
 		return render(
 			<I18nextProvider i18n={i18n}>
 				<MemoryRouter initialEntries={[initialEntry]}>
-					<DialogProvider>
-						<Theme>
-							<AppFooter buildVersion="1.0.0" />
-							<LocationDisplay />
-						</Theme>
-					</DialogProvider>
+					<Theme>
+						<AppFooter buildVersion="1.0.0" />
+						<LocationDisplay />
+					</Theme>
 				</MemoryRouter>
 			</I18nextProvider>,
 		);

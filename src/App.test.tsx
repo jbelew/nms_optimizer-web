@@ -154,8 +154,12 @@ describe("App", () => {
 	beforeEach(() => {
 		// Reset the platform store before each test
 		usePlatformStore.setState({ selectedPlatform: "standard" });
-		// Reset the optimize store before each test to prevent state leakage
-		useUiStore.setState({ optimizeStatus: { type: "idle" } });
+		// Reset the optimize store and onboarding flags before each test to prevent state leakage
+		useUiStore.setState({
+			optimizeStatus: { type: "idle" },
+			shareUrl: "",
+			userVisited: false,
+		});
 		// Clear all mocks
 		vi.clearAllMocks();
 	});
@@ -421,6 +425,7 @@ describe("App", () => {
 
 		test("should not show WelcomeDialog if already visited", async () => {
 			localStorage.setItem("userVisited", "true");
+			useUiStore.setState({ userVisited: true });
 
 			const rendered = renderApp(["/"]);
 

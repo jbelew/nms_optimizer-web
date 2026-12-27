@@ -14,6 +14,7 @@ import { Button, IconButton } from "@radix-ui/themes";
 import { useTranslation } from "react-i18next";
 
 import type { PageName } from "@/routeConfig";
+import { RoutedDialogLink } from "@/components/RoutedDialogLink/RoutedDialogLink";
 import { ConditionalTooltip } from "@/components/Tooltip/ConditionalTooltip";
 import { useBreakpoint } from "@/hooks/useBreakpoint/useBreakpoint";
 import { useBuildFileManager } from "@/hooks/useBuildFileManager/useBuildFileManager";
@@ -22,9 +23,10 @@ import { usePlatformStore } from "@/store/app/platformStore";
 import { useGridStore } from "@/store/grid/gridStore";
 import { sessionCoordinator } from "@/store/sessionCoordinator";
 import { useTechStore } from "@/store/tech/techStore";
+import { useUiStore } from "@/store/ui/uiStore";
 import { sendDeferredEvent, sendEvent } from "@/utils/analytics/tracking";
 import { scrollGridIntoView } from "@/utils/browser/scrollGridIntoView";
-import { isPlainLeftClick, useDialog } from "@/utils/system/dialogUtils";
+import { useDialog } from "@/utils/system/dialogUtils";
 import { lazyNamed } from "@/utils/system/lazyNamed";
 import { useAfterNextPaint } from "@/utils/system/postPaint";
 
@@ -71,7 +73,10 @@ const GridTableButtons: React.FC<GridTableButtonsProps> = ({ solving }) => {
 	const [isInfoPending, startInfoTransition] = useTransition();
 	const [isSharePending, startShareTransition] = useTransition();
 
-	const { getDialogHref, markTutorialFinished, openDialog, tutorialFinished } = useDialog();
+	const { openDialog } = useDialog();
+	const tutorialFinished = useUiStore((state) => state.tutorialFinished);
+	const markTutorialFinished = useUiStore((state) => state.markTutorialFinished);
+	const openShareDialog = useUiStore((state) => state.openShareDialog);
 	const hasModulesInGrid = useGridStore((state) => state.hasModulesInGrid);
 	const isDefaultGrid = useGridStore((state) => state.isDefaultGrid);
 	const isSharedGrid = useGridStore((state) => state.isSharedGrid);
@@ -134,7 +139,7 @@ const GridTableButtons: React.FC<GridTableButtonsProps> = ({ solving }) => {
 	const handleShareClick = () => {
 		startShareTransition(() => {
 			const shareUrl = sessionCoordinator.getShareUrl();
-			openDialog(null, { shareUrl });
+			openShareDialog(shareUrl);
 		});
 		sendEvent({
 			action: "share",
@@ -185,32 +190,15 @@ const GridTableButtons: React.FC<GridTableButtonsProps> = ({ solving }) => {
 	) => {
 		const translatedLabel = t(labelKey);
 		const anchor = (
-			<a
-				aria-disabled={disabled || undefined}
+			<RoutedDialogLink
 				aria-label={translatedLabel}
-				href={getDialogHref(dialog)}
-				onAuxClick={(event) => {
-					if (disabled) {
-						event.preventDefault();
-					}
-				}}
-				onClick={(event) => {
-					if (disabled) {
-						event.preventDefault();
-
-						return;
-					}
-
-					if (isPlainLeftClick(event)) {
-						event.preventDefault();
-						onActivate();
-					}
-				}}
-				tabIndex={disabled ? -1 : undefined}
+				dialog={dialog}
+				disabled={disabled}
+				onActivate={onActivate}
 			>
 				{icon}
 				{isSmallAndUp && <span className="hidden sm:inline">{translatedLabel}</span>}
-			</a>
+			</RoutedDialogLink>
 		);
 
 		return isSmallAndUp ?

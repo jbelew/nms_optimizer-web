@@ -237,7 +237,9 @@ export const showError: ShowToastFn = (title, description, duration) => {
  * // opens an error toast
  * ```
  */
-export const showGlobalError: ShowToastFn = showError;
+export const showGlobalError: ShowToastFn = (title, description, duration) => {
+	showError(title, description, duration);
+};
 
 /**
  * Resets toast state and pending exit timers for test isolation or unmount cleanup.

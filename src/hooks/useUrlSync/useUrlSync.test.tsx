@@ -6,9 +6,11 @@ import { useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PlatformCatalog, PlatformState } from "@/store/app/platformStore";
+import type * as dialogUtilsModule from "@/utils/system/dialogUtils";
 import { usePlatformsSuspense, usePlatformStore } from "@/store/app/platformStore";
 import { useGridStore } from "@/store/grid/gridStore";
 import { sessionCoordinator } from "@/store/sessionCoordinator";
+import { useUiStore } from "@/store/ui/uiStore";
 import { useDialog } from "@/utils/system/dialogUtils";
 
 import { useUrlSync } from "./useUrlSync";
@@ -29,9 +31,20 @@ vi.mock("react-router-dom", () => ({
 	})),
 	useNavigate: () => mockNavigate,
 }));
-vi.mock("@/utils/system/dialogUtils", () => ({
-	useDialog: vi.fn(() => ({ userVisited: false })),
-}));
+vi.mock("@/utils/system/dialogUtils", async (importOriginal) => {
+	const actual = await importOriginal<typeof dialogUtilsModule>();
+
+	return {
+		...actual,
+		useDialog: vi.fn(() => ({
+			activeDialog: null,
+			closeDialog: vi.fn(),
+			getDialogHref: vi.fn(),
+			openDialog: vi.fn(),
+			sectionToScrollTo: undefined,
+		})),
+	};
+});
 
 /**
  * Test suite for the `useUrlSync` hook (including URL validation and normalization).
@@ -81,9 +94,14 @@ describe("useUrlSync", () => {
 					search: window.location.search,
 				}) as Location,
 		);
-		vi.mocked(useDialog).mockReturnValue({ userVisited: false } as ReturnType<
-			typeof useDialog
-		>);
+		useUiStore.setState({ userVisited: false });
+		vi.mocked(useDialog).mockReturnValue({
+			activeDialog: null,
+			closeDialog: vi.fn(),
+			getDialogHref: vi.fn(),
+			openDialog: vi.fn(),
+			sectionToScrollTo: undefined,
+		});
 
 		gridStoreState = {
 			grid: { cells: [], height: 6, width: 10 },
@@ -304,18 +322,27 @@ describe("useUrlSync", () => {
 
 	describe("URL Normalization", () => {
 		it("should NOT add platform parameter for a new user on root path", () => {
-			vi.mocked(useDialog).mockReturnValue({ userVisited: false } as ReturnType<
-				typeof useDialog
-			>);
+			useUiStore.setState({ userVisited: false });
+			vi.mocked(useDialog).mockReturnValue({
+				activeDialog: null,
+				closeDialog: vi.fn(),
+				getDialogHref: vi.fn(),
+				openDialog: vi.fn(),
+				sectionToScrollTo: undefined,
+			});
 			renderHook(() => useUrlSync());
 			expect(mockNavigate).not.toHaveBeenCalled();
 		});
 
 		it("should add platform parameter for a returning user on root path", () => {
+			useUiStore.setState({ userVisited: true });
 			vi.mocked(useDialog).mockReturnValue({
 				activeDialog: null,
-				userVisited: true,
-			} as ReturnType<typeof useDialog>);
+				closeDialog: vi.fn(),
+				getDialogHref: vi.fn(),
+				openDialog: vi.fn(),
+				sectionToScrollTo: undefined,
+			});
 			renderHook(() => useUrlSync());
 			expect(mockNavigate).toHaveBeenCalledWith("/?platform=test-platform", {
 				replace: true,
@@ -323,10 +350,14 @@ describe("useUrlSync", () => {
 		});
 
 		it("should NOT add platform parameter when a Routed Dialog is active and no platform param is in the URL", () => {
+			useUiStore.setState({ userVisited: true });
 			vi.mocked(useDialog).mockReturnValue({
 				activeDialog: "about",
-				userVisited: true,
-			} as ReturnType<typeof useDialog>);
+				closeDialog: vi.fn(),
+				getDialogHref: vi.fn(),
+				openDialog: vi.fn(),
+				sectionToScrollTo: undefined,
+			});
 			window.history.replaceState({}, "", "/about/");
 			vi.mocked(useLocation).mockReturnValue({
 				pathname: "/about/",
@@ -339,9 +370,14 @@ describe("useUrlSync", () => {
 		});
 
 		it("should always ensure a trailing slash for non-file paths", () => {
-			vi.mocked(useDialog).mockReturnValue({ userVisited: false } as ReturnType<
-				typeof useDialog
-			>);
+			useUiStore.setState({ userVisited: false });
+			vi.mocked(useDialog).mockReturnValue({
+				activeDialog: null,
+				closeDialog: vi.fn(),
+				getDialogHref: vi.fn(),
+				openDialog: vi.fn(),
+				sectionToScrollTo: undefined,
+			});
 			window.history.replaceState({}, "", "/about");
 			vi.mocked(useLocation).mockReturnValue({ pathname: "/about", search: "" } as Location);
 
@@ -351,9 +387,14 @@ describe("useUrlSync", () => {
 		});
 
 		it("should NOT add trailing slash for files with extensions", () => {
-			vi.mocked(useDialog).mockReturnValue({ userVisited: false } as ReturnType<
-				typeof useDialog
-			>);
+			useUiStore.setState({ userVisited: false });
+			vi.mocked(useDialog).mockReturnValue({
+				activeDialog: null,
+				closeDialog: vi.fn(),
+				getDialogHref: vi.fn(),
+				openDialog: vi.fn(),
+				sectionToScrollTo: undefined,
+			});
 			window.history.replaceState({}, "", "/sitemap.xml");
 			vi.mocked(useLocation).mockReturnValue({
 				pathname: "/sitemap.xml",

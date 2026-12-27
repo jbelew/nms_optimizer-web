@@ -18,24 +18,6 @@ let lastShakeTime = 0;
 let lastPersistedUiState: string = DEFAULT_PERSISTED_UI_STATE;
 
 /**
- * Discriminated union representing the various states of the optimization engine.
- *
- * @remarks
- * Tracks the lifecycle of a WebSocket-based optimization request:
- * - `idle`: No active solve.
- * - `solving`: Active connection with real-time progress updates.
- * - `warning`: Handled edge cases like **Pattern No Fit** or **Supercharged No Fit**.
- * - `error`: Fatal or recoverable failures reported by the backend.
- *
- * @category State
- */
-export type OptimizeStatus =
-	| { details: Error | null; severity: OptimizeErrorType; type: "error" }
-	| { progress: number; type: "solving" }
-	| { reason: OptimizeWarningReason; tech: string; type: "warning" }
-	| { type: "idle" };
-
-/**
  * Canonical warning reasons emitted when an unforced optimization solve cannot place a Solver Window.
  *
  * @remarks
@@ -54,6 +36,8 @@ export type OptimizeWarningReason = "pattern_no_fit" | "supercharged_no_fit";
 export interface UiActions {
 	/** Close the module selection dialog and clear its state. */
 	closeModuleSelectionDialog: () => void;
+	/** Closes the non-routed Share Link dialog and clears its URL. */
+	closeShareDialog: () => void;
 	/** Increments the `gridFixedCount` counter. */
 	incrementGridFixedCount: () => void;
 	/** Increments the `moduleLockedCount` counter. */
@@ -64,8 +48,14 @@ export interface UiActions {
 	incrementSuperchargedFixedCount: () => void;
 	/** Increments the `superchargedLimitCount` counter. */
 	incrementSuperchargedLimitCount: () => void;
+	/** Marks the onboarding tutorial as completed and persists the flag. */
+	markTutorialFinished: () => void;
+	/** Marks the visitor as having visited before and persists the flag. */
+	markUserVisited: () => void;
 	/** Open the module selection dialog with specific tech data. */
 	openModuleSelectionDialog: (data: SelectedTechData) => void;
+	/** Opens the non-routed Share Link dialog with the provided encoded URL. */
+	openShareDialog: (shareUrl: string) => void;
 	/** Resets all session violation counters to zero. */
 	resetSession: () => void;
 	/** Sets the accessibility mode to a specific state. */
@@ -122,6 +112,24 @@ export type UiStore = UiActions & UiState;
  * @category State
  */
 type OptimizeErrorType = "fatal" | "recoverable";
+
+/**
+ * Discriminated union representing the various states of the optimization engine.
+ *
+ * @remarks
+ * Tracks the lifecycle of a WebSocket-based optimization request:
+ * - `idle`: No active solve.
+ * - `solving`: Active connection with real-time progress updates.
+ * - `warning`: Handled edge cases like **Pattern No Fit** or **Supercharged No Fit**.
+ * - `error`: Fatal or recoverable failures reported by the backend.
+ *
+ * @category State
+ */
+type OptimizeStatus =
+	| { details: Error | null; severity: OptimizeErrorType; type: "error" }
+	| { progress: number; type: "solving" }
+	| { reason: OptimizeWarningReason; tech: string; type: "warning" }
+	| { type: "idle" };
 
 /**
  * Data payload describing the technology whose dialog is currently open.
@@ -183,10 +191,16 @@ interface UiState {
 	sessionRevision: number;
 	/** Incremental counter used to trigger re-renders in components observing shake. */
 	shakeCount: number;
+	/** Ephemeral share URL backing the non-routed Share Link dialog. */
+	shareUrl: string;
 	/** Count of attempts to modify supercharged cells while the supercharged layout is locked. */
 	superchargedFixedCount: number;
 	/** Count of attempts to exceed the supercharged cell limit. */
 	superchargedLimitCount: number;
+	/** Whether the user has completed the initial instructions tutorial. */
+	tutorialFinished: boolean;
+	/** Whether the user has visited the workspace previously. */
+	userVisited: boolean;
 }
 
 /**
@@ -225,6 +239,7 @@ export const useUiStore = create<UiStore>()(
 				appearance: "dark",
 				closeModuleSelectionDialog: () =>
 					set({ isModuleSelectionDialogOpen: false, selectedTechData: null }),
+				closeShareDialog: () => set({ shareUrl: "" }),
 				gridFixedCount: 0,
 				gridSectionHeight: null,
 				gridTableWidth: undefined,
@@ -240,9 +255,18 @@ export const useUiStore = create<UiStore>()(
 					set((state) => ({ superchargedLimitCount: state.superchargedLimitCount + 1 })),
 				isModuleSelectionDialogOpen: false,
 				isTechTreeLoading: true,
+				markTutorialFinished: () => {
+					safeSetItem("tutorialFinished", "true");
+					set({ tutorialFinished: true });
+				},
+				markUserVisited: () => {
+					safeSetItem("userVisited", "true");
+					set({ userVisited: true });
+				},
 				moduleLockedCount: 0,
 				openModuleSelectionDialog: (data) =>
 					set({ isModuleSelectionDialogOpen: true, selectedTechData: data }),
+				openShareDialog: (shareUrl) => set({ shareUrl }),
 				optimizeStatus: { type: "idle" },
 				resetSession: () => {
 					lastShakeTime = 0;
@@ -291,6 +315,7 @@ export const useUiStore = create<UiStore>()(
 					})),
 				setTechTreeLoading: (isTechTreeLoading) => set({ isTechTreeLoading }),
 				shakeCount: 0,
+				shareUrl: "",
 				superchargedFixedCount: 0,
 				superchargedLimitCount: 0,
 				toggleA11yMode: () => set((state) => ({ a11yMode: !state.a11yMode })),
@@ -306,6 +331,8 @@ export const useUiStore = create<UiStore>()(
 						set((state) => ({ shakeCount: state.shakeCount + 1 }));
 					}
 				},
+				tutorialFinished: safeGetItem("tutorialFinished") === "true",
+				userVisited: safeGetItem("userVisited") === "true",
 			}),
 			{
 				name: "nms-optimizer-ui-state", // Renamed to reflect consolidated state

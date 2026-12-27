@@ -12,12 +12,13 @@ import { Trans, useTranslation } from "react-i18next";
 
 import nmslogo from "@/assets/img/nms-icon.svg";
 import { LanguageSelector } from "@/components/LanguageSelector/LanguageSelector";
+import { RoutedDialogLink } from "@/components/RoutedDialogLink/RoutedDialogLink";
 import { ConditionalTooltip } from "@/components/Tooltip/ConditionalTooltip";
 import { useBreakpoint } from "@/hooks/useBreakpoint/useBreakpoint";
 import { useGridStore } from "@/store/grid/gridStore";
 import { useUiStore } from "@/store/ui/uiStore";
 import { sendDeferredEvent } from "@/utils/analytics/tracking";
-import { isPlainLeftClick, useDialog } from "@/utils/system/dialogUtils";
+import { useDialog } from "@/utils/system/dialogUtils";
 import { lazyNamed } from "@/utils/system/lazyNamed";
 
 /**
@@ -65,7 +66,7 @@ interface AppHeaderProps {
  */
 const AppHeader: React.FC<AppHeaderProps> = ({ onShowChangelog }) => {
 	const { i18n, t } = useTranslation();
-	const { activeDialog, getDialogHref, openDialog } = useDialog();
+	const { activeDialog, openDialog } = useDialog();
 	const isLg = useBreakpoint("1024px");
 	const isSm = useBreakpoint("640px");
 	const a11yMode = useUiStore((state) => state.a11yMode);
@@ -133,21 +134,16 @@ const AppHeader: React.FC<AppHeaderProps> = ({ onShowChangelog }) => {
 							asChild
 							variant="soft"
 						>
-							<a
+							<RoutedDialogLink
 								aria-label={t("buttons.changelog") ?? ""}
-								href={getDialogHref("changelog")}
-								onClick={(event) => {
-									if (isPlainLeftClick(event)) {
-										event.preventDefault();
-										handleShowChangelog();
-									}
-								}}
+								dialog="changelog"
+								onActivate={handleShowChangelog}
 								onMouseEnter={() => {
 									void import("@/components/AppDialog/Markdown/MarkdownContentRenderer");
 								}}
 							>
 								<CounterClockwiseClockIcon className="h-4 w-4 sm:h-5 sm:w-5" />
-							</a>
+							</RoutedDialogLink>
 						</IconButton>
 					</ConditionalTooltip>
 
@@ -157,21 +153,15 @@ const AppHeader: React.FC<AppHeaderProps> = ({ onShowChangelog }) => {
 								asChild
 								variant="soft"
 							>
-								<a
+								<RoutedDialogLink
 									aria-label={t("buttons.userStats") ?? ""}
-									href={getDialogHref("userstats")}
-									onClick={(event) => {
-										if (isPlainLeftClick(event)) {
-											event.preventDefault();
-											openDialog("userstats");
-										}
-									}}
+									dialog="userstats"
 									onMouseEnter={() => {
 										void import("@/components/AppDialog/UserStats/UserStatsDialog");
 									}}
 								>
 									<PieChartIcon className="h-4 w-4 sm:h-5 sm:w-5" />
-								</a>
+								</RoutedDialogLink>
 							</IconButton>
 						</ConditionalTooltip>
 					)}
