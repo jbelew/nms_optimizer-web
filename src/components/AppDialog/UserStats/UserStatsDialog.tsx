@@ -13,7 +13,7 @@
  */
 
 import type { FC } from "react";
-import { lazy, Suspense, use } from "react";
+import { Suspense, use } from "react";
 import { Button, Flex, Heading, Skeleton, Text } from "@radix-ui/themes";
 import { useTranslation } from "react-i18next";
 
@@ -23,6 +23,7 @@ import ErrorBoundary from "@/components/ErrorBoundary/ErrorBoundary";
 import { API_URL } from "@/constants";
 import { fetchTechTreeAsync } from "@/hooks/useTechTree/useTechTree";
 import { apiCall } from "@/utils/api/network";
+import { lazyNamed } from "@/utils/system/lazyNamed";
 
 /**
  * Represents a single aggregate record of user optimization activity.
@@ -41,26 +42,6 @@ export type UserStat = {
 	/** The total occurrences of this specific configuration. */
 	total_events: number;
 };
-
-/**
- * Props passed to the Recharts label renderer for the Pie chart.
- */
-interface PieLabelRenderProps {
-	/** The x-coordinate of the pie chart center. */
-	cx: number;
-	/** The y-coordinate of the pie chart center. */
-	cy: number;
-	/** The inner radius of the donut ring in pixels. */
-	innerRadius: number;
-	/** The bisector angle of the current slice in degrees. */
-	midAngle: number;
-	/** The technology name displayed as the slice label. */
-	name: string;
-	/** The outer radius of the donut ring in pixels. */
-	outerRadius: number;
-	/** The fractional value (0–1) this slice represents of the whole. */
-	percent: number;
-}
 
 /**
  * Props for the {@link UserStatsContent} component.
@@ -171,143 +152,10 @@ const fetchTechTreeColors = (): Promise<Record<string, string>> => {
 };
 
 /**
- * Lazily loaded chart component to keep `recharts` out of the initial bundle.
- *
- * @remarks
- * Rolldown's static AST scanner requires direct `ObjectPattern` destructuring on
- * `await import("recharts")` to tree-shake unused Recharts chart modules (~146 KB).
- * When `vite:preloadError` calls `event.preventDefault()` during **PWA Self-Healing**
- * preload recovery, `await import("recharts")` resolves to `undefined` and destructuring
- * throws a `TypeError`; only that nullish-destructuring `TypeError` (or missing exports)
- * returns a never-resolving `Promise`, while genuine import rejections are rethrown.
+ * Lazily loaded chart component to keep `recharts` out of the dialog container chunk
+ * without exposing the `recharts` barrel as a Rolldown dynamic entry.
  */
-const LazyRechartsChart = lazy(async () => {
-	try {
-		const { Cell, Pie, PieChart, ResponsiveContainer } = await import("recharts");
-
-		if (!Cell || !Pie || !PieChart || !ResponsiveContainer) {
-			return new Promise<never>(() => {});
-		}
-
-		return {
-			default: ({
-				chartData,
-				COLORS: palette,
-				techColors,
-			}: {
-				chartData: { name: string; value: number }[];
-				COLORS: string[];
-				techColors: Record<string, string>;
-			}) => {
-				const getCellFill = (entry: { name: string; value: number }, index: number) => {
-					if (entry.name.toLowerCase() === "photonix") {
-						return "#FF8042";
-					}
-
-					if (entry.name.toLowerCase() === "other") {
-						return "gray";
-					}
-
-					if (techColors[entry.name]) {
-						return `var(--${techColors[entry.name]}-track)`;
-					}
-
-					return palette[index % palette.length];
-				};
-
-				return (
-					<ResponsiveContainer
-						height={248}
-						width="100%"
-					>
-						<PieChart>
-							<Pie
-								cx="50%"
-								cy="50%"
-								data={chartData}
-								dataKey="value"
-								innerRadius="50%"
-								label={(props: unknown) => {
-									const {
-										cx: cx_,
-										cy: cy_,
-										innerRadius: innerRadius_,
-										midAngle,
-										name,
-										outerRadius: outerRadius_,
-										percent,
-									} = props as PieLabelRenderProps;
-
-									const RADIAN = Math.PI / 180;
-									const innerRadius = parseFloat(
-										innerRadius_ as unknown as string,
-									);
-									const outerRadius = parseFloat(
-										outerRadius_ as unknown as string,
-									);
-									const cx = parseFloat(cx_ as unknown as string);
-									const cy = parseFloat(cy_ as unknown as string);
-
-									const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
-									const x = cx + radius * Math.cos(-(midAngle ?? 0) * RADIAN);
-									const y = cy + radius * Math.sin(-(midAngle ?? 0) * RADIAN);
-
-									return (
-										<text
-											dominantBaseline="middle"
-											fill="white"
-											fontSize={14}
-											fontWeight="medium"
-											textAnchor="middle"
-											x={x}
-											y={y}
-										>
-											<tspan
-												dy="-0.4em"
-												x={x}
-											>
-												{name}
-											</tspan>
-											<tspan
-												className="tabular-nums"
-												dy="1.2em"
-												x={x}
-											>
-												{percent && percent * 100 >= 6 ?
-													`${(percent * 100).toFixed(0)}%`
-												:	""}
-											</tspan>
-										</text>
-									);
-								}}
-								labelLine={false}
-								outerRadius="100%"
-								paddingAngle={0}
-							>
-								{chartData.map(
-									(entry: { name: string; value: number }, index: number) => (
-										<Cell
-											fill={getCellFill(entry, index)}
-											key={`cell-${index}`}
-											stroke="black"
-											strokeWidth={1}
-										/>
-									),
-								)}
-							</Pie>
-						</PieChart>
-					</ResponsiveContainer>
-				);
-			},
-		};
-	} catch (error) {
-		if (error instanceof TypeError && /destructure|undefined|null/i.test(error.message)) {
-			return new Promise<never>(() => {});
-		}
-
-		throw error;
-	}
-});
+const UserStatsChart = lazyNamed(() => import("./userStatsChart"), "UserStatsChart");
 
 /**
  * Aggregates raw analytics records into a format suitable for pie charts.
@@ -416,7 +264,7 @@ const UserStatsData: FC<UserStatsDataProps> = ({ isOpen }) => {
 						/>
 					}
 				>
-					<LazyRechartsChart
+					<UserStatsChart
 						chartData={chartData}
 						COLORS={COLORS}
 						techColors={techColors}
