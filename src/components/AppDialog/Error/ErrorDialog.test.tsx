@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 
 import type * as TrackingModule from "@/utils/analytics/tracking";
-import { useOptimizeStore } from "@/store/ui/uiStore";
+import { useUiStore } from "@/store/ui/uiStore";
 
 import { ErrorDialog } from "./ErrorDialog";
 
@@ -87,8 +87,8 @@ vi.mock("@/components/AppDialog/Base/AppDialog", () => ({
 describe("ErrorDialog", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		useOptimizeStore.setState({
-			status: { type: "idle" },
+		useUiStore.setState({
+			optimizeStatus: { type: "idle" },
 		});
 	});
 
@@ -98,8 +98,8 @@ describe("ErrorDialog", () => {
 	});
 
 	test("should render when status is error", async () => {
-		useOptimizeStore.setState({
-			status: { details: null, severity: "recoverable", type: "error" },
+		useUiStore.setState({
+			optimizeStatus: { details: null, severity: "recoverable", type: "error" },
 		});
 
 		render(<ErrorDialog />);
@@ -113,8 +113,8 @@ describe("ErrorDialog", () => {
 	});
 
 	test("should render error details text and link to GitHub issues", async () => {
-		useOptimizeStore.setState({
-			status: {
+		useUiStore.setState({
+			optimizeStatus: {
 				details: new Error("Detailed server failure"),
 				severity: "recoverable",
 				type: "error",
@@ -142,8 +142,8 @@ describe("ErrorDialog", () => {
 	});
 
 	test("should clear error state when dialog is closed", async () => {
-		useOptimizeStore.setState({
-			status: { details: null, severity: "recoverable", type: "error" },
+		useUiStore.setState({
+			optimizeStatus: { details: null, severity: "recoverable", type: "error" },
 		});
 
 		render(<ErrorDialog />);
@@ -151,6 +151,6 @@ describe("ErrorDialog", () => {
 		const closeButton = await screen.findByText("Close");
 		fireEvent.click(closeButton);
 
-		expect(useOptimizeStore.getState().status.type).toBe("idle");
+		expect(useUiStore.getState().optimizeStatus.type).toBe("idle");
 	});
 });

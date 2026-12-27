@@ -76,16 +76,10 @@ vi.mock("@/store/grid/gridStore", () => ({
 }));
 
 vi.mock("@/store/ui/uiStore", () => ({
-	useOptimizeStore: vi.fn((selector) => {
+	useUiStore: vi.fn((selector) => {
 		const mockState = {
-			status: { type: "idle" as const },
-		};
-
-		return selector(mockState);
-	}),
-	useTechTreeLoadingStore: vi.fn((selector) => {
-		const mockState = {
-			isLoading: false,
+			isTechTreeLoading: false,
+			optimizeStatus: { type: "idle" as const },
 		};
 
 		return selector(mockState);

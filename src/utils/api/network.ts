@@ -8,7 +8,7 @@
  * @category Utilities
  */
 
-import { useOptimizeStore } from "@/store/ui/uiStore";
+import { useUiStore } from "@/store/ui/uiStore";
 import { Logger } from "@/utils/system/monitoring";
 
 /**
@@ -120,7 +120,7 @@ export async function apiCall<T = unknown>(
 
 		if (!skipGlobalError && !isCritical) {
 			// Always trigger error dialog for any failure in apiCall unless skipped or critical
-			useOptimizeStore
+			useUiStore
 				.getState()
 				.setShowError(
 					true,

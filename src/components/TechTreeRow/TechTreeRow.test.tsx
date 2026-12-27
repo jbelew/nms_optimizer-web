@@ -4,13 +4,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type * as useOptimizeModule from "@/hooks/useOptimize/useOptimize";
 import type { GridStore } from "@/store/grid/gridStore";
 import type { BonusStatusData, TechStore } from "@/store/tech/techStore";
-import type { ModuleSelectionDialogState } from "@/store/ui/uiStore";
+import type { UiStore } from "@/store/ui/uiStore";
 import type { TechTreeRowProps } from "@/types/props";
 import { useOptimize } from "@/hooks/useOptimize/useOptimize";
 import { useGridStore } from "@/store/grid/gridStore";
 import { sessionCoordinator } from "@/store/sessionCoordinator";
 import { useTechStore } from "@/store/tech/techStore";
-import { useModuleSelectionDialogStore } from "@/store/ui/uiStore";
+import { useUiStore } from "@/store/ui/uiStore";
 import { sendDeferredEvent } from "@/utils/analytics/tracking";
 
 import { TechTreeRow } from "./TechTreeRow";
@@ -19,7 +19,7 @@ import { TechTreeRow } from "./TechTreeRow";
 vi.mock("@/store/grid/gridStore", () => ({ useGridStore: vi.fn() }));
 vi.mock("@/store/tech/techStore", () => ({ useTechStore: vi.fn() }));
 vi.mock("@/store/ui/uiStore", () => ({
-	useModuleSelectionDialogStore: vi.fn(),
+	useUiStore: vi.fn(),
 }));
 vi.mock("@/utils/analytics/tracking", () => ({
 	sendDeferredEvent: vi.fn(),
@@ -57,7 +57,7 @@ vi.mock("react-i18next", () => ({
 
 const mockUseGridStore = vi.mocked(useGridStore);
 const mockUseTechStore = vi.mocked(useTechStore);
-const mockUseModuleSelectionDialogStore = vi.mocked(useModuleSelectionDialogStore);
+const mockUseUiStore = vi.mocked(useUiStore);
 const mockUseOptimize = vi.mocked(useOptimize);
 
 const defaultProps: TechTreeRowProps = {
@@ -71,8 +71,6 @@ const renderWithProviders = (ui: React.ReactElement) => {
 };
 
 const mockResetGridTech = vi.fn();
-const mockClearTechMaxBonus = vi.fn();
-const mockClearTechSolvedBonus = vi.fn();
 const mockOpenDialog = vi.fn();
 
 const setupMocks = (hasTechInGrid: boolean, solving = false, isGridFull = false) => {
@@ -97,12 +95,8 @@ const setupMocks = (hasTechInGrid: boolean, solving = false, isGridFull = false)
 
 	mockUseTechStore.mockImplementation((selector?: (state: TechStore) => unknown) => {
 		const state: Partial<TechStore> = {
+			bonusStatus: {},
 			checkedModules: { testTech: ["module1"] },
-			clearBonusStatus: vi.fn(),
-			clearTechMaxBonus: mockClearTechMaxBonus,
-			clearTechSolvedBonus: mockClearTechSolvedBonus,
-			clearTechSolveMethod: vi.fn(),
-			getBonusStatus: vi.fn(() => null),
 			maxBonus: {},
 			solvedBonus: {},
 			techGroups: {
@@ -137,18 +131,13 @@ const setupMocks = (hasTechInGrid: boolean, solving = false, isGridFull = false)
 		return selector ? selector(state as TechStore) : (state as TechStore);
 	});
 
-	mockUseModuleSelectionDialogStore.mockImplementation(
-		(selector?: (state: ModuleSelectionDialogState) => unknown) => {
-			const state: ModuleSelectionDialogState = {
-				closeDialog: vi.fn(),
-				isOpen: false,
-				openDialog: mockOpenDialog,
-				selectedTechData: null,
-			};
+	mockUseUiStore.mockImplementation((selector?: (state: UiStore) => unknown) => {
+		const state = {
+			openModuleSelectionDialog: mockOpenDialog,
+		} as unknown as UiStore;
 
-			return selector ? selector(state) : state;
-		},
-	);
+		return selector ? selector(state) : state;
+	});
 };
 
 describe("TechTreeRow", () => {
@@ -190,8 +179,8 @@ describe("TechTreeRow", () => {
 		setupMocks(false);
 		mockUseTechStore.mockImplementation((selector?: (state: TechStore) => unknown) => {
 			const state: Partial<TechStore> = {
+				bonusStatus: {},
 				checkedModules: {},
-				getBonusStatus: vi.fn(() => null),
 				solvedBonus: {},
 				techGroups: {},
 			};
@@ -320,10 +309,8 @@ describe("TechTreeRow", () => {
 		setupMocks(false);
 		mockUseTechStore.mockImplementation((selector?: (state: TechStore) => unknown) => {
 			const state: Partial<TechStore> = {
+				bonusStatus: {},
 				checkedModules: { testTech: ["module1", "module2"] },
-				clearTechMaxBonus: mockClearTechMaxBonus,
-				clearTechSolvedBonus: mockClearTechSolvedBonus,
-				getBonusStatus: vi.fn(() => null),
 				maxBonus: {},
 				solvedBonus: {},
 				techGroups: {
@@ -400,10 +387,8 @@ describe("TechTreeRow", () => {
 		const mockValidStatus: BonusStatusData = { icon: "check", percent: 0 };
 		mockUseTechStore.mockImplementation((selector?: (state: TechStore) => unknown) => {
 			const state: Partial<TechStore> = {
+				bonusStatus: { testTech: mockValidStatus },
 				checkedModules: { testTech: ["module1"] },
-				clearTechMaxBonus: mockClearTechMaxBonus,
-				clearTechSolvedBonus: mockClearTechSolvedBonus,
-				getBonusStatus: vi.fn((): BonusStatusData | null => mockValidStatus),
 				maxBonus: { testTech: 100 },
 				solvedBonus: { testTech: 100 },
 				techGroups: {
@@ -451,10 +436,8 @@ describe("TechTreeRow", () => {
 		const mockValidStatus: BonusStatusData = { icon: "check", percent: 0 };
 		mockUseTechStore.mockImplementation((selector?: (state: TechStore) => unknown) => {
 			const state: Partial<TechStore> = {
+				bonusStatus: { testTech: mockValidStatus },
 				checkedModules: { testTech: ["module1", "module2"] },
-				clearTechMaxBonus: mockClearTechMaxBonus,
-				clearTechSolvedBonus: mockClearTechSolvedBonus,
-				getBonusStatus: vi.fn((): BonusStatusData | null => mockValidStatus),
 				maxBonus: { testTech: 100 },
 				solvedBonus: { testTech: 100 },
 				techGroups: {

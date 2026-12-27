@@ -16,7 +16,7 @@ import { useOptimize } from "@/hooks/useOptimize/useOptimize";
 import { useToast } from "@/hooks/useToast/useToast";
 import { usePlatformStore } from "@/store/app/platformStore";
 import { useGridStore } from "@/store/grid/gridStore";
-import { useOptimizeStore, useUiStore } from "@/store/ui/uiStore";
+import { useUiStore } from "@/store/ui/uiStore";
 import { useDialog } from "@/utils/system/dialogUtils";
 import { lazyNamed } from "@/utils/system/lazyNamed";
 
@@ -103,7 +103,7 @@ const MainAppGridSection: React.FC = () => {
 
 	const isSharedGrid = useGridStore((state) => state.isSharedGrid);
 	const selectedPlatform = usePlatformStore((state) => state.selectedPlatform);
-	const solving = useOptimizeStore((state) => state.status.type === "solving");
+	const solving = useUiStore((state) => state.optimizeStatus.type === "solving");
 
 	useLayoutEffect(() => {
 		const containerElement = containerRef.current;

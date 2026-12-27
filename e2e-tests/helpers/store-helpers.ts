@@ -13,10 +13,10 @@ export async function forceSupercharge(page: Page, row: number, col: number) {
 }
 
 /**
- * Get the current shake count from the shake store.
+ * Get the current shake count from the UI store.
  */
 export async function getShakeCount(page: Page): Promise<number> {
-	return await page.evaluate(() => window.useShakeStore?.getState().shakeCount || 0);
+	return await page.evaluate(() => window.useUiStore?.getState().shakeCount || 0);
 }
 
 /**
@@ -42,7 +42,7 @@ export async function waitForOptimization(
 ) {
 	await page.waitForFunction(
 		(expected) => {
-			return window.useOptimizeStore?.getState().status.type === expected;
+			return window.useUiStore?.getState().optimizeStatus.type === expected;
 		},
 		status,
 		{ polling: 50, timeout: 60000 },

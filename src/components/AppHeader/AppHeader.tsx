@@ -15,7 +15,7 @@ import { ConditionalTooltip } from "@/components/ConditionalTooltip/ConditionalT
 import { LanguageSelector } from "@/components/LanguageSelector/LanguageSelector";
 import { useBreakpoint } from "@/hooks/useBreakpoint/useBreakpoint";
 import { useGridStore } from "@/store/grid/gridStore";
-import { useA11yStore } from "@/store/ui/uiStore";
+import { useUiStore } from "@/store/ui/uiStore";
 import { sendDeferredEvent } from "@/utils/analytics/tracking";
 import { isPlainLeftClick, useDialog } from "@/utils/system/dialogUtils";
 import { lazyNamed } from "@/utils/system/lazyNamed";
@@ -68,7 +68,8 @@ const AppHeader: React.FC<AppHeaderProps> = ({ onShowChangelog }) => {
 	const { activeDialog, getDialogHref, openDialog } = useDialog();
 	const isLg = useBreakpoint("1024px");
 	const isSm = useBreakpoint("640px");
-	const { a11yMode, toggleA11yMode } = useA11yStore();
+	const a11yMode = useUiStore((state) => state.a11yMode);
+	const toggleA11yMode = useUiStore((state) => state.toggleA11yMode);
 	const isSharedGrid = useGridStore((state) => state.isSharedGrid);
 	const isDockerBuild = import.meta.env.VITE_DOCKER === "true";
 

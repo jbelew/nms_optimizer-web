@@ -32,7 +32,7 @@ import { useScrollHide } from "@/hooks/useScrollHide/useScrollHide";
 import { usePlatformStore } from "@/store/app/platformStore";
 import { useGridStore } from "@/store/grid/gridStore";
 import { sessionCoordinator } from "@/store/sessionCoordinator";
-import { useA11yStore, useOptimizeStore } from "@/store/ui/uiStore";
+import { useUiStore } from "@/store/ui/uiStore";
 import { sendDeferredEvent } from "@/utils/analytics/tracking";
 import { isPlainLeftClick, useDialog } from "@/utils/system/dialogUtils";
 
@@ -48,7 +48,7 @@ import { isPlainLeftClick, useDialog } from "@/utils/system/dialogUtils";
  * @returns The rendered mobile toolbar.
  *
  * @see {@link LanguageSelector}
- * @see {@link useA11yStore}
+ * @see {@link useUiStore}
  * @see {@link useGridStore}
  * @see {@link useBuildFileManager}
  * @see {@link ./MobileToolbar.test.tsx Unit Tests}
@@ -67,10 +67,11 @@ import { isPlainLeftClick, useDialog } from "@/utils/system/dialogUtils";
 export const MobileToolbar: React.FC = () => {
 	const { t } = useTranslation();
 	const { getDialogHref, openDialog } = useDialog();
-	const { a11yMode, toggleA11yMode } = useA11yStore();
+	const a11yMode = useUiStore((state) => state.a11yMode);
+	const toggleA11yMode = useUiStore((state) => state.toggleA11yMode);
 	const isSharedGrid = useGridStore((state) => state.isSharedGrid);
 	const hasModulesInGrid = useGridStore((state) => state.hasModulesInGrid);
-	const solving = useOptimizeStore((state) => state.status.type === "solving");
+	const solving = useUiStore((state) => state.optimizeStatus.type === "solving");
 	const { forceShow, isVisible, toolbarRef } = useScrollHide(80);
 	const { handleLoadBuild, handleSaveBuild, isLoadPending, isSavePending } =
 		useBuildFileManager();

@@ -7,7 +7,7 @@ import { fetchTechTree } from "@/hooks/useTechTree/useTechTree";
 import { usePlatformStore } from "@/store/app/platformStore";
 import { useGridStore } from "@/store/grid/gridStore";
 import { useTechStore } from "@/store/tech/techStore";
-import { useModuleSelectionDialogStore } from "@/store/ui/uiStore";
+import { useUiStore } from "@/store/ui/uiStore";
 
 import { ModuleSelectionDialog } from "./ModuleSelectionDialog";
 
@@ -50,8 +50,8 @@ const meta: Meta<typeof ModuleSelectionDialog> = {
 					checkedModules: { [techItem.key]: initialChecked },
 					techGroups: { [techItem.key]: [techItem] },
 				});
-				useModuleSelectionDialogStore.setState({
-					isOpen: true,
+				useUiStore.setState({
+					isModuleSelectionDialogOpen: true,
 					selectedTechData: {
 						tech: techItem.key,
 						techColor: techItem.color,

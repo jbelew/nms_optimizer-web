@@ -64,12 +64,12 @@ vi.mock("@/components/LanguageSelector/LanguageSelector", () => ({
 }));
 
 vi.mock("@/store/ui/uiStore", () => ({
-	useA11yStore: () => ({
-		a11yMode: false,
-		toggleA11yMode: vi.fn(),
-	}),
-	useOptimizeStore: vi.fn((selector) =>
-		selector({ status: solvingState ? { progress: 0, type: "solving" } : { type: "idle" } }),
+	useUiStore: vi.fn((selector) =>
+		selector({
+			a11yMode: false,
+			optimizeStatus: solvingState ? { progress: 0, type: "solving" } : { type: "idle" },
+			toggleA11yMode: vi.fn(),
+		}),
 	),
 }));
 

@@ -5,7 +5,7 @@ import { Outlet, useLocation } from "react-router-dom";
 
 import type { UpdatePromptDialogProps } from "@/components/AppDialog/UpdatePrompt/UpdatePromptDialog";
 import { loadWelcomeDialog } from "@/components/AppDialog/Welcome/welcomeDialogLoader";
-import { useOptimizeStore } from "@/store/ui/uiStore";
+import { useUiStore } from "@/store/ui/uiStore";
 import { formatErrorDocumentTitle } from "@shared/page-metadata.js";
 import { isIndexableRoute } from "@shared/page-registry.js";
 
@@ -143,7 +143,7 @@ const getIsOffline = (): boolean => (typeof navigator !== "undefined" ? !navigat
  * ```
  */
 const AppContent: FC = () => {
-	const status = useOptimizeStore((s) => s.status);
+	const status = useUiStore((s) => s.optimizeStatus);
 	const isFatal = status.type === "error" && status.severity === "fatal";
 	const { activeDialog, closeDialog, markUserVisited, shareUrl, userVisited } = useDialog();
 	const { t } = useTranslation();
@@ -300,7 +300,7 @@ const AppContent: FC = () => {
  * ```
  */
 const App: FC = () => {
-	const showError = useOptimizeStore((s) => s.status.type === "error");
+	const showError = useUiStore((s) => s.optimizeStatus.type === "error");
 	const [pendingUpdateEvent, setPendingUpdateEvent] = useState<CustomEvent | null>(null);
 	const isOffline = useSyncExternalStore(subscribeToConnectivity, getIsOffline, () => false);
 	const isIdle = useSyncExternalStore(

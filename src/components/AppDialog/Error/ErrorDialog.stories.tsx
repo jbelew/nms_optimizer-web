@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, within } from "storybook/test";
 
-import { useOptimizeStore } from "@/store/ui/uiStore";
+import { useUiStore } from "@/store/ui/uiStore";
 
 import { ErrorDialog } from "./ErrorDialog";
 
@@ -35,8 +35,8 @@ export const Default: Story = {
 				stack: "Error: Test error message from Storybook\n    at ErrorDialog.stories.tsx:36:13",
 			});
 
-			useOptimizeStore.setState({
-				status: {
+			useUiStore.setState({
+				optimizeStatus: {
 					details: error,
 					severity: "recoverable",
 					type: "error",

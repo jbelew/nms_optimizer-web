@@ -86,7 +86,7 @@ export function fetchTechTree(shipType: string = "standard"): Promise<TechTree> 
  *
  * @returns A promise resolving to the `TechTree` data.
  *
- * @see `useTechTreeLoadingStore` in `src/store/ui/uiStore.ts` for monitoring fetch status.
+ * @see `useUiStore` in `src/store/ui/uiStore.ts` for monitoring fetch status.
  * @see {@link apiCall} for the underlying network implementation.
  * @see {@link isValidRecommendedBuild} for build validation.
  *

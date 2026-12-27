@@ -56,31 +56,8 @@ interface Window {
 
 	/** Direct access to the `GridStore` for E2E testing. */
 	useGridStore: import("./store/grid/gridStore").useGridStore;
-	/** Direct access to the `ModuleSelectionStore` for E2E testing. */
-	useModuleSelectionStore: {
-		getState: () => {
-			clearAllModuleSelections: () => void;
-			moduleSelections: Record<string, string[]>;
-			setModuleSelection: (tech: string, modules: string[]) => void;
-		};
-		setState: (updates: { moduleSelections?: Record<string, string[]> }) => void;
-	};
-	/** Direct access to the `ShakeStore` for E2E testing. */
-	useShakeStore: import("./store/ui/uiStore").useShakeStore;
-	/** Direct access to the `TechBonusStore` for E2E testing. */
-	useTechBonusStore: {
-		getState: () => {
-			bonusStatus: Record<string, import("./store/tech/techStore").BonusStatusData>;
-			clearAllBonusStatus: () => void;
-			setBonusStatus: (
-				tech: string,
-				bonus: import("./store/tech/techStore").BonusStatusData,
-			) => void;
-		};
-		setState: (updates: {
-			bonusStatus?: Record<string, import("./store/tech/techStore").BonusStatusData>;
-		}) => void;
-	};
 	/** Direct access to the `TechStore` for E2E testing. */
 	useTechStore: import("./store/tech/techStore").useTechStore;
+	/** Direct access to the `UiStore` for E2E testing. */
+	useUiStore?: typeof import("./store/ui/uiStore").useUiStore;
 }

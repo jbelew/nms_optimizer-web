@@ -8,7 +8,7 @@ import { ConditionalTooltip } from "@/components/ConditionalTooltip/ConditionalT
 import { useBreakpoint } from "@/hooks/useBreakpoint/useBreakpoint";
 import { getRowControlEligibility } from "@/store/grid/gridRules";
 import { useGridStore } from "@/store/grid/gridStore";
-import { useTechTreeLoadingStore } from "@/store/ui/uiStore";
+import { useUiStore } from "@/store/ui/uiStore";
 
 /**
  * Props for the {@link GridControlButtons} component.
@@ -64,7 +64,7 @@ const GridControlButtons: React.FC<RowControlButtonProps> = ({ rowIndex }) => {
 	const totalRows = useGridStore((state) => state.grid.cells.length);
 	const hasModulesInGrid = useGridStore((state) => state.hasModulesInGrid);
 	const gridFixed = useGridStore((state) => state.gridFixed);
-	const isLoading = useTechTreeLoadingStore((state) => state.isLoading);
+	const isLoading = useUiStore((state) => state.isTechTreeLoading);
 
 	const { canActivateRow, canDeactivateRow } = getRowControlEligibility({
 		firstInactiveRowIndex,

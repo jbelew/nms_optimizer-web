@@ -12,7 +12,7 @@ import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { vi } from "vitest";
 
 import { ToastProvider } from "@/hooks/useToast/useToast";
-import { useOptimizeStore } from "@/store/ui/uiStore";
+import { useUiStore } from "@/store/ui/uiStore";
 
 import { routes } from "./routes";
 import { usePlatformStore } from "./store/app/platformStore";
@@ -156,7 +156,7 @@ describe("App", () => {
 		// Reset the platform store before each test
 		usePlatformStore.setState({ selectedPlatform: "standard" });
 		// Reset the optimize store before each test to prevent state leakage
-		useOptimizeStore.setState({ status: { type: "idle" } });
+		useUiStore.setState({ optimizeStatus: { type: "idle" } });
 		// Clear all mocks
 		vi.clearAllMocks();
 	});
@@ -227,8 +227,8 @@ describe("App", () => {
 	describe("AppContent component", () => {
 		test("should signal markReady to LifecycleCoordinator when status is error", async () => {
 			const markReadySpy = vi.spyOn(lifecycleCoordinator, "markReady");
-			useOptimizeStore.setState({
-				status: { details: null, severity: "recoverable", type: "error" },
+			useUiStore.setState({
+				optimizeStatus: { details: null, severity: "recoverable", type: "error" },
 			});
 			renderApp(["/"]);
 
@@ -258,8 +258,8 @@ describe("App", () => {
 
 		test("should dispatch 500 telemetry while preserving canonical SEO metadata without noindex on indexable routes when status is fatal error", async () => {
 			document.head.querySelectorAll('meta[name="robots"]').forEach((el) => el.remove());
-			useOptimizeStore.setState({
-				status: { details: null, severity: "fatal", type: "error" },
+			useUiStore.setState({
+				optimizeStatus: { details: null, severity: "fatal", type: "error" },
 			});
 			renderApp(["/?platform=solar"]);
 
@@ -281,8 +281,8 @@ describe("App", () => {
 
 		test("should dispatch telemetry, format 500 document title, and emit noindex on non-indexable routes when status is fatal error", async () => {
 			document.head.querySelectorAll('meta[name="robots"]').forEach((el) => el.remove());
-			useOptimizeStore.setState({
-				status: { details: null, severity: "fatal", type: "error" },
+			useUiStore.setState({
+				optimizeStatus: { details: null, severity: "fatal", type: "error" },
 			});
 			renderApp(["/translation/"]);
 
@@ -317,8 +317,8 @@ describe("App", () => {
 			});
 
 			act(() => {
-				useOptimizeStore.setState({
-					status: { details: null, severity: "fatal", type: "error" },
+				useUiStore.setState({
+					optimizeStatus: { details: null, severity: "fatal", type: "error" },
 				});
 			});
 

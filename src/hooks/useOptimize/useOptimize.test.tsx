@@ -12,7 +12,7 @@ import { useBreakpoint } from "@/hooks/useBreakpoint/useBreakpoint";
 import { usePlatformStore } from "@/store/app/platformStore";
 import { useGridStore } from "@/store/grid/gridStore";
 import { useTechStore } from "@/store/tech/techStore";
-import { useOptimizeStore, useUiStore } from "@/store/ui/uiStore";
+import { useUiStore } from "@/store/ui/uiStore";
 import { sendEvent } from "@/utils/analytics/tracking";
 import { Logger } from "@/utils/system/monitoring";
 
@@ -98,8 +98,8 @@ describe("useOptimize", () => {
 		mockSocket = createMockSocket();
 		mockIo.mockReturnValue(mockSocket as unknown as Socket);
 
-		useOptimizeStore.setState({
-			status: { type: "idle" },
+		useUiStore.setState({
+			optimizeStatus: { type: "idle" },
 		});
 
 		mockSetGrid = vi.fn<GridStore["setGrid"]>();
@@ -121,11 +121,7 @@ describe("useOptimize", () => {
 			checkedModules: {},
 			clearTechResult: vi.fn(),
 			initializeTechTree: vi.fn(),
-			setBonusStatus: vi.fn(),
-			setTechMaxBonus: vi.fn(),
 			setTechResult: vi.fn(),
-			setTechSolvedBonus: vi.fn(),
-			setTechSolveMethod: vi.fn(),
 			techGroups: {},
 		} as unknown as TechStore);
 
@@ -222,7 +218,7 @@ describe("useOptimize", () => {
 				"Failed to create WebSocket instance",
 				initError,
 			);
-			expect(useOptimizeStore.getState().status.type).toBe("error");
+			expect(useUiStore.getState().optimizeStatus.type).toBe("error");
 			expect(result.current.solving).toBe(false);
 		});
 
@@ -243,7 +239,7 @@ describe("useOptimize", () => {
 				});
 
 				expect(Logger.error).not.toHaveBeenCalled();
-				expect(useOptimizeStore.getState().status.type).toBe("solving");
+				expect(useUiStore.getState().optimizeStatus.type).toBe("solving");
 			} finally {
 				socketModule.io = savedIo;
 				unmount();
@@ -268,7 +264,7 @@ describe("useOptimize", () => {
 				progressCallback({ best_grid: bestGrid, progress_percent: 45 });
 			});
 
-			expect(useOptimizeStore.getState().status).toEqual({
+			expect(useUiStore.getState().optimizeStatus).toEqual({
 				progress: 45,
 				type: "solving",
 			});
@@ -281,11 +277,7 @@ describe("useOptimize", () => {
 				checkedModules: { pulse: ["PC"] },
 				clearTechResult: vi.fn(),
 				initializeTechTree: vi.fn(),
-				setBonusStatus: vi.fn(),
-				setTechMaxBonus: vi.fn(),
 				setTechResult: vi.fn(),
-				setTechSolvedBonus: vi.fn(),
-				setTechSolveMethod: vi.fn(),
 				techGroups: {},
 			} as unknown as TechStore);
 
@@ -356,7 +348,7 @@ describe("useOptimize", () => {
 				});
 			});
 
-			const status = useOptimizeStore.getState().status;
+			const status = useUiStore.getState().optimizeStatus;
 			expect(status).toEqual({
 				reason: "pattern_no_fit",
 				tech: "Test Tech",
@@ -411,7 +403,7 @@ describe("useOptimize", () => {
 				});
 			});
 
-			expect(useOptimizeStore.getState().status).toEqual({
+			expect(useUiStore.getState().optimizeStatus).toEqual({
 				reason: "supercharged_no_fit",
 				tech: "pulse",
 				type: "warning",
@@ -524,7 +516,7 @@ describe("useOptimize", () => {
 			});
 
 			expect(mockIo).toHaveBeenCalledTimes(3);
-			expect(useOptimizeStore.getState().status.type).toBe("error");
+			expect(useUiStore.getState().optimizeStatus.type).toBe("error");
 			expect(result.current.solving).toBe(false);
 		});
 
@@ -621,7 +613,7 @@ describe("useOptimize", () => {
 			});
 
 			expect(result.current.solving).toBe(false);
-			expect(useOptimizeStore.getState().status.type).toBe("idle");
+			expect(useUiStore.getState().optimizeStatus.type).toBe("idle");
 		});
 
 		it("should surface error modal on unexpected socket disconnect", async () => {
@@ -641,7 +633,7 @@ describe("useOptimize", () => {
 			});
 
 			expect(result.current.solving).toBe(false);
-			expect(useOptimizeStore.getState().status.type).toBe("error");
+			expect(useUiStore.getState().optimizeStatus.type).toBe("error");
 		});
 
 		it("should surface error modal when optimization_result payload is invalid", async () => {
@@ -661,7 +653,7 @@ describe("useOptimize", () => {
 			});
 
 			expect(result.current.solving).toBe(false);
-			expect(useOptimizeStore.getState().status.type).toBe("error");
+			expect(useUiStore.getState().optimizeStatus.type).toBe("error");
 		});
 
 		it("should ignore concurrent handleOptimize calls while a solve is active", async () => {
@@ -739,8 +731,8 @@ describe("useOptimize", () => {
 		});
 
 		it("notifies useUiStore subscribers only once when transitioning into solving and once on completion", async () => {
-			useOptimizeStore.setState({
-				status: { reason: "pattern_no_fit", tech: "pulse", type: "warning" },
+			useUiStore.setState({
+				optimizeStatus: { reason: "pattern_no_fit", tech: "pulse", type: "warning" },
 			});
 
 			const { result } = renderHook(() => useOptimize());
@@ -753,7 +745,7 @@ describe("useOptimize", () => {
 				});
 
 				expect(uiListener).toHaveBeenCalledTimes(1);
-				expect(useOptimizeStore.getState().status).toEqual({
+				expect(useUiStore.getState().optimizeStatus).toEqual({
 					progress: 0,
 					type: "solving",
 				});
@@ -775,7 +767,7 @@ describe("useOptimize", () => {
 				});
 
 				expect(uiListener).toHaveBeenCalledTimes(1);
-				expect(useOptimizeStore.getState().status).toEqual({ type: "idle" });
+				expect(useUiStore.getState().optimizeStatus).toEqual({ type: "idle" });
 			} finally {
 				unsubscribe();
 			}

@@ -2,57 +2,11 @@ import type { StorageValue } from "zustand/middleware";
 
 import { UI_TIMING } from "@/constants";
 import { resolveInitialPlatform } from "@/store/app/platformStore";
+import { debounceSetItem } from "@/store/shared/debouncedStorage";
 import { safeGetItem, safeRemoveItem, safeSetItem } from "@/utils/browser/environment";
 import { Logger } from "@/utils/system/monitoring";
 
 import type { GridStore } from "./gridTypes";
-
-/**
- * Asynchronous storage setter callback signature consumed by {@link debounceSetItem}.
- */
-type SetItemFunction = (name: string, value: StorageValue<Partial<GridStore>>) => Promise<void>;
-
-/**
- * Creates a debounced version of a `setItem` function for `localStorage`.
- *
- * This prevents excessive disk writes during rapid state changes (e.g., when
- * a user is rapidly clicking cells).
- *
- * @param setItemFn - The storage setter function to debounce.
- * @param msToWait - Delay in milliseconds. **Must be a positive integer.**
- *
- * @returns The debounced setter.
- *
- * @example
- * ```typescript
- * const debouncedSet = debounceSetItem(mySetFn, 500);
- * await debouncedSet("myKey", { state: { ... } });
- * ```
- */
-function debounceSetItem(
-	setItemFn: SetItemFunction,
-	msToWait: number,
-): (name: string, value: StorageValue<Partial<GridStore>>) => Promise<void> {
-	let timeoutId: null | number = null;
-
-	return (name: string, value: StorageValue<Partial<GridStore>>): Promise<void> => {
-		if (timeoutId !== null) {
-			clearTimeout(timeoutId);
-		}
-
-		timeoutId = window.setTimeout(() => {
-			void (async () => {
-				try {
-					await setItemFn(name, value);
-				} catch (e) {
-					Logger.error("Failed to save to localStorage", e);
-				}
-			})();
-		}, msToWait);
-
-		return Promise.resolve();
-	};
-}
 
 /**
  * A debounced storage wrapper for persisting the `GridStore`.

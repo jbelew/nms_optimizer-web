@@ -12,7 +12,7 @@ import { usePlatformStore } from "@/store/app/platformStore";
 import { useGridStore } from "@/store/grid/gridStore";
 import { resolveSolveQuality, sessionCoordinator } from "@/store/sessionCoordinator";
 import { useTechStore } from "@/store/tech/techStore";
-import { useOptimizeStore, useShakeStore } from "@/store/ui/uiStore";
+import { useUiStore } from "@/store/ui/uiStore";
 import { sendEvent } from "@/utils/analytics/tracking";
 import { Logger } from "@/utils/system/monitoring";
 
@@ -182,10 +182,10 @@ function parseOptimizationResult(data: Record<string, unknown>): ApiResponse | n
  *
  * @remarks
  * This hook acts as the deep interface for:
- * 1. Enforcing the full-grid Slot Restriction shake guard (`isGridFull && !hasTechInGrid`) via {@link useShakeStore}.
+ * 1. Enforcing the full-grid Slot Restriction shake guard (`isGridFull && !hasTechInGrid`) via {@link useUiStore}.
  * 2. Executing a pre-solve **Technology Reset** via {@link sessionCoordinator.resetTechnology}.
  * 3. Managing the Socket.IO connection lifecycle, up to {@link MAX_TRANSPORT_RETRIES} silent transport retries, and wire-format translation.
- * 4. Synchronizing solve progress, **Pattern No Fit** and **Supercharged No Fit** warnings, **Forced Solve** retries, and atomic result commits via {@link sessionCoordinator.commitOptimizationResult} and {@link useOptimizeStore}.
+ * 4. Synchronizing solve progress, **Pattern No Fit** and **Supercharged No Fit** warnings, **Forced Solve** retries, and atomic result commits via {@link sessionCoordinator.commitOptimizationResult} and {@link useUiStore}.
  * 5. Handling automatic viewport scrolling on compact viewports and dispatching analytics events.
  *
  * Because the active socket session and in-flight lock are module-scoped, multiple callers
@@ -197,7 +197,7 @@ function parseOptimizationResult(data: Record<string, unknown>): ApiResponse | n
  * @see {@link UseOptimizeReturn}
  * @see {@link sessionCoordinator.resetTechnology}
  * @see {@link sessionCoordinator.commitOptimizationResult}
- * @see {@link useOptimizeStore}
+ * @see {@link useUiStore}
  * @see {@link ./useOptimize.test.tsx Unit Tests}
  *
  * @hook
@@ -225,15 +225,15 @@ export const useOptimize = (): UseOptimizeReturn => {
 		setSolving,
 		solving,
 		warningReason,
-	} = useOptimizeStore(
+	} = useUiStore(
 		useShallow((s) => ({
-			patternNoFitTech: s.status.type === "warning" ? s.status.tech : null,
+			patternNoFitTech: s.optimizeStatus.type === "warning" ? s.optimizeStatus.tech : null,
 			setPatternNoFitTech: s.setPatternNoFitTech,
 			setProgressPercent: s.setProgressPercent,
 			setShowErrorStore: s.setShowError,
 			setSolving: s.setSolving,
-			solving: s.status.type === "solving",
-			warningReason: s.status.type === "warning" ? s.status.reason : null,
+			solving: s.optimizeStatus.type === "solving",
+			warningReason: s.optimizeStatus.type === "warning" ? s.optimizeStatus.reason : null,
 		})),
 	);
 
@@ -292,7 +292,7 @@ export const useOptimize = (): UseOptimizeReturn => {
 				:	false;
 
 			if (isGridFull && !hasTechInGrid) {
-				useShakeStore.getState().triggerShake();
+				useUiStore.getState().triggerShake();
 
 				return;
 			}

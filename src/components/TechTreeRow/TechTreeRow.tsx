@@ -23,7 +23,7 @@ import { useGridStore } from "@/store/grid/gridStore";
 import { sessionCoordinator } from "@/store/sessionCoordinator";
 import { getTechnologyTranslationKey, resolveActiveTechVariant } from "@/store/tech/techRules";
 import { useTechStore } from "@/store/tech/techStore";
-import { useModuleSelectionDialogStore } from "@/store/ui/uiStore";
+import { useUiStore } from "@/store/ui/uiStore";
 import { sendDeferredEvent } from "@/utils/analytics/tracking";
 import { isTouchDevice } from "@/utils/browser/environment";
 import { Logger } from "@/utils/system/monitoring";
@@ -119,8 +119,7 @@ export const BonusStatusIcon: React.FC<BonusStatusIconProps> = ({
 	techSolvedBonus,
 }) => {
 	const { t } = useTranslation();
-	const getBonusStatus = useTechStore((s) => s.getBonusStatus);
-	const status = getBonusStatus(tech);
+	const status = useTechStore((state) => state.bonusStatus[tech] ?? null);
 
 	if ((typeof moduleCount === "number" && moduleCount <= 1) || techSolvedBonus <= 0 || !status) {
 		return null;
@@ -193,7 +192,7 @@ export const BonusStatusIcon: React.FC<BonusStatusIconProps> = ({
  * status indicator, and Module Selection dialog controls.
  *
  * @remarks
- * Connects directly to `useGridStore`, `useTechStore`, `useModuleSelectionDialogStore`,
+ * Connects directly to `useGridStore`, `useTechStore`, `useUiStore`,
  * `useOptimize`, and `sessionCoordinator.resetTechnology` without intermediate Context pass-throughs.
  *
  * @param {TechTreeRowProps} props - Component properties.
@@ -223,7 +222,7 @@ export const TechTreeRow = React.memo(({ tech, techColor, techImage }: TechTreeR
 	const { handleOptimize, solving } = useOptimize();
 	const scheduleAfterPaint = useAfterNextPaint();
 	const isSmallAndUp = useBreakpoint("640px");
-	const openDialog = useModuleSelectionDialogStore((state) => state.openDialog);
+	const openDialog = useUiStore((state) => state.openModuleSelectionDialog);
 
 	const hasTechInGrid = useGridStore((state) => Boolean(state.activeTechs?.has?.(tech)));
 	const isGridFull = useGridStore((state) => Boolean(state.isGridFull));

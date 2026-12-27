@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useGridStore } from "@/store/grid/gridStore";
 import { useTechStore } from "@/store/tech/techStore";
-import { useTechTreeLoadingStore, useUiStore } from "@/store/ui/uiStore";
+import { useUiStore } from "@/store/ui/uiStore";
 import * as apiCallModule from "@/utils/api/network";
 
 import type { RecommendedBuild, TechTree, TechTreeItem } from "./useTechTree";
@@ -24,7 +24,6 @@ vi.mock("@/store/grid/gridStore", () => ({
 }));
 
 vi.mock("@/store/ui/uiStore", () => ({
-	useTechTreeLoadingStore: vi.fn(),
 	useUiStore: vi.fn(),
 }));
 
@@ -93,11 +92,6 @@ describe("useFetchTechTreeSuspense", () => {
 		setInitialGridDefinition: (def: unknown) => void;
 	};
 
-	type MockTechTreeLoadingState = {
-		isLoading: boolean;
-		setLoading: (loading: boolean) => void;
-	};
-
 	const setupMocks = (hasGridModules = false) => {
 		const mockSetTechColors = vi.fn();
 		const mockSetTechGroups = vi.fn();
@@ -153,23 +147,6 @@ describe("useFetchTechTreeSuspense", () => {
 			setTechGroups: mockSetTechGroups,
 			techColors: {},
 			techGroups: {},
-		});
-
-		vi.mocked(useTechTreeLoadingStore).mockImplementation((selector) => {
-			const state: MockTechTreeLoadingState = {
-				isLoading: false,
-				setLoading: mockSetLoading,
-			};
-
-			return selector ? selector(state as never) : (state as never);
-		});
-
-		// Mock getState for TechTreeLoadingStore
-		(
-			useTechTreeLoadingStore as unknown as { getState: () => MockTechTreeLoadingState }
-		).getState = () => ({
-			isLoading: false,
-			setLoading: mockSetLoading,
 		});
 
 		// Mock useUiStore

@@ -50,13 +50,14 @@ vi.mock("@/components/ConditionalTooltip/ConditionalTooltip", () => ({
 }));
 
 describe("BonusStatusIcon Component", () => {
-	const mockGetBonusStatus = vi.fn();
+	let mockBonusStatus: Record<string, BonusStatusData> = {};
 
 	beforeEach(() => {
 		vi.clearAllMocks();
+		mockBonusStatus = {};
 		vi.mocked(isTouchDevice).mockReturnValue(false);
 		vi.mocked(useTechStore).mockImplementation(((selector?: (state: unknown) => unknown) => {
-			const state = { getBonusStatus: mockGetBonusStatus };
+			const state = { bonusStatus: mockBonusStatus };
 
 			return selector ? selector(state) : state;
 		}) as typeof useTechStore);
@@ -67,7 +68,7 @@ describe("BonusStatusIcon Component", () => {
 		status: BonusStatusData | null = null,
 		moduleCount?: number,
 	) => {
-		mockGetBonusStatus.mockReturnValue(status);
+		mockBonusStatus = status ? { "test-tech": status } : {};
 
 		return render(
 			<I18nextProvider i18n={i18n}>

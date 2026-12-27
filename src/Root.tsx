@@ -18,7 +18,7 @@ import { TooltipManager } from "@/components/TooltipManager/TooltipManager";
 import { TooltipProvider } from "@/context/TooltipContext";
 import { ToastProvider } from "@/hooks/useToast/useToast";
 import { routes } from "@/routes";
-import { useA11yStore, useThemeStore } from "@/store/ui/uiStore";
+import { useUiStore } from "@/store/ui/uiStore";
 
 /**
  * Root component that manages global theme and provider orchestration.
@@ -29,8 +29,7 @@ import { useA11yStore, useThemeStore } from "@/store/ui/uiStore";
  *
  * @returns The rendered root component with all providers.
  *
- * @see {@link useThemeStore}
- * @see {@link useA11yStore}
+ * @see {@link useUiStore}
  * @see {@link ErrorBoundary}
  * @see {@link TooltipProvider}
  * @see {@link ToastProvider}
@@ -46,10 +45,10 @@ import { useA11yStore, useThemeStore } from "@/store/ui/uiStore";
  * ```
  */
 export const Root = () => {
-	const appearance = useThemeStore((s) => s.appearance);
+	const appearance = useUiStore((s) => s.appearance);
 	const router = React.useMemo(() => createBrowserRouter(routes), []);
 
-	const a11yMode = useA11yStore((s) => s.a11yMode);
+	const a11yMode = useUiStore((s) => s.a11yMode);
 
 	useEffect(() => {
 		// Sync theme classes to document root for global CSS visibility (backgrounds, etc)

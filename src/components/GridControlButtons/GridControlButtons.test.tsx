@@ -4,12 +4,12 @@ import { vi } from "vitest";
 
 import GridControlButtons from "./GridControlButtons";
 
-// Mock useTechTreeLoadingStore
+// Mock useUiStore
 let mockIsLoading = false;
 
 vi.mock("@/store/ui/uiStore", () => ({
-	useTechTreeLoadingStore: vi.fn((selector) => {
-		const mockState = { isLoading: mockIsLoading };
+	useUiStore: vi.fn((selector) => {
+		const mockState = { isTechTreeLoading: mockIsLoading };
 
 		return selector(mockState);
 	}),

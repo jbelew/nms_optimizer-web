@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useOptimizeStore } from "@/store/ui/uiStore";
+import { useUiStore } from "@/store/ui/uiStore";
 
 import { apiCall, fetchJson, fetchWithTimeout, HttpError } from "./network";
 
 // Mock store
 vi.mock("@/store/ui/uiStore", () => ({
-	useOptimizeStore: {
+	useUiStore: {
 		getState: vi.fn(() => ({
 			setShowError: vi.fn(),
 		})),
@@ -145,9 +145,9 @@ describe("Network Utilities", () => {
 			vi.mocked(global.fetch).mockResolvedValue(mockResponse);
 
 			const setShowErrorMock = vi.fn();
-			vi.mocked(useOptimizeStore.getState).mockReturnValue({
+			vi.mocked(useUiStore.getState).mockReturnValue({
 				setShowError: setShowErrorMock,
-			} as unknown as ReturnType<typeof useOptimizeStore.getState>);
+			} as unknown as ReturnType<typeof useUiStore.getState>);
 
 			await expect(apiCall("https://example.com/api")).rejects.toThrow(HttpError);
 			expect(setShowErrorMock).toHaveBeenCalledWith(true, "fatal", expect.any(Error));
@@ -158,9 +158,9 @@ describe("Network Utilities", () => {
 			vi.mocked(global.fetch).mockResolvedValue(mockResponse);
 
 			const setShowErrorMock = vi.fn();
-			vi.mocked(useOptimizeStore.getState).mockReturnValue({
+			vi.mocked(useUiStore.getState).mockReturnValue({
 				setShowError: setShowErrorMock,
-			} as unknown as ReturnType<typeof useOptimizeStore.getState>);
+			} as unknown as ReturnType<typeof useUiStore.getState>);
 
 			await expect(
 				apiCall("https://example.com/api", { skipGlobalError: true }),
