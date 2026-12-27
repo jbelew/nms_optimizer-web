@@ -112,6 +112,7 @@ describe("useOptimize", () => {
 				valid: true,
 				width: 7,
 			},
+			resetGridTech: vi.fn(),
 			setGrid: mockSetGrid,
 			setResult: mockSetResult,
 		} as unknown as GridStore);
@@ -153,6 +154,7 @@ describe("useOptimize", () => {
 			mockUseTechStore.getState.mockReturnValue({
 				activeGroups: { pulse: "max" },
 				checkedModules: { pulse: ["module1"] },
+				clearTechResult: vi.fn(),
 				initializeTechTree: vi.fn(),
 				techGroups: { pulse: [{ id: "normal" }, { id: "max" }] },
 			} as unknown as TechStore);

@@ -60,7 +60,7 @@ vi.mock("./hooks/useUrlSync/useUrlSync", () => ({
 
 // Mock useTechTree to prevent network requests
 vi.mock("./hooks/useTechTree/useTechTree", () => ({
-	fetchTechTree: vi.fn(() => Promise.resolve({})),
+	fetchTechTreeAsync: vi.fn(() => Promise.resolve({})),
 	useFetchTechTreeSuspense: vi.fn(() => ({
 		recommended_builds: [], // Add recommended_builds to satisfy the interface
 		// Mock the return value of useFetchTechTreeSuspense
@@ -78,7 +78,7 @@ vi.mock("./hooks/useTechTree/useTechTree", () => ({
 	})),
 	useTechTree: vi.fn(() => ({
 		error: null,
-		fetchTechTree: vi.fn(),
+		fetchTechTreeAsync: vi.fn(),
 		isLoading: false,
 		techTree: {
 			standard: {

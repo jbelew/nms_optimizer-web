@@ -11,7 +11,7 @@ import { isIndexableRoute } from "@shared/page-registry.js";
 
 import { Seo } from "./components/Seo/Seo";
 import { useFileHandling } from "./hooks/useBuildFileManager/useBuildFileManager";
-import { fetchTechTree } from "./hooks/useTechTree/useTechTree";
+import { fetchTechTreeAsync } from "./hooks/useTechTree/useTechTree";
 import { useUrlSync } from "./hooks/useUrlSync/useUrlSync";
 import { trackVirtualPageView } from "./utils/analytics/pageView";
 import { isBot } from "./utils/browser/environment";
@@ -345,7 +345,7 @@ const App: FC = () => {
 		const platform = params.get("platform");
 
 		if (platform) {
-			void fetchTechTree(platform).catch((err) => {
+			void fetchTechTreeAsync(platform).catch((err) => {
 				Logger.warn("Failed to prefetch tech tree during app mount:", err);
 			});
 		}

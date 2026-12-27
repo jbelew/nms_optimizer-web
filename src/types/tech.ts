@@ -88,7 +88,11 @@ export type TechColor =
  */
 export interface TechTree {
 	/** Dynamic categories containing lists of technologies. */
-	[key: string]: RecommendedBuild[] | TechTreeItem[] | undefined | { grid: Module[][] };
+	[key: string]:
+		| RecommendedBuild[]
+		| TechTreeItem[]
+		| undefined
+		| { grid: Module[][]; gridFixed?: boolean; superchargedFixed?: boolean };
 	/** Optional grid layout and constraints defined for the ship type. */
 	grid_definition?: { grid: Module[][]; gridFixed: boolean; superchargedFixed: boolean };
 	/** List of recommended builds for this ship type. */

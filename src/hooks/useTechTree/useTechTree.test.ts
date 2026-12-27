@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as apiCallModule from "@/utils/api/network";
 
 import type { Module, TechTree, TechTreeItem } from "./useTechTree";
-import { clearTechTreeCache, fetchTechTree, fetchTechTreeAsync } from "./useTechTree";
+import { clearTechTreeCache, fetchTechTreeAsync } from "./useTechTree";
 
 // Mock apiCall
 vi.mock("@/utils/api/network", () => ({
@@ -153,7 +153,7 @@ describe("useTechTree utilities", () => {
 
 			vi.mocked(apiCallModule.apiCall).mockImplementation(mockApiCall);
 
-			const promise = fetchTechTree("standard");
+			const promise = fetchTechTreeAsync("standard");
 
 			expect(promise).toBeInstanceOf(Promise);
 		});
@@ -163,7 +163,7 @@ describe("useTechTree utilities", () => {
 
 			vi.mocked(apiCallModule.apiCall).mockImplementation(mockApiCall);
 
-			const promise = fetchTechTree("standard");
+			const promise = fetchTechTreeAsync("standard");
 
 			const data = await promise;
 			expect(data).toEqual(mockTechTree);
@@ -174,7 +174,7 @@ describe("useTechTree utilities", () => {
 
 			vi.mocked(apiCallModule.apiCall).mockImplementation(mockApiCall);
 
-			const promise = fetchTechTree("standard");
+			const promise = fetchTechTreeAsync("standard");
 
 			// Wait for promise to resolve
 			const data = await promise;
@@ -395,7 +395,7 @@ describe("useTechTree utilities", () => {
 
 			vi.mocked(apiCallModule.apiCall).mockImplementation(mockApiCall);
 
-			const promise = fetchTechTree("standard");
+			const promise = fetchTechTreeAsync("standard");
 
 			// Wait for promise to resolve
 			const data = await promise;
@@ -420,8 +420,8 @@ describe("useTechTree utilities", () => {
 
 			vi.mocked(apiCallModule.apiCall).mockImplementation(mockApiCall);
 
-			const promise1 = fetchTechTree("standard");
-			const promise2 = fetchTechTree("standard");
+			const promise1 = fetchTechTreeAsync("standard");
+			const promise2 = fetchTechTreeAsync("standard");
 
 			expect(promise1).toBe(promise2);
 		});
@@ -444,8 +444,8 @@ describe("useTechTree utilities", () => {
 
 			vi.mocked(apiCallModule.apiCall).mockImplementation(mockApiCall);
 
-			const promise1 = fetchTechTree("standard");
-			const promise2 = fetchTechTree("explorer");
+			const promise1 = fetchTechTreeAsync("standard");
+			const promise2 = fetchTechTreeAsync("explorer");
 
 			expect(promise1).not.toBe(promise2);
 		});

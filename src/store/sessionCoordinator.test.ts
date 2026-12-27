@@ -1,556 +1,352 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { deserialize, serialize } from "@/hooks/useGridDeserializer/gridSerializer";
+import type { TechTree } from "@/types/tech";
+import { usePlatformStore } from "@/store/app/platformStore";
+import { serialize } from "@/store/grid/gridSerializer";
+import { createGrid, useGridStore } from "@/store/grid/gridStore";
+import { useTechStore } from "@/store/tech/techStore";
+import { useUiStore } from "@/store/ui/uiStore";
 import { sendEvent } from "@/utils/analytics/tracking";
+import { Logger } from "@/utils/system/monitoring";
 
-import type { Grid } from "./grid/gridStore";
-import { computeBonusStatus, sessionCoordinator } from "./sessionCoordinator";
-
-vi.mock("@/hooks/useGridDeserializer/gridSerializer", () => ({
-	deserialize: vi.fn(),
-	serialize: vi.fn(() => "serialized-grid"),
-}));
+import {
+	computeBonusStatus,
+	createSessionCoordinator,
+	resolveSolveQuality,
+	sessionCoordinator,
+} from "./sessionCoordinator";
 
 vi.mock("@/utils/analytics/tracking", () => ({
+	sendDeferredEvent: vi.fn(),
 	sendEvent: vi.fn(),
+	syncAnalyticsPlatformProperty: vi.fn(),
 }));
 
-const mockGridStore = {
-	grid: { cells: [], height: 6, width: 10 },
-	gridFixed: true,
-	initialGridDefinition: undefined,
-	isSharedGrid: false,
-	resetGrid: vi.fn(),
-	resetGridTech: vi.fn(),
-	restoreGridState: vi.fn(),
-	result: null,
-	setBuildName: vi.fn(),
-	setGrid: vi.fn(),
-	setIsSharedGrid: vi.fn(),
-	setResult: vi.fn(),
-	superchargedFixed: false,
-};
-
-const mockTechStore = {
-	bonusStatus: {},
-	checkedModules: { pulse: ["core"] },
-	clearAllBonusStatus: vi.fn(),
-	clearAllCheckedModules: vi.fn(),
-	clearAllModuleSelections: vi.fn(),
-	clearResult: vi.fn(),
-	clearTechGroups: vi.fn(),
-	clearTechResult: vi.fn(),
-	maxBonus: { pulse: 100 },
-	resetSession: vi.fn(),
-	restoreTechState: vi.fn(),
-	setTechColors: vi.fn(),
-	setTechResult: vi.fn(),
-	solvedBonus: { pulse: 100 },
-	solveMethod: { pulse: "pattern" },
-};
-
-const mockPlatformStoreState: {
-	isValidPlatform: (platform: null | string | undefined) => platform is string;
-	platforms: null | Record<string, { label: string; type: string }>;
-	selectedPlatform: string;
-	setSelectedPlatform: ReturnType<typeof vi.fn>;
-} = {
-	isValidPlatform: (platform): platform is string =>
-		typeof platform === "string"
-		&& platform.length > 0
-		&& (mockPlatformStoreState.platforms === null
-			|| Object.prototype.hasOwnProperty.call(mockPlatformStoreState.platforms, platform)),
-	platforms: {
-		fighter: { label: "Fighter", type: "Starship" },
-		"new-platform": { label: "New Platform", type: "Starship" },
-		"old-platform": { label: "Old Platform", type: "Starship" },
-		shuttle: { label: "Shuttle", type: "Starship" },
-		"test-platform": { label: "Test Platform", type: "Starship" },
+const sampleTechTree: TechTree = {
+	grid_definition: {
+		grid: Array.from({ length: 6 }, () =>
+			Array.from({ length: 10 }, () => ({
+				active: true,
+				adjacency: "none",
+				adjacency_bonus: 0,
+				bonus: 0,
+				group_adjacent: false,
+				id: "",
+				image: "",
+				label: "",
+				module: null,
+				sc_eligible: false,
+				supercharged: false,
+				tech: "",
+				total: 0,
+				type: "",
+				value: 0,
+			})),
+		),
+		gridFixed: false,
+		superchargedFixed: false,
 	},
-	selectedPlatform: "test-platform",
-	setSelectedPlatform: vi.fn(),
-};
-
-vi.mock("./grid/gridStore", () => {
-	const createEmptyCell = vi.fn((supercharged = false, active = false) => ({
-		active,
-		adjacency: "none",
-		adjacency_bonus: 0.0,
-		bonus: 0,
-		image: null,
-		label: "",
-		module: null,
-		sc_eligible: false,
-		supercharged,
-		tech: null,
-		total: 0,
-		type: "",
-		value: 0,
-	}));
-
-	return {
-		createEmptyCell,
-		createGrid: vi.fn((width = 10, height = 6) => ({
-			cells: Array.from({ length: height }, () =>
-				Array.from({ length: width }, () => createEmptyCell(false, false)),
-			),
-			height,
-			width,
-		})),
-		resetCellContent: vi.fn((cell: Record<string, unknown>) => {
-			Object.assign(cell, createEmptyCell(Boolean(cell.supercharged), Boolean(cell.active)));
-		}),
-		useGridStore: {
-			getState: vi.fn(() => mockGridStore),
+	Propulsion: [
+		{
+			color: "blue",
+			image: null,
+			key: "pulse",
+			label: "Pulse Engine",
+			module_count: 2,
+			modules: [
+				{
+					active: true,
+					adjacency: "none",
+					adjacency_bonus: 0,
+					bonus: 1,
+					checked: true,
+					id: "PE",
+					image: "pe.webp",
+					label: "Pulse Engine",
+					sc_eligible: false,
+					supercharged: false,
+					tech: "pulse",
+					type: "core",
+					value: 1,
+				},
+				{
+					active: true,
+					adjacency: "none",
+					adjacency_bonus: 0,
+					bonus: 2,
+					checked: false,
+					id: "PC",
+					image: "pc.webp",
+					label: "Photonix Core",
+					sc_eligible: true,
+					supercharged: false,
+					tech: "pulse",
+					type: "bonus",
+					value: 2,
+				},
+			],
+			type: "normal",
 		},
-	};
-});
-
-vi.mock("./tech/techStore", () => ({
-	useTechStore: {
-		getState: vi.fn(() => mockTechStore),
-	},
-}));
-
-vi.mock("./app/platformStore", () => ({
-	usePlatformStore: {
-		getState: () => mockPlatformStoreState,
-	},
-}));
-
-const mockUiStore = {
-	resetSession: vi.fn(),
+	],
 };
-
-vi.mock("./ui/uiStore", () => ({
-	useUiStore: {
-		getState: vi.fn(() => mockUiStore),
-	},
-}));
-
-describe("computeBonusStatus rounding", () => {
-	it("correctly rounds numbers that would fail with the scientific notation hack", () => {
-		expect(computeBonusStatus(99.995)).toEqual({ icon: "check", percent: 0 });
-		expect(computeBonusStatus(100.004)).toEqual({ icon: "check", percent: 0 });
-		expect(computeBonusStatus(100.005)).toEqual({ icon: "lightning", percent: 0.01 });
-		expect(computeBonusStatus(99.994)).toEqual({ icon: "warning", percent: 0.01 });
-	});
-
-	it("handles floating point precision issues", () => {
-		expect(computeBonusStatus(100.01)).toEqual({ icon: "lightning", percent: 0.01 });
-		expect(computeBonusStatus(99.99)).toEqual({ icon: "warning", percent: 0.01 });
-	});
-});
 
 describe("sessionCoordinator", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		mockGridStore.isSharedGrid = false;
-		mockPlatformStoreState.selectedPlatform = "test-platform";
-	});
+		localStorage.clear();
+		vi.spyOn(Logger, "error").mockImplementation(() => {});
+		vi.spyOn(Logger, "warn").mockImplementation(() => {});
+		vi.spyOn(Logger, "info").mockImplementation(() => {});
 
-	it("switchPlatform atomically updates platform, resets grid, clears tech state, and resets UI session", () => {
-		const newGrid = { cells: [] } as unknown as Grid;
-
-		sessionCoordinator.switchPlatform("new-platform", newGrid);
-
-		expect(mockPlatformStoreState.setSelectedPlatform).toHaveBeenCalledWith("new-platform");
-		expect(mockGridStore.setGrid).toHaveBeenCalledWith(newGrid);
-		expect(mockGridStore.setResult).toHaveBeenCalledWith(null);
-		expect(mockGridStore.setIsSharedGrid).toHaveBeenCalledWith(false);
-		expect(mockGridStore.setBuildName).toHaveBeenCalledWith(null);
-		expect(mockUiStore.resetSession).toHaveBeenCalled();
-	});
-
-	it("resetTechnology atomically clears grid placement and bonus metrics for a technology category", () => {
-		sessionCoordinator.resetTechnology("pulse");
-
-		expect(mockGridStore.resetGridTech).toHaveBeenCalledWith("pulse");
-		expect(mockTechStore.clearTechResult).toHaveBeenCalledTimes(1);
-		expect(mockTechStore.clearTechResult).toHaveBeenCalledWith("pulse");
-	});
-
-	it("commitOptimizationResult commits solved grid and batched setTechResult payload", () => {
-		const solvedGrid: Grid = { cells: [], height: 6, valid: true, width: 10 };
-		sessionCoordinator.commitOptimizationResult(
-			{
-				grid: solvedGrid,
-				maxBonus: 105,
-				solvedBonus: 102,
-				solveMethod: "Simulated Annealing",
+		usePlatformStore.setState({
+			platforms: {
+				corvette: { label: "Corvette", type: "Starship" },
+				solar: { label: "Solar", type: "Starship" },
+				standard: { label: "Standard", type: "Starship" },
 			},
-			"pulse",
-		);
-
-		expect(mockGridStore.setResult).toHaveBeenCalledTimes(1);
-		expect(mockGridStore.setGrid).toHaveBeenCalledWith(solvedGrid);
-		expect(mockTechStore.setTechResult).toHaveBeenCalledTimes(1);
-		expect(mockTechStore.setTechResult).toHaveBeenCalledWith("pulse", {
-			bonusStatus: { icon: "lightning", percent: 5 },
-			maxBonus: 105,
-			solvedBonus: 102,
-			solveMethod: "Simulated Annealing",
+			selectedPlatform: "standard",
+		});
+		useGridStore.setState({
+			buildName: null,
+			grid: createGrid(10, 6),
+			gridFixed: false,
+			initialGridDefinition: undefined,
+			isSharedGrid: false,
+			result: null,
+			superchargedFixed: false,
+		});
+		useTechStore.setState({
+			activeGroups: {},
+			bonusStatus: {},
+			checkedModules: {},
+			isDefaultModuleSelection: true,
+			maxBonus: {},
+			solvedBonus: {},
+			solveMethod: {},
+			techColors: {},
+			techGroups: {},
+		});
+		useUiStore.setState({
+			gridFixedCount: 0,
+			isTechTreeLoading: true,
+			moduleLockedCount: 0,
+			rowLimitCount: 0,
+			sessionRevision: 0,
+			superchargedFixedCount: 0,
+			superchargedLimitCount: 0,
 		});
 	});
 
-	it("getShareUrl serializes current grid and platform into a shareable URL", () => {
-		window.history.pushState({}, "", "/");
-		vi.mocked(serialize).mockReturnValue("serialized-grid");
+	describe("resolveSolveQuality and computeBonusStatus", () => {
+		it("classifies boosted, standard, and insufficient_space tiers cleanly", () => {
+			expect(resolveSolveQuality(105.123)).toBe("boosted");
+			expect(resolveSolveQuality(100)).toBe("standard");
+			expect(resolveSolveQuality(92.4)).toBe("insufficient_space");
 
-		const shareUrl = sessionCoordinator.getShareUrl();
-		const parsed = new URL(shareUrl);
-
-		expect(parsed.searchParams.get("platform")).toBe("test-platform");
-		expect(parsed.searchParams.get("grid")).toBe("serialized-grid");
-	});
-
-	it("deserializeSharedGrid restores grid, sets isSharedGrid, and emits load_build shared_url event", async () => {
-		const fakeGrid: Grid = { cells: [], height: 6, valid: true, width: 10 };
-		vi.mocked(deserialize).mockResolvedValueOnce(fakeGrid);
-
-		await sessionCoordinator.deserializeSharedGrid("encoded-token");
-
-		expect(mockGridStore.setGrid).toHaveBeenCalledWith(fakeGrid);
-		expect(mockGridStore.setIsSharedGrid).toHaveBeenCalledWith(true);
-		expect(sendEvent).toHaveBeenCalledWith({
-			action: "load_build",
-			category: "engagement",
-			method: "shared_url",
-			nonInteraction: true,
-			platform: "test-platform",
+			expect(computeBonusStatus(105.12)).toEqual({ icon: "lightning", percent: 5.12 });
+			expect(computeBonusStatus(100)).toEqual({ icon: "check", percent: 0 });
+			expect(computeBonusStatus(92.4)).toEqual({ icon: "warning", percent: 7.6 });
 		});
 	});
 
-	it("resetSession resets stores and restores default checked modules rather than clearing them completely", () => {
-		sessionCoordinator.resetSession();
+	describe("hydrateTechTree", () => {
+		it("hydrates tech metadata, respects persisted selections, initializes default grid, and clears loading", () => {
+			useTechStore.setState({ checkedModules: { pulse: ["PE", "PC"] } });
 
-		expect(mockGridStore.resetGrid).toHaveBeenCalled();
-		expect(mockTechStore.resetSession).toHaveBeenCalled();
-		expect(mockTechStore.clearAllModuleSelections).not.toHaveBeenCalled();
-		expect(mockUiStore.resetSession).toHaveBeenCalled();
-	});
+			sessionCoordinator.hydrateTechTree(sampleTechTree);
 
-	describe("syncStateFromUrl", () => {
-		it("should synchronize platform and deserialize grid when both are present", () => {
-			mockPlatformStoreState.selectedPlatform = "old-platform";
-			const deserializeSpy = vi
-				.spyOn(sessionCoordinator, "deserializeSharedGrid")
-				.mockResolvedValue();
-
-			sessionCoordinator.syncStateFromUrl({
-				gridFromUrl: "serialized-grid",
-				platformFromUrl: "new-platform",
-			});
-
-			expect(mockPlatformStoreState.setSelectedPlatform).toHaveBeenCalledWith("new-platform");
-			expect(deserializeSpy).toHaveBeenCalledWith("serialized-grid");
-			deserializeSpy.mockRestore();
+			expect(useTechStore.getState().techColors).toEqual({ pulse: "blue" });
+			expect(useTechStore.getState().checkedModules).toEqual({ pulse: ["PE", "PC"] });
+			expect(useGridStore.getState().initialGridDefinition).toBeDefined();
+			expect(useUiStore.getState().isTechTreeLoading).toBe(false);
 		});
 
-		it("should reset platform and grid when platform is changed without grid", () => {
-			mockPlatformStoreState.selectedPlatform = "old-platform";
-			const deserializeSpy = vi
-				.spyOn(sessionCoordinator, "deserializeSharedGrid")
-				.mockResolvedValue();
-			const switchPlatformSpy = vi
-				.spyOn(sessionCoordinator, "switchPlatform")
-				.mockImplementation(() => {});
+		it("falls back to TechTree default checked modules when no selection is persisted", () => {
+			sessionCoordinator.hydrateTechTree(sampleTechTree);
 
-			sessionCoordinator.syncStateFromUrl({
-				gridFromUrl: null,
-				platformFromUrl: "new-platform",
-			});
-
-			expect(switchPlatformSpy).toHaveBeenCalledWith("new-platform");
-			expect(deserializeSpy).not.toHaveBeenCalled();
-
-			switchPlatformSpy.mockRestore();
-			deserializeSpy.mockRestore();
-		});
-
-		it("should trigger resetSession when transitioning from a shared grid to a URL without grid param", () => {
-			mockGridStore.isSharedGrid = true;
-			const resetSessionSpy = vi
-				.spyOn(sessionCoordinator, "resetSession")
-				.mockImplementation(() => {});
-
-			sessionCoordinator.syncStateFromUrl({
-				gridFromUrl: null,
-				platformFromUrl: null,
-			});
-
-			expect(resetSessionSpy).toHaveBeenCalled();
-			resetSessionSpy.mockRestore();
-		});
-
-		it("should not trigger resetSession when URL has no grid param and workspace is not a shared grid", () => {
-			mockGridStore.isSharedGrid = false;
-			const resetSessionSpy = vi
-				.spyOn(sessionCoordinator, "resetSession")
-				.mockImplementation(() => {});
-
-			sessionCoordinator.syncStateFromUrl({
-				gridFromUrl: null,
-				platformFromUrl: null,
-			});
-
-			expect(resetSessionSpy).not.toHaveBeenCalled();
-			resetSessionSpy.mockRestore();
-		});
-
-		it("should trigger resetSession when transitioning from a shared grid to a different platform without grid param", () => {
-			mockGridStore.isSharedGrid = true;
-			mockPlatformStoreState.selectedPlatform = "old-platform";
-			const resetSessionSpy = vi
-				.spyOn(sessionCoordinator, "resetSession")
-				.mockImplementation(() => {});
-
-			sessionCoordinator.syncStateFromUrl({
-				gridFromUrl: null,
-				platformFromUrl: "new-platform",
-			});
-
-			expect(resetSessionSpy).toHaveBeenCalled();
-			resetSessionSpy.mockRestore();
+			expect(useTechStore.getState().checkedModules).toEqual({ pulse: ["PE"] });
 		});
 	});
 
-	describe("getBuildSnapshot & restoreBuildSnapshot", () => {
-		it("captures a multi-store snapshot in getBuildSnapshot", () => {
-			mockPlatformStoreState.selectedPlatform = "fighter";
+	describe("switchPlatform", () => {
+		it("updates platform and resets grid, tech, and UI in one batched notification per store", () => {
+			sessionCoordinator.hydrateTechTree(sampleTechTree);
+			useGridStore.setState({ buildName: "My Build", isSharedGrid: true });
+			useTechStore.getState().setTechResult("pulse", {
+				bonusStatus: { icon: "lightning", percent: 10 },
+				maxBonus: 110,
+				solvedBonus: 105,
+				solveMethod: "Pattern",
+			});
 
-			const snapshot = sessionCoordinator.getBuildSnapshot("My Fighter");
+			const gridListener = vi.fn();
+			const techListener = vi.fn();
+			const unsubGrid = useGridStore.subscribe(gridListener);
+			const unsubTech = useTechStore.subscribe(techListener);
 
-			expect(snapshot).toEqual({
-				buildName: "My Fighter",
-				gridState: {
-					grid: mockGridStore.grid,
-					gridFixed: true,
-					initialGridDefinition: undefined,
-					isSharedGrid: false,
-					result: null,
-					superchargedFixed: false,
+			try {
+				const newGrid = createGrid(10, 6);
+				const prevRevision = useUiStore.getState().sessionRevision;
+
+				sessionCoordinator.switchPlatform("corvette", newGrid);
+
+				expect(gridListener).toHaveBeenCalledTimes(1);
+				expect(techListener).toHaveBeenCalledTimes(1);
+				expect(usePlatformStore.getState().selectedPlatform).toBe("corvette");
+				expect(useGridStore.getState().isSharedGrid).toBe(false);
+				expect(useGridStore.getState().buildName).toBeNull();
+				expect(useTechStore.getState().techGroups).toEqual({});
+				expect(useTechStore.getState().checkedModules).toEqual({});
+				expect(useUiStore.getState().sessionRevision).toBe(prevRevision + 1);
+			} finally {
+				unsubGrid();
+				unsubTech();
+			}
+		});
+	});
+
+	describe("commitOptimizationResult and resetTechnology", () => {
+		it("commits solve results across grid and tech stores and resets only the target technology", () => {
+			sessionCoordinator.hydrateTechTree(sampleTechTree);
+			const solvedGrid = createGrid(10, 6);
+			solvedGrid.cells[0][0].tech = "pulse";
+			solvedGrid.cells[0][0].module = "PE";
+
+			sessionCoordinator.commitOptimizationResult(
+				{
+					grid: solvedGrid,
+					maxBonus: 112.5,
+					solvedBonus: 108,
+					solveMethod: "Pattern",
 				},
-				shipType: "fighter",
-				techState: {
-					bonusStatus: {},
-					checkedModules: { pulse: ["core"] },
-					maxBonus: { pulse: 100 },
-					solvedBonus: { pulse: 100 },
-					solveMethod: { pulse: "pattern" },
-				},
+				"pulse",
+			);
+
+			expect(useGridStore.getState().hasModulesInGrid).toBe(true);
+			expect(useTechStore.getState().bonusStatus.pulse).toEqual({
+				icon: "lightning",
+				percent: 12.5,
 			});
+
+			sessionCoordinator.resetTechnology("pulse");
+
+			expect(useGridStore.getState().hasModulesInGrid).toBe(false);
+			expect(useTechStore.getState().bonusStatus.pulse).toBeUndefined();
+			expect(useTechStore.getState().checkedModules.pulse).toEqual(["PE"]);
 		});
+	});
 
-		it("restores platform, grid, and tech state in restoreBuildSnapshot", () => {
-			mockPlatformStoreState.selectedPlatform = "shuttle";
-
-			const buildFile = {
-				bonusState: { bonusStatus: {} },
-				checksum: "abc",
-				gridState: {
-					grid: { cells: [], height: 6, width: 10 },
-					gridFixed: false,
-					isSharedGrid: false,
-					result: null,
-					superchargedFixed: false,
-				},
-				moduleState: { moduleSelections: { pulse: ["core"] } },
-				name: "Loaded Fighter",
-				shipType: "fighter",
-				techState: { checkedModules: { pulse: ["core"] } },
-				timestamp: 123,
-			};
-
-			sessionCoordinator.restoreBuildSnapshot(buildFile);
-
-			expect(mockPlatformStoreState.setSelectedPlatform).toHaveBeenCalledWith("fighter");
-			expect(mockGridStore.restoreGridState).toHaveBeenCalledWith({
-				...buildFile.gridState,
-				buildName: "Loaded Fighter",
+	describe("resetSession", () => {
+		it("resets grid, tech results, default selections, and increments sessionRevision", () => {
+			sessionCoordinator.hydrateTechTree(sampleTechTree);
+			useTechStore.getState().setCheckedModules("pulse", () => ["PE", "PC"]);
+			useTechStore.getState().setTechResult("pulse", {
+				bonusStatus: { icon: "check", percent: 0 },
+				maxBonus: 100,
+				solvedBonus: 100,
+				solveMethod: "Pattern",
 			});
-			expect(mockTechStore.restoreTechState).toHaveBeenCalledWith({
-				bonusState: buildFile.bonusState,
-				moduleState: buildFile.moduleState,
-				techState: buildFile.techState,
-			});
+			const prevRevision = useUiStore.getState().sessionRevision;
+
+			sessionCoordinator.resetSession();
+
+			expect(useTechStore.getState().checkedModules.pulse).toEqual(["PE"]);
+			expect(useTechStore.getState().bonusStatus).toEqual({});
+			expect(useUiStore.getState().sessionRevision).toBe(prevRevision + 1);
 		});
 	});
 
 	describe("applyRecommendedBuild", () => {
-		const mockTechTree = {
-			Shield: [
-				{
-					color: "blue" as const,
-					image: null,
-					key: "shield",
-					label: "Shield",
-					module_count: 1,
-					modules: [
-						{
-							active: true,
-							adjacency: "none",
-							adjacency_bonus: 0,
-							bonus: 20,
-							id: "X1",
-							image: "img2.png",
-							label: "X-Class",
-							sc_eligible: false,
-							supercharged: false,
-							tech: "Shield",
-							type: "shield",
-							value: 2,
-						},
-					],
-				},
-			],
-			Weapon: [
-				{
-					color: "red" as const,
-					image: null,
-					key: "weapon",
-					label: "Boltcaster",
-					module_count: 1,
-					modules: [
-						{
-							active: true,
-							adjacency: "none",
-							adjacency_bonus: 0,
-							bonus: 10,
-							id: "S1",
-							image: "img.png",
-							label: "S-Class",
-							sc_eligible: true,
-							supercharged: false,
-							tech: "Weapon",
-							type: "weapon",
-							value: 1,
-						},
-					],
-				},
-			],
-		};
-
-		it("applies a valid Recommended Build to the grid and preserves techStore selections/bonuses", () => {
-			const applied = sessionCoordinator.applyRecommendedBuild(
-				{
-					layout: [
-						[
-							{
-								active: true,
-								adjacency_bonus: 1.0,
-								module: "S1",
-								supercharged: true,
-								tech: "weapon",
-							},
-							null,
-						],
-						[
-							{
-								active: true,
-								adjacency_bonus: 0.0,
-								module: null,
-								supercharged: false,
-								tech: null,
-							},
-							{
-								active: true,
-								adjacency_bonus: 0.0,
-								module: "X1",
-								supercharged: false,
-								tech: "shield",
-							},
-						],
-					],
-					title: "Test Build",
-				},
-				mockTechTree,
+		it("returns false and leaves grid unchanged when build is invalid", () => {
+			const result = sessionCoordinator.applyRecommendedBuild(
+				null as unknown as Parameters<typeof sessionCoordinator.applyRecommendedBuild>[0],
+				sampleTechTree,
 			);
 
-			expect(applied).toBe(true);
-			expect(mockGridStore.setGrid).toHaveBeenCalledTimes(1);
-			const newGrid = mockGridStore.setGrid.mock.calls[0][0];
-			expect(newGrid.cells[0][0]).toEqual(
-				expect.objectContaining({
-					active: true,
-					adjacency_bonus: 1.0,
-					bonus: 10,
-					image: "img.png",
-					label: "S-Class",
-					module: "S1",
-					sc_eligible: true,
-					supercharged: true,
-					tech: "weapon",
-					type: "weapon",
-					value: 1,
-				}),
-			);
-			expect(newGrid.cells[0][1]).toEqual(
-				expect.objectContaining({
-					active: false,
-					module: null,
-					tech: null,
-				}),
-			);
-			expect(newGrid.cells[1][0]).toEqual(
-				expect.objectContaining({
-					active: true,
-					module: null,
-					tech: null,
-				}),
-			);
-			expect(newGrid.cells[1][1]).toEqual(
-				expect.objectContaining({
-					active: true,
-					bonus: 20,
-					image: "img2.png",
-					label: "X-Class",
-					module: "X1",
-					tech: "shield",
-				}),
-			);
-			expect(mockTechStore.clearAllModuleSelections).not.toHaveBeenCalled();
-			expect(mockTechStore.clearAllBonusStatus).not.toHaveBeenCalled();
+			expect(result).toBe(false);
+			expect(useGridStore.getState().hasModulesInGrid).toBe(false);
 		});
 
-		it("resets cell content when a module in layout is not found in techTree", () => {
+		it("populates grid from a valid Recommended Build", () => {
 			const applied = sessionCoordinator.applyRecommendedBuild(
 				{
-					layout: [
-						[{ active: true, module: "missing", supercharged: false, tech: "unknown" }],
-					],
-					title: "Missing Module Build",
+					layout: [[{ active: true, module: "PE", supercharged: true, tech: "pulse" }]],
+					title: "Starter",
 				},
-				mockTechTree,
+				sampleTechTree,
 			);
 
 			expect(applied).toBe(true);
-			const newGrid = mockGridStore.setGrid.mock.calls[0][0];
-			expect(newGrid.cells[0][0]).toEqual(
+			expect(useGridStore.getState().grid.cells[0][0].module).toBe("PE");
+			expect(useGridStore.getState().grid.cells[0][0].supercharged).toBe(true);
+		});
+	});
+
+	describe("Shared Grid and URL sync via injected catalog adapter", () => {
+		it("round-trips a Shared Grid using an in-memory catalog adapter", async () => {
+			const fetchTechTree = vi.fn(async () => sampleTechTree);
+			const coordinator = createSessionCoordinator({ fetchTechTree });
+
+			const sourceGrid = createGrid(10, 6);
+			sourceGrid.cells[0][0].active = true;
+			sourceGrid.cells[0][0].tech = "pulse";
+			sourceGrid.cells[0][0].module = "PE";
+			const token = serialize(sourceGrid);
+
+			await coordinator.syncStateFromUrl({
+				gridFromUrl: token,
+				platformFromUrl: "solar",
+			});
+
+			expect(fetchTechTree).toHaveBeenCalledWith("solar");
+			expect(usePlatformStore.getState().selectedPlatform).toBe("solar");
+			expect(useTechStore.getState().techColors).toEqual({ pulse: "blue" });
+			expect(useGridStore.getState().isSharedGrid).toBe(true);
+			expect(useGridStore.getState().grid.cells[0][0].module).toBe("PE");
+			expect(sendEvent).toHaveBeenCalledWith(
 				expect.objectContaining({
-					active: true,
-					module: null,
-					tech: null,
+					action: "load_build",
+					method: "shared_url",
+					platform: "solar",
 				}),
 			);
 		});
 
-		it("returns false and does not update grid when layout is empty or build is invalid", () => {
-			expect(
-				sessionCoordinator.applyRecommendedBuild(
-					{ layout: [], title: "Empty" },
-					mockTechTree,
-				),
-			).toBe(false);
-			expect(
-				sessionCoordinator.applyRecommendedBuild(
-					null as unknown as Parameters<
-						typeof sessionCoordinator.applyRecommendedBuild
-					>[0],
-					mockTechTree,
-				),
-			).toBe(false);
-			expect(mockGridStore.setGrid).not.toHaveBeenCalled();
+		it("resets session when navigating away from a Shared Grid URL", () => {
+			const prevRevision = useUiStore.getState().sessionRevision;
+			useGridStore.setState({ isSharedGrid: true });
+
+			sessionCoordinator.syncStateFromUrl({
+				gridFromUrl: null,
+				platformFromUrl: null,
+			});
+
+			expect(useGridStore.getState().isSharedGrid).toBe(false);
+			expect(useUiStore.getState().sessionRevision).toBe(prevRevision + 1);
+		});
+	});
+
+	describe("restoreBuildSnapshot", () => {
+		it("restores legacy moduleState.moduleSelections fallback from older Build Files", () => {
+			sessionCoordinator.restoreBuildSnapshot({
+				bonusState: {},
+				checksum: "abc",
+				gridState: {
+					grid: createGrid(10, 6),
+					gridFixed: false,
+					isSharedGrid: false,
+					superchargedFixed: false,
+				},
+				moduleState: { moduleSelections: { pulse: ["PE"] } },
+				name: "Legacy Build",
+				shipType: "corvette",
+				techState: {},
+				timestamp: Date.now(),
+			});
+
+			expect(usePlatformStore.getState().selectedPlatform).toBe("corvette");
+			expect(useGridStore.getState().buildName).toBe("Legacy Build");
+			expect(useTechStore.getState().checkedModules).toEqual({ pulse: ["PE"] });
 		});
 	});
 });

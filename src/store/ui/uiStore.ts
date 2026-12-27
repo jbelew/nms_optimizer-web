@@ -179,6 +179,8 @@ interface UiState {
 	rowLimitCount: number;
 	/** Tech data for the currently-open module selection dialog. */
 	selectedTechData: null | SelectedTechData;
+	/** Monotonic revision counter incremented on Session Reset or Platform Type switch to cancel stale work. */
+	sessionRevision: number;
 	/** Incremental counter used to trigger re-renders in components observing shake. */
 	shakeCount: number;
 	/** Count of attempts to modify supercharged cells while the supercharged layout is locked. */
@@ -244,16 +246,18 @@ export const useUiStore = create<UiStore>()(
 				optimizeStatus: { type: "idle" },
 				resetSession: () => {
 					lastShakeTime = 0;
-					set({
+					set((state) => ({
 						gridFixedCount: 0,
 						moduleLockedCount: 0,
 						rowLimitCount: 0,
+						sessionRevision: state.sessionRevision + 1,
 						superchargedFixedCount: 0,
 						superchargedLimitCount: 0,
-					});
+					}));
 				},
 				rowLimitCount: 0,
 				selectedTechData: null,
+				sessionRevision: 0,
 				setA11yMode: (a11yMode) => set({ a11yMode }),
 				setAppearance: (appearance) => set({ appearance }),
 				setGridSectionHeight: (gridSectionHeight) => set({ gridSectionHeight }),

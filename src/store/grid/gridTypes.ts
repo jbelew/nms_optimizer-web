@@ -123,6 +123,8 @@ export interface GridActions {
 	 * ```
 	 */
 	registerCellTap: (rowIndex: number, columnIndex: number, timestamp: number) => void;
+	/** Atomically replaces the grid layout and resets metadata for a Platform Type switch. */
+	resetForPlatform: (newGrid: Grid) => void;
 	/** Resets the grid to its initial state or a blank grid. */
 	resetGrid: () => void;
 	/** Removes all modules of a specific technology from the grid. */

@@ -140,6 +140,8 @@ export interface TechStore {
 	 * @type {Record<string, number>}
 	 */
 	maxBonus: { [key: string]: number };
+	/** Atomically clears all technology metadata, selections, and solved results for a Platform Type switch. */
+	resetForPlatform: () => void;
 	/**
 	 * Atomically resets all solved results, bonus statuses, and checked modules in a single batch.
 	 *
@@ -385,6 +387,18 @@ export const useTechStore = create<TechStore>()(
 			},
 			isDefaultModuleSelection: true,
 			maxBonus: {},
+			resetForPlatform: () => {
+				set((state: TechStore) => {
+					state.activeGroups = {};
+					state.bonusStatus = {};
+					state.checkedModules = {};
+					state.isDefaultModuleSelection = true;
+					state.maxBonus = {};
+					state.solvedBonus = {};
+					state.solveMethod = {};
+					state.techGroups = {};
+				});
+			},
 			resetSession: () => {
 				set((state: TechStore) => {
 					state.bonusStatus = {};

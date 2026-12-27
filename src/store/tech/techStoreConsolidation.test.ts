@@ -59,7 +59,7 @@ describe("TechStore - Ship Type Switching", () => {
 			tech1: [mockTechGroup],
 		};
 
-		sessionCoordinator.setTechGroups(mockTechGroups);
+		sessionCoordinator.hydrateTechTree({ Propulsion: [mockTechGroup] });
 
 		expect(useTechStore.getState().techGroups).toEqual(mockTechGroups);
 		expect(useTechStore.getState().checkedModules).toEqual({
@@ -91,11 +91,7 @@ describe("TechStore - Ship Type Switching", () => {
 			type: "normal",
 		} as unknown as TechTreeItem;
 
-		const ship1Groups = {
-			ship1tech: [ship1TechGroup],
-		};
-
-		sessionCoordinator.setTechGroups(ship1Groups);
+		sessionCoordinator.hydrateTechTree({ Cat1: [ship1TechGroup] });
 		useTechStore.getState().setCheckedModules("ship1tech", () => ["ship1module"]);
 
 		// Switch to Ship 2
@@ -116,11 +112,7 @@ describe("TechStore - Ship Type Switching", () => {
 			type: "normal",
 		} as unknown as TechTreeItem;
 
-		const ship2Groups = {
-			ship2tech: [ship2TechGroup],
-		};
-
-		sessionCoordinator.setTechGroups(ship2Groups);
+		sessionCoordinator.hydrateTechTree({ Cat2: [ship2TechGroup] });
 
 		// Ship 2 should use API defaults, not Ship 1 selections
 		expect(useTechStore.getState().checkedModules.ship1tech).toBeUndefined();
@@ -188,10 +180,7 @@ describe("TechStore - Ship Type Switching", () => {
 			modules: [ship1Module],
 			type: "normal",
 		} as unknown as TechTreeItem;
-		const ship1Groups = {
-			tech1: [ship1TechGroup],
-		};
-		sessionCoordinator.setTechGroups(ship1Groups);
+		sessionCoordinator.hydrateTechTree({ Cat1: [ship1TechGroup] });
 		useTechStore.getState().setCheckedModules("tech1", () => ["mod1"]);
 
 		// Switch to Ship 2
@@ -205,10 +194,7 @@ describe("TechStore - Ship Type Switching", () => {
 			modules: [ship2Module],
 			type: "normal",
 		} as unknown as TechTreeItem;
-		const ship2Groups = {
-			tech2: [ship2TechGroup],
-		};
-		sessionCoordinator.setTechGroups(ship2Groups);
+		sessionCoordinator.hydrateTechTree({ Cat2: [ship2TechGroup] });
 		useTechStore.getState().setCheckedModules("tech2", () => ["mod2"]);
 
 		// Switch to Ship 3
@@ -222,10 +208,7 @@ describe("TechStore - Ship Type Switching", () => {
 			modules: [ship3Module],
 			type: "normal",
 		} as unknown as TechTreeItem;
-		const ship3Groups = {
-			tech3: [ship3TechGroup],
-		};
-		sessionCoordinator.setTechGroups(ship3Groups);
+		sessionCoordinator.hydrateTechTree({ Cat3: [ship3TechGroup] });
 
 		// Ship 3 should only have its default selections, not Ship 1 or Ship 2
 		const selections = useTechStore.getState().checkedModules;
