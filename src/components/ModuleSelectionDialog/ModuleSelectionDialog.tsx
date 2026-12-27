@@ -35,7 +35,6 @@ import type { TechColor } from "@/types/tech";
 import AppDialog from "@/components/AppDialog/Base/AppDialog";
 import { ConditionalTooltip } from "@/components/Tooltip/ConditionalTooltip";
 import { useBreakpoint } from "@/hooks/useBreakpoint/useBreakpoint";
-import { useOptimize } from "@/hooks/useOptimize/useOptimize";
 import { usePlatformStore } from "@/store/app/platformStore";
 import {
 	areAllModulesSelected,
@@ -49,6 +48,7 @@ import {
 import { useTechStore } from "@/store/tech/techStore";
 import { useUiStore } from "@/store/ui/uiStore";
 import { trackVirtualPageView } from "@/utils/analytics/pageView";
+import { optimizationSolver } from "@/utils/optimization/optimizationSolver";
 import { determineWindowDimensions } from "@/utils/optimization/windowDimensions";
 import { useDialog } from "@/utils/system/dialogUtils";
 import { useAfterNextPaint } from "@/utils/system/postPaint";
@@ -471,7 +471,6 @@ const SafeParagraph: React.FC<SafeParagraphProps> = ({ style, ...props }) => (
  */
 export const ModuleSelectionDialog: React.FC = memo(() => {
 	const { t } = useTranslation();
-	const { handleOptimize } = useOptimize();
 	const isSmall = !useBreakpoint("640px");
 	const schedulePostClose = useAfterNextPaint();
 
@@ -559,10 +558,10 @@ export const ModuleSelectionDialog: React.FC = memo(() => {
 
 		if (targetTech) {
 			schedulePostClose(() => {
-				void handleOptimize(targetTech);
+				void optimizationSolver.optimize(targetTech);
 			});
 		}
-	}, [activeTech, closeDialog, handleOptimize, schedulePostClose]);
+	}, [activeTech, closeDialog, schedulePostClose]);
 
 	const handleClose = useCallback(() => {
 		const targetTech = activeTech;

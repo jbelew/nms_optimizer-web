@@ -1,17 +1,16 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type * as useOptimizeModule from "@/hooks/useOptimize/useOptimize";
 import type { GridStore } from "@/store/grid/gridStore";
 import type { BonusStatusData, TechStore } from "@/store/tech/techStore";
 import type { UiStore } from "@/store/ui/uiStore";
 import type { TechTreeRowProps } from "@/types/props";
-import { useOptimize } from "@/hooks/useOptimize/useOptimize";
 import { useGridStore } from "@/store/grid/gridStore";
 import { sessionCoordinator } from "@/store/sessionCoordinator";
 import { useTechStore } from "@/store/tech/techStore";
 import { useUiStore } from "@/store/ui/uiStore";
 import { sendDeferredEvent } from "@/utils/analytics/tracking";
+import { optimizationSolver } from "@/utils/optimization/optimizationSolver";
 
 import { TechTreeRow } from "./TechTreeRow";
 
@@ -26,14 +25,18 @@ vi.mock("@/utils/analytics/tracking", () => ({
 	sendEvent: vi.fn(),
 	syncAnalyticsPlatformProperty: vi.fn(),
 }));
-vi.mock("@/hooks/useOptimize/useOptimize", async (importOriginal) => {
-	const actual = await importOriginal<typeof useOptimizeModule>();
-
-	return {
-		...actual,
-		useOptimize: vi.fn(),
-	};
-});
+vi.mock("@/utils/optimization/optimizationSolver", () => ({
+	optimizationSolver: {
+		cancelOptimization: vi.fn(),
+		clearOptimizationWarning: vi.fn(),
+		forceCurrentWarningOptimize: vi.fn(),
+		optimize: vi.fn().mockResolvedValue(undefined),
+	},
+	resolveAnalyticsTechName: (
+		tech: string,
+		checkedModules: Record<string, string[] | undefined>,
+	) => (tech === "pulse" && checkedModules[tech]?.includes("PC") ? "photonix" : tech),
+}));
 
 vi.mock("@/components/Tooltip/ConditionalTooltip", () => ({
 	ConditionalTooltip: ({ children }: { children: React.ReactNode }) => <>{children}</>,
@@ -58,7 +61,7 @@ vi.mock("react-i18next", () => ({
 const mockUseGridStore = vi.mocked(useGridStore);
 const mockUseTechStore = vi.mocked(useTechStore);
 const mockUseUiStore = vi.mocked(useUiStore);
-const mockUseOptimize = vi.mocked(useOptimize);
+const mockOptimize = vi.mocked(optimizationSolver.optimize);
 
 const defaultProps: TechTreeRowProps = {
 	tech: "testTech",
@@ -74,14 +77,7 @@ const mockResetGridTech = vi.fn();
 const mockOpenDialog = vi.fn();
 
 const setupMocks = (hasTechInGrid: boolean, solving = false, isGridFull = false) => {
-	mockUseOptimize.mockReturnValue({
-		clearPatternNoFitTech: vi.fn(),
-		gridContainerRef: { current: null },
-		handleForceCurrentPnfOptimize: vi.fn(),
-		handleOptimize: vi.fn(),
-		patternNoFitTech: null,
-		solving,
-	});
+	mockOptimize.mockResolvedValue(undefined);
 
 	const gridState: Partial<GridStore> = {
 		activeTechs: hasTechInGrid ? new Set(["testTech"]) : new Set(),
@@ -134,6 +130,7 @@ const setupMocks = (hasTechInGrid: boolean, solving = false, isGridFull = false)
 	mockUseUiStore.mockImplementation((selector?: (state: UiStore) => unknown) => {
 		const state = {
 			openModuleSelectionDialog: mockOpenDialog,
+			optimizeStatus: solving ? { progress: 0, type: "solving" } : { type: "idle" },
 		} as unknown as UiStore;
 
 		return selector ? selector(state) : state;
@@ -206,16 +203,9 @@ describe("TechTreeRow", () => {
 	});
 
 	it("should call handleOptimize when the solve button is clicked", () => {
-		const handleOptimizeMock = vi.fn();
+		const handleOptimizeMock = vi.fn().mockResolvedValue(undefined);
 		setupMocks(false);
-		mockUseOptimize.mockReturnValue({
-			clearPatternNoFitTech: vi.fn(),
-			gridContainerRef: { current: null },
-			handleForceCurrentPnfOptimize: vi.fn(),
-			handleOptimize: handleOptimizeMock,
-			patternNoFitTech: null,
-			solving: false,
-		});
+		mockOptimize.mockImplementation(handleOptimizeMock);
 
 		renderWithProviders(<TechTreeRow {...defaultProps} />);
 
@@ -267,16 +257,9 @@ describe("TechTreeRow", () => {
 	});
 
 	it("should initiate solve transition without executing synchronous layout queries", () => {
-		const handleOptimizeMock = vi.fn();
+		const handleOptimizeMock = vi.fn().mockResolvedValue(undefined);
 		setupMocks(false);
-		mockUseOptimize.mockReturnValue({
-			clearPatternNoFitTech: vi.fn(),
-			gridContainerRef: { current: null },
-			handleForceCurrentPnfOptimize: vi.fn(),
-			handleOptimize: handleOptimizeMock,
-			patternNoFitTech: null,
-			solving: false,
-		});
+		mockOptimize.mockImplementation(handleOptimizeMock);
 
 		const scrollToMock = vi.fn();
 		Object.defineProperty(window, "scrollTo", {

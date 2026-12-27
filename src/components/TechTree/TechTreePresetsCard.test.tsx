@@ -38,11 +38,10 @@ vi.mock("react-i18next", () => ({
 }));
 
 const mockScrollIntoView = vi.fn();
-vi.mock("@/hooks/useScrollGridIntoView/useScrollGridIntoView", () => ({
-	useScrollGridIntoView: () => ({
-		gridContainerRef: { current: null },
-		scrollIntoView: mockScrollIntoView,
-	}),
+vi.mock("@/utils/browser/scrollGridIntoView", () => ({
+	gridContainerRef: { current: null },
+	registerToolbarForceShow: vi.fn(),
+	scrollGridIntoView: (...args: unknown[]) => mockScrollIntoView(...args),
 }));
 
 vi.mock("@/hooks/useBreakpoint/useBreakpoint", () => ({

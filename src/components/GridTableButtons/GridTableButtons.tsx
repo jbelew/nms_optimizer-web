@@ -18,12 +18,12 @@ import { ConditionalTooltip } from "@/components/Tooltip/ConditionalTooltip";
 import { useBreakpoint } from "@/hooks/useBreakpoint/useBreakpoint";
 import { useBuildFileManager } from "@/hooks/useBuildFileManager/useBuildFileManager";
 import { useScreenshot } from "@/hooks/useScreenshot/useScreenshot";
-import { useScrollGridIntoView } from "@/hooks/useScrollGridIntoView/useScrollGridIntoView";
 import { usePlatformStore } from "@/store/app/platformStore";
 import { useGridStore } from "@/store/grid/gridStore";
 import { sessionCoordinator } from "@/store/sessionCoordinator";
 import { useTechStore } from "@/store/tech/techStore";
 import { sendDeferredEvent, sendEvent } from "@/utils/analytics/tracking";
+import { scrollGridIntoView } from "@/utils/browser/scrollGridIntoView";
 import { isPlainLeftClick, useDialog } from "@/utils/system/dialogUtils";
 import { lazyNamed } from "@/utils/system/lazyNamed";
 import { useAfterNextPaint } from "@/utils/system/postPaint";
@@ -88,7 +88,6 @@ const GridTableButtons: React.FC<GridTableButtonsProps> = ({ solving }) => {
 		isSavePending,
 	} = useBuildFileManager();
 	const { handleScreenshot, isCapturing } = useScreenshot();
-	const { scrollIntoView } = useScrollGridIntoView(SCROLL_OPTIONS);
 
 	/**
 	 * Handles the screenshot capture of the grid section.
@@ -154,7 +153,7 @@ const GridTableButtons: React.FC<GridTableButtonsProps> = ({ solving }) => {
 	 * preventing synchronous DOM layout queries during the click tick.
 	 */
 	const handleResetGrid = () => {
-		scrollIntoView();
+		scrollGridIntoView(SCROLL_OPTIONS);
 
 		sendDeferredEvent({
 			action: "reset_grid",

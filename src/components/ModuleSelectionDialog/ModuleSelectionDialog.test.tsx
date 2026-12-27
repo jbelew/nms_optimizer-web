@@ -3,12 +3,12 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { TechTreeItem } from "@/types/tech";
-import { useOptimize } from "@/hooks/useOptimize/useOptimize";
 import { usePlatformStore } from "@/store/app/platformStore";
 import { useGridStore } from "@/store/grid/gridStore";
 import { useTechStore } from "@/store/tech/techStore";
 import { useUiStore } from "@/store/ui/uiStore";
 import { sendDeferredEvent } from "@/utils/analytics/tracking";
+import { optimizationSolver } from "@/utils/optimization/optimizationSolver";
 
 import { ModuleSelectionDialog } from "./ModuleSelectionDialog";
 
@@ -35,7 +35,15 @@ vi.mock("react-i18next", () => ({
 	}),
 }));
 
-vi.mock("@/hooks/useOptimize/useOptimize");
+vi.mock("@/utils/optimization/optimizationSolver", () => ({
+	optimizationSolver: {
+		cancelOptimization: vi.fn(),
+		clearOptimizationWarning: vi.fn(),
+		forceCurrentWarningOptimize: vi.fn(),
+		optimize: vi.fn().mockResolvedValue(undefined),
+	},
+	resolveAnalyticsTechName: (tech: string) => tech,
+}));
 vi.mock("@/utils/analytics/tracking", () => ({
 	sendDeferredEvent: vi.fn(),
 	sendEvent: vi.fn(),
@@ -230,14 +238,7 @@ describe("ModuleSelectionDialog", () => {
 			selectedTechData,
 		});
 
-		vi.mocked(useOptimize).mockReturnValue({
-			clearPatternNoFitTech: vi.fn(),
-			gridContainerRef: { current: null },
-			handleForceCurrentPnfOptimize: vi.fn(),
-			handleOptimize: mockHandleOptimize,
-			patternNoFitTech: null,
-			solving: false,
-		});
+		vi.mocked(optimizationSolver.optimize).mockImplementation(mockHandleOptimize);
 
 		return render(<ModuleSelectionDialog />);
 	};

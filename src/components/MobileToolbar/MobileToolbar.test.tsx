@@ -5,9 +5,9 @@ import { I18nextProvider } from "react-i18next";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { registerToolbarForceShow } from "@/hooks/useScrollGridIntoView/useScrollGridIntoView";
 import i18n from "@/test/i18n";
 import { sendDeferredEvent } from "@/utils/analytics/tracking";
+import { registerToolbarForceShow } from "@/utils/browser/scrollGridIntoView";
 import { DialogProvider } from "@/utils/system/dialogUtils";
 
 import { MobileToolbar } from "./MobileToolbar";
@@ -24,7 +24,7 @@ vi.mock("@/utils/analytics/tracking", () => ({
 	syncAnalyticsPlatformProperty: vi.fn(),
 }));
 
-vi.mock("@/hooks/useScrollGridIntoView/useScrollGridIntoView", () => ({
+vi.mock("@/utils/browser/scrollGridIntoView", () => ({
 	registerToolbarForceShow: vi.fn(),
 }));
 

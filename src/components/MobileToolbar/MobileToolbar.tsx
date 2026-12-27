@@ -27,13 +27,13 @@ import { useTranslation } from "react-i18next";
 
 import { LanguageSelector } from "@/components/LanguageSelector/LanguageSelector";
 import { useBuildFileManager } from "@/hooks/useBuildFileManager/useBuildFileManager";
-import { registerToolbarForceShow } from "@/hooks/useScrollGridIntoView/useScrollGridIntoView";
 import { useScrollHide } from "@/hooks/useScrollHide/useScrollHide";
 import { usePlatformStore } from "@/store/app/platformStore";
 import { useGridStore } from "@/store/grid/gridStore";
 import { sessionCoordinator } from "@/store/sessionCoordinator";
 import { useUiStore } from "@/store/ui/uiStore";
 import { sendDeferredEvent } from "@/utils/analytics/tracking";
+import { registerToolbarForceShow } from "@/utils/browser/scrollGridIntoView";
 import { isPlainLeftClick, useDialog } from "@/utils/system/dialogUtils";
 
 /**

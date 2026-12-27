@@ -17,7 +17,6 @@ import { useShallow } from "zustand/react/shallow";
 import type { TechTreeRowProps } from "@/types/props";
 import { ConditionalTooltip } from "@/components/Tooltip/ConditionalTooltip";
 import { useBreakpoint } from "@/hooks/useBreakpoint/useBreakpoint";
-import { resolveAnalyticsTechName, useOptimize } from "@/hooks/useOptimize/useOptimize";
 import { usePlatformStore } from "@/store/app/platformStore";
 import { useGridStore } from "@/store/grid/gridStore";
 import { sessionCoordinator } from "@/store/sessionCoordinator";
@@ -26,6 +25,10 @@ import { useTechStore } from "@/store/tech/techStore";
 import { useUiStore } from "@/store/ui/uiStore";
 import { sendDeferredEvent } from "@/utils/analytics/tracking";
 import { isTouchDevice } from "@/utils/browser/environment";
+import {
+	optimizationSolver,
+	resolveAnalyticsTechName,
+} from "@/utils/optimization/optimizationSolver";
 import { Logger } from "@/utils/system/monitoring";
 import { useAfterNextPaint } from "@/utils/system/postPaint";
 
@@ -193,7 +196,7 @@ export const BonusStatusIcon: React.FC<BonusStatusIconProps> = ({
  *
  * @remarks
  * Connects directly to `useGridStore`, `useTechStore`, `useUiStore`,
- * `useOptimize`, and `sessionCoordinator.resetTechnology` without intermediate Context pass-throughs.
+ * `optimizationSolver`, and `sessionCoordinator.resetTechnology` without intermediate Context pass-throughs.
  *
  * @param {TechTreeRowProps} props - Component properties.
  * @param {string} props.tech - Unique Technology Category identifier (e.g., `"pulse"`).
@@ -203,7 +206,7 @@ export const BonusStatusIcon: React.FC<BonusStatusIconProps> = ({
  * @returns {JSX.Element} The rendered technology row.
  *
  * @see {@link BonusStatusIcon}
- * @see {@link useOptimize}
+ * @see {@link optimizationSolver}
  * @see {@link sessionCoordinator}
  * @see {@link ./TechTreeRow.test.tsx Unit Tests}
  *
@@ -219,7 +222,7 @@ export const BonusStatusIcon: React.FC<BonusStatusIconProps> = ({
  */
 export const TechTreeRow = React.memo(({ tech, techColor, techImage }: TechTreeRowProps) => {
 	const { t } = useTranslation();
-	const { handleOptimize, solving } = useOptimize();
+	const solving = useUiStore((state) => state.optimizeStatus.type === "solving");
 	const scheduleAfterPaint = useAfterNextPaint();
 	const isSmallAndUp = useBreakpoint("640px");
 	const openDialog = useUiStore((state) => state.openModuleSelectionDialog);
@@ -264,10 +267,10 @@ export const TechTreeRow = React.memo(({ tech, techColor, techImage }: TechTreeR
 	}, [scheduleAfterPaint, tech]);
 
 	const handleOptimizeClick = useCallback(() => {
-		void Promise.resolve(handleOptimize(tech)).catch((error) => {
+		void Promise.resolve(optimizationSolver.optimize(tech)).catch((error) => {
 			Logger.error("Failed to optimize technology:", error);
 		});
-	}, [handleOptimize, tech]);
+	}, [tech]);
 
 	const handleOpenDialog = useCallback(() => {
 		scheduleAfterPaint(() => {

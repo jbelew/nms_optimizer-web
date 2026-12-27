@@ -30,7 +30,7 @@ export type UseScrollHideReturn = {
  *
  * @returns State and functions for visibility control.
  *
- * @see {@link useScrollGridIntoView} for coordination with programmatic scrolling.
+ * @see {@link scrollGridIntoView} for coordination with programmatic scrolling.
  * @see {@link registerToolbarForceShow} for the global callback registration.
  *
  * @hook

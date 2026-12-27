@@ -13,10 +13,10 @@ import { TechTree, TechTreeSkeleton } from "@/components/TechTree/TechTree";
 import { showInfo } from "@/components/Toast/toastStore";
 import { useBreakpoint } from "@/hooks/useBreakpoint/useBreakpoint";
 import { useIdleMount } from "@/hooks/useIdleMount/useIdleMount";
-import { useOptimize } from "@/hooks/useOptimize/useOptimize";
 import { usePlatformStore } from "@/store/app/platformStore";
 import { useGridStore } from "@/store/grid/gridStore";
 import { useUiStore } from "@/store/ui/uiStore";
+import { gridContainerRef } from "@/utils/browser/scrollGridIntoView";
 import { useDialog } from "@/utils/system/dialogUtils";
 import { lazyNamed } from "@/utils/system/lazyNamed";
 
@@ -271,7 +271,6 @@ export const MainAppContent: React.FC = () => {
 	const { t } = useTranslation();
 	const { activeDialog } = useDialog();
 	const isSharedGrid = useGridStore((state) => state.isSharedGrid);
-	const { gridContainerRef } = useOptimize();
 
 	const rawDescription = t("seo.appDescription", { defaultValue: "" });
 	const workspaceDescription =
