@@ -27,7 +27,6 @@ import GridTableButtons from "@/components/GridTableButtons/GridTableButtons";
 import { MobileToolbar } from "@/components/MobileToolbar/MobileToolbar";
 import { RoutedDialogs } from "@/components/RoutedDialogs/RoutedDialogs";
 import { Seo } from "@/components/Seo/Seo";
-import { ToastProvider } from "@/hooks/useToast/useToast";
 import i18n, { createRealI18nInstance } from "@/test/i18n";
 import { getDialogIconAndStyle, radixIconRegistry } from "@/utils/icons/iconRegistry";
 import { DialogProvider, useDialog } from "@/utils/system/dialogUtils";
@@ -407,9 +406,7 @@ describe("Routed Dialogs & Page Registry Integration", () => {
 					<Theme>
 						<TooltipProvider>
 							<ToastProviderRadix swipeDirection="right">
-								<ToastProvider>
-									<WorkspaceHarness solving={solving} />
-								</ToastProvider>
+								<WorkspaceHarness solving={solving} />
 							</ToastProviderRadix>
 						</TooltipProvider>
 					</Theme>

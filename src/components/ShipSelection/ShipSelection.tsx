@@ -7,8 +7,8 @@ import { Trans, useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
 import type { PlatformDetail } from "@/store/app/platformStore";
+import { showInfo } from "@/components/Toast/toastStore";
 import { useBreakpoint } from "@/hooks/useBreakpoint/useBreakpoint";
-import { useToast } from "@/hooks/useToast/useToast";
 import { usePlatformsSuspense, usePlatformStore } from "@/store/app/platformStore";
 import { sessionCoordinator } from "@/store/sessionCoordinator";
 import { sendDeferredEvent } from "@/utils/analytics/tracking";
@@ -77,7 +77,6 @@ const ShipSelectionSkeleton: React.FC = () => {
  */
 const ShipSelectionMenu: React.FC<ShipSelectionProps> = ({ disabled = false, solving }) => {
 	const { t } = useTranslation();
-	const { showInfo } = useToast();
 	const platformCatalog = usePlatformsSuspense();
 	const selectedPlatform = usePlatformStore((state) => state.selectedPlatform);
 	const scheduleSwitch = useAfterNextPaint();
@@ -128,7 +127,7 @@ const ShipSelectionMenu: React.FC<ShipSelectionProps> = ({ disabled = false, sol
 				});
 			}
 		},
-		[selectedPlatform, scheduleSwitch, showInfo, t, navigate],
+		[navigate, scheduleSwitch, selectedPlatform, t],
 	);
 
 	const isDisabled = disabled || solving;

@@ -4,7 +4,7 @@ import { Code } from "@radix-ui/themes";
 import { useTranslation } from "react-i18next";
 import { create } from "zustand";
 
-import { useToast } from "@/hooks/useToast/useToast";
+import { showError, showSuccess } from "@/components/Toast/toastStore";
 import { fetchPlatforms, usePlatformStore } from "@/store/app/platformStore";
 import { sessionCoordinator } from "@/store/sessionCoordinator";
 import { sendEvent } from "@/utils/analytics/tracking";
@@ -88,7 +88,6 @@ export interface UseBuildFileManagerReturn {
  */
 const useImportBuildFile = () => {
 	const { t } = useTranslation();
-	const { showError, showSuccess } = useToast();
 
 	return useCallback(
 		async (file: File): Promise<void> => {
@@ -147,7 +146,7 @@ const useImportBuildFile = () => {
 				useBuildFileStateStore.getState().setIsLoadPending(false);
 			}
 		},
-		[showError, showSuccess, t],
+		[t],
 	);
 };
 
@@ -167,7 +166,8 @@ const useImportBuildFile = () => {
  * @see {@link useFileHandling}
  * @see {@link buildSerializer}
  * @see {@link sessionCoordinator}
- * @see {@link useToast}
+ * @see {@link showSuccess}
+ * @see {@link showError}
  * @see {@link sendEvent}
  *
  * @hook
@@ -189,7 +189,6 @@ const useImportBuildFile = () => {
  */
 export const useBuildFileManager = (): UseBuildFileManagerReturn => {
 	const { t } = useTranslation();
-	const { showError, showSuccess } = useToast();
 	const importBuildFile = useImportBuildFile();
 
 	const {
@@ -296,7 +295,7 @@ export const useBuildFileManager = (): UseBuildFileManagerReturn => {
 				setIsSavePending(false);
 			}
 		},
-		[setIsSaveBuildDialogOpen, setIsSavePending, showError, showSuccess, t],
+		[setIsSaveBuildDialogOpen, setIsSavePending, t],
 	);
 
 	return {

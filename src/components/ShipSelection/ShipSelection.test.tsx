@@ -25,10 +25,8 @@ vi.mock("@/utils/analytics/tracking", () => ({
 }));
 
 const mockShowInfo = vi.fn();
-vi.mock("@/hooks/useToast/useToast", () => ({
-	useToast: () => ({
-		showInfo: mockShowInfo,
-	}),
+vi.mock("@/components/Toast/toastStore", () => ({
+	showInfo: (...args: unknown[]) => mockShowInfo(...args),
 }));
 
 const mockCatalog = {

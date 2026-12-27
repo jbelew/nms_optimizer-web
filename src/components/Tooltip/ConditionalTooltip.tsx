@@ -1,13 +1,12 @@
 /**
- * Specialized tooltip component with device awareness.
+ * Touch-aware singleton tooltip trigger module.
  *
  * @remarks
- * This module provides the `ConditionalTooltip` component, which optimizes the
- * user experience by suppressing tooltips on touch devices while maintaining
- * full accessibility on pointer-driven hardware.
+ * Suppresses tooltips on touch devices while forwarding pointer and click handlers
+ * directly to the singleton {@link useTooltipStore} overlay on pointer hardware.
  *
  * @see {@link ConditionalTooltip}
- * @see {@link ./ConditionalTooltip.test.tsx Unit Tests}
+ * @see {@link ./ConditionalTooltip.test.tsx Tests}
  *
  * @category Components
  */
@@ -15,34 +14,35 @@
 import React, { memo, useCallback } from "react";
 
 import { isTouchDevice } from "@/utils/browser/environment";
-import { useTooltipActions } from "@/utils/system/tooltipUtils";
+
+import { hideTooltip, showTooltip } from "./tooltipStore";
 
 /**
- * Props for the `ConditionalTooltip` component.
+ * Props for the {@link ConditionalTooltip} component.
+ *
+ * @category Components
  */
 interface ConditionalTooltipProps {
-	/** The child element that will trigger the tooltip on hover. **Must be a valid React element.** */
+	/** Child element that triggers the tooltip on hover. */
 	children: React.ReactNode;
-	/** The delay in milliseconds before the tooltip appears. Defaults to `500`. */
+	/** Delay in milliseconds before the tooltip appears. */
 	delayDuration?: number;
-	/** The text content to display within the tooltip. */
+	/** Text content displayed inside the tooltip. */
 	label: string;
 }
 
 /**
- * A specialized tooltip wrapper that intelligently suppresses tooltips on touch devices.
+ * Attaches singleton tooltip triggers on pointer devices while suppressing them on touch devices.
  *
  * @remarks
- * This component uses a singleton tooltip pattern (via `useTooltipActions`) to
- * minimize DOM nodes and optimize performance. It memoizes its render to prevent
- * unnecessary updates and correctly forwards pointer events to its children.
+ * Invokes {@link showTooltip} and {@link hideTooltip} directly so triggers work in any
+ * component tree or test without requiring a root Context provider.
  *
- * @param {ConditionalTooltipProps} props - Component properties.
- *
- * @returns {JSX.Element} The child element, potentially enhanced with pointer listeners.
- *
- * @see {@link useTooltipActions}
+ * @see {@link ConditionalTooltipProps}
+ * @see {@link showTooltip}
+ * @see {@link hideTooltip}
  * @see {@link isTouchDevice}
+ * @see {@link ./ConditionalTooltip.test.tsx Tests}
  *
  * @component
  *
@@ -53,23 +53,17 @@ interface ConditionalTooltipProps {
  * <ConditionalTooltip label="Helpful text">
  *   <button>Hover me</button>
  * </ConditionalTooltip>
- * // renders Tooltip on hover (desktop) or just button (mobile)
+ * // mounts ConditionalTooltip
  * ```
  */
 export const ConditionalTooltip: React.FC<ConditionalTooltipProps> = memo(
 	({ children, delayDuration = 500, label }) => {
-		const { hide, show } = useTooltipActions();
 		const isTouch = isTouchDevice();
 
-		/**
-		 * Triggers the tooltip display when the pointer enters the child element.
-		 *
-		 * @param {React.PointerEvent} e - The pointer entry event.
-		 */
 		const handlePointerEnter = useCallback(
 			(e: React.PointerEvent) => {
 				const rect = e.currentTarget.getBoundingClientRect();
-				show(label, rect, delayDuration);
+				showTooltip(label, rect, delayDuration);
 
 				const props = (children as React.ReactElement).props as {
 					onPointerEnter?: React.PointerEventHandler;
@@ -79,17 +73,12 @@ export const ConditionalTooltip: React.FC<ConditionalTooltipProps> = memo(
 					props.onPointerEnter(e);
 				}
 			},
-			[children, label, delayDuration, show],
+			[children, delayDuration, label],
 		);
 
-		/**
-		 * Requests to hide the tooltip when the pointer leaves the child element.
-		 *
-		 * @param {React.PointerEvent} e - The pointer leave event.
-		 */
 		const handlePointerLeave = useCallback(
 			(e: React.PointerEvent) => {
-				hide();
+				hideTooltip();
 
 				const props = (children as React.ReactElement).props as {
 					onPointerLeave?: React.PointerEventHandler;
@@ -99,17 +88,12 @@ export const ConditionalTooltip: React.FC<ConditionalTooltipProps> = memo(
 					props.onPointerLeave(e);
 				}
 			},
-			[children, hide],
+			[children],
 		);
 
-		/**
-		 * Requests to hide the tooltip when the child element is clicked.
-		 *
-		 * @param {React.MouseEvent} e - The click event.
-		 */
 		const handleClick = useCallback(
 			(e: React.MouseEvent) => {
-				hide();
+				hideTooltip();
 
 				const props = (children as React.ReactElement).props as {
 					onClick?: React.MouseEventHandler;
@@ -119,14 +103,13 @@ export const ConditionalTooltip: React.FC<ConditionalTooltipProps> = memo(
 					props.onClick(e);
 				}
 			},
-			[children, hide],
+			[children],
 		);
 
 		if (isTouch) {
 			return <>{children}</>;
 		}
 
-		// Attach hover and click listeners directly to the child to avoid extra wrappers
 		return React.isValidElement(children) ?
 				React.cloneElement(
 					children as React.ReactElement,

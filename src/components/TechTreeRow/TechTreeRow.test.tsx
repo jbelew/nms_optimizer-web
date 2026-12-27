@@ -35,7 +35,7 @@ vi.mock("@/hooks/useOptimize/useOptimize", async (importOriginal) => {
 	};
 });
 
-vi.mock("@/components/ConditionalTooltip/ConditionalTooltip", () => ({
+vi.mock("@/components/Tooltip/ConditionalTooltip", () => ({
 	ConditionalTooltip: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 

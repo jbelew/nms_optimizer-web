@@ -7,7 +7,7 @@ import { create } from "zustand";
 import { useShallow } from "zustand/react/shallow";
 
 import type { Cell } from "@/store/grid/gridStore";
-import { ConditionalTooltip } from "@/components/ConditionalTooltip/ConditionalTooltip";
+import { ConditionalTooltip } from "@/components/Tooltip/ConditionalTooltip";
 import { useGridStore } from "@/store/grid/gridStore";
 import { useTechStore } from "@/store/tech/techStore";
 import { Logger } from "@/utils/system/monitoring";

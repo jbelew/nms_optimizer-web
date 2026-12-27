@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useToast } from "@/hooks/useToast/useToast";
+import { showError, showSuccess } from "@/components/Toast/toastStore";
 import { usePlatformStore } from "@/store/app/platformStore";
 import { useGridStore } from "@/store/grid/gridStore";
 import { sendEvent } from "@/utils/analytics/tracking";
@@ -56,7 +56,6 @@ interface UseScreenshotReturn {
  */
 export function useScreenshot(): UseScreenshotReturn {
 	const { t } = useTranslation();
-	const { showError, showSuccess } = useToast();
 	const buildName = useGridStore((state) => state.buildName);
 	const [isCapturing, setIsCapturing] = useState(false);
 
@@ -230,7 +229,7 @@ export function useScreenshot(): UseScreenshotReturn {
 				setIsCapturing(false);
 			}
 		},
-		[t, showSuccess, showError, buildName],
+		[buildName, t],
 	);
 
 	return { handleScreenshot, isCapturing };

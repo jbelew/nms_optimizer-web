@@ -10,10 +10,10 @@ import { GridTable } from "@/components/GridTable/GridTable";
 import { MobileToolbar } from "@/components/MobileToolbar/MobileToolbar";
 import { ShipSelection } from "@/components/ShipSelection/ShipSelection";
 import { TechTree, TechTreeSkeleton } from "@/components/TechTree/TechTree";
+import { showInfo } from "@/components/Toast/toastStore";
 import { useBreakpoint } from "@/hooks/useBreakpoint/useBreakpoint";
 import { useIdleMount } from "@/hooks/useIdleMount/useIdleMount";
 import { useOptimize } from "@/hooks/useOptimize/useOptimize";
-import { useToast } from "@/hooks/useToast/useToast";
 import { usePlatformStore } from "@/store/app/platformStore";
 import { useGridStore } from "@/store/grid/gridStore";
 import { useUiStore } from "@/store/ui/uiStore";
@@ -271,7 +271,6 @@ export const MainAppContent: React.FC = () => {
 	const { t } = useTranslation();
 	const { activeDialog } = useDialog();
 	const isSharedGrid = useGridStore((state) => state.isSharedGrid);
-	const { showInfo } = useToast();
 	const { gridContainerRef } = useOptimize();
 
 	const rawDescription = t("seo.appDescription", { defaultValue: "" });
@@ -302,7 +301,7 @@ export const MainAppContent: React.FC = () => {
 				/>,
 			);
 		}
-	}, [isSharedGrid, showInfo, t]);
+	}, [isSharedGrid, t]);
 
 	return (
 		<>

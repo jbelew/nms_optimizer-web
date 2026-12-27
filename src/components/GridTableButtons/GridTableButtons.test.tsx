@@ -88,7 +88,7 @@ vi.mock("react-i18next", () => ({
 		t: (key: string) => (key === "buttons.resetGrid" ? "Reset Grid Button" : key),
 	}),
 }));
-vi.mock("@/components/ConditionalTooltip/ConditionalTooltip", () => ({
+vi.mock("@/components/Tooltip/ConditionalTooltip", () => ({
 	ConditionalTooltip: ({ children }: { children: React.ReactNode }) => children,
 }));
 vi.mock("@/hooks/useBreakpoint/useBreakpoint");

@@ -43,7 +43,7 @@ vi.mock("@/store/tech/techStore", () => ({
 	useTechStore: vi.fn(),
 }));
 
-vi.mock("@/components/ConditionalTooltip/ConditionalTooltip", () => ({
+vi.mock("@/components/Tooltip/ConditionalTooltip", () => ({
 	ConditionalTooltip: ({ children }: { children: React.ReactNode }) => (
 		<div data-testid="conditional-tooltip">{children}</div>
 	),

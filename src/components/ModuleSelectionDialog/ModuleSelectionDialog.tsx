@@ -33,7 +33,7 @@ import { shallow } from "zustand/shallow";
 import type { GroupedModules, SelectionModule } from "@/types/props";
 import type { TechColor } from "@/types/tech";
 import AppDialog from "@/components/AppDialog/Base/AppDialog";
-import { ConditionalTooltip } from "@/components/ConditionalTooltip/ConditionalTooltip";
+import { ConditionalTooltip } from "@/components/Tooltip/ConditionalTooltip";
 import { useBreakpoint } from "@/hooks/useBreakpoint/useBreakpoint";
 import { useOptimize } from "@/hooks/useOptimize/useOptimize";
 import { usePlatformStore } from "@/store/app/platformStore";

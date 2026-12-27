@@ -3,7 +3,7 @@
  *
  * @remarks
  * Orchestrates global theme configuration, accessibility styles, ErrorBoundary,
- * Radix UI Theme provider, TooltipProvider, ToastProvider, and React Router.
+ * Radix UI Theme provider, singleton TooltipManager, Radix Toast viewport, and React Router.
  *
  * @category Components
  */
@@ -14,9 +14,7 @@ import { Theme } from "@radix-ui/themes";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 
 import ErrorBoundary from "@/components/ErrorBoundary/ErrorBoundary";
-import { TooltipManager } from "@/components/TooltipManager/TooltipManager";
-import { TooltipProvider } from "@/context/TooltipContext";
-import { ToastProvider } from "@/hooks/useToast/useToast";
+import { TooltipManager } from "@/components/Tooltip/TooltipManager";
 import { routes } from "@/routes";
 import { useUiStore } from "@/store/ui/uiStore";
 
@@ -24,15 +22,14 @@ import { useUiStore } from "@/store/ui/uiStore";
  * Root component that manages global theme and provider orchestration.
  *
  * @remarks
- * Sets up StrictMode, global ErrorBoundary, Radix UI Theme, tooltip provider,
- * toast provider, and router provider while synchronizing theme and accessibility classes.
+ * Sets up StrictMode, global ErrorBoundary, Radix UI Theme, singleton tooltip overlay,
+ * Radix toast viewport, and router provider while synchronizing theme and accessibility classes.
  *
  * @returns The rendered root component with all providers.
  *
  * @see {@link useUiStore}
  * @see {@link ErrorBoundary}
- * @see {@link TooltipProvider}
- * @see {@link ToastProvider}
+ * @see {@link TooltipManager}
  *
  * @component
  *
@@ -76,17 +73,13 @@ export const Root = () => {
 					panelBackground="solid"
 					scaling="100%"
 				>
-					<TooltipProvider>
-						<TooltipManager />
-						<ToastProviderRadix swipeDirection="right">
-							<ToastProvider>
-								<Suspense fallback={null}>
-									<RouterProvider router={router} />
-								</Suspense>
-							</ToastProvider>
-							<ToastViewport className="ToastViewport" />
-						</ToastProviderRadix>
-					</TooltipProvider>
+					<TooltipManager />
+					<ToastProviderRadix swipeDirection="right">
+						<Suspense fallback={null}>
+							<RouterProvider router={router} />
+						</Suspense>
+						<ToastViewport className="ToastViewport" />
+					</ToastProviderRadix>
 				</Theme>
 			</ErrorBoundary>
 		</StrictMode>

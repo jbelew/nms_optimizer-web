@@ -11,8 +11,8 @@ import { Flex, Heading, IconButton, Popover, Separator, Switch } from "@radix-ui
 import { Trans, useTranslation } from "react-i18next";
 
 import nmslogo from "@/assets/img/nms-icon.svg";
-import { ConditionalTooltip } from "@/components/ConditionalTooltip/ConditionalTooltip";
 import { LanguageSelector } from "@/components/LanguageSelector/LanguageSelector";
+import { ConditionalTooltip } from "@/components/Tooltip/ConditionalTooltip";
 import { useBreakpoint } from "@/hooks/useBreakpoint/useBreakpoint";
 import { useGridStore } from "@/store/grid/gridStore";
 import { useUiStore } from "@/store/ui/uiStore";
@@ -236,7 +236,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({ onShowChangelog }) => {
 						>
 							<img
 								alt=""
-								className="app-header__logo-image pt-[3px]"
+								className="app-header__logo-image pt-0.75"
 								height="16"
 								src={nmslogo}
 								width="10"
