@@ -160,7 +160,7 @@
 		"prettier": "^3.10.3",
 		"prettier-plugin-tailwindcss": "^0.8.1",
 		"rollup-plugin-visualizer": "^7.3.0",
-		"sass": "^1.109.0",
+		"sass": "^2.3.0",
 		"semantic-release": "^26.0.3",
 		"sharp": "^0.35.6",
 		"size-limit": "^14.3.0",
