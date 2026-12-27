@@ -48,11 +48,11 @@ test.describe("GridCell Supercharge Interaction", () => {
 		await expect(targetCell).toHaveClass(/gridCell--active/);
 
 		// Ctrl+Click to toggle active off
-		await targetCell.click({ modifiers: ["Control"] });
+		await targetCell.click({ modifiers: ["ControlOrMeta"] });
 		await expect(targetCell).not.toHaveClass(/gridCell--active/);
 
 		// Ctrl+Click to toggle active back on
-		await targetCell.click({ modifiers: ["Control"] });
+		await targetCell.click({ modifiers: ["ControlOrMeta"] });
 		await expect(targetCell).toHaveClass(/gridCell--active/);
 	});
 
