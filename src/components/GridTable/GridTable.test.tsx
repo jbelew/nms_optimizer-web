@@ -163,17 +163,18 @@ describe("GridTable", () => {
 		expect(buttons).toHaveAttribute("data-solving", "true");
 	});
 
-	test("should apply opacity class when solving", () => {
+	test("should apply opacity and solving classes when solving", () => {
 		const { container } = render(<GridTable solving={true} />);
 
 		const grid = container.querySelector(".gridTable");
-		expect(grid).toHaveClass("opacity-25");
+		expect(grid).toHaveClass("gridTable--solving", "opacity-25");
 	});
 
-	test("should not apply opacity class when not solving", () => {
+	test("should not apply opacity or solving classes when not solving", () => {
 		const { container } = render(<GridTable solving={false} />);
 
 		const grid = container.querySelector(".gridTable");
+		expect(grid).not.toHaveClass("gridTable--solving");
 		expect(grid).not.toHaveClass("opacity-25");
 		expect(grid).not.toHaveAttribute("data-tech-highlight");
 	});

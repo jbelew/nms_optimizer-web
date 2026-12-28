@@ -30,4 +30,10 @@
 			opacity: 0.5;
 		}
 	}
+
+	&--solving {
+		.gridCell {
+			transition: none;
+		}
+	}
 }

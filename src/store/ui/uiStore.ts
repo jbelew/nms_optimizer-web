@@ -340,6 +340,8 @@ export const useUiStore = create<UiStore>()(
 					}),
 				setPatternNoFitTech: (tech, reason = "pattern_no_fit") =>
 					set((state) => ({
+						hoveredGridTech: tech ? null : state.hoveredGridTech,
+						hoveredTech: tech ? null : state.hoveredTech,
 						optimizeStatus:
 							tech ? { reason, tech, type: "warning" }
 							: state.optimizeStatus.type === "warning" ? { type: "idle" }
@@ -361,7 +363,6 @@ export const useUiStore = create<UiStore>()(
 				setSolving: (solving) =>
 					set((state) => ({
 						hoveredGridTech: solving ? null : state.hoveredGridTech,
-						hoveredTech: solving ? null : state.hoveredTech,
 						optimizeStatus:
 							solving ? { progress: 0, type: "solving" }
 							: state.optimizeStatus.type === "solving" ? { type: "idle" }

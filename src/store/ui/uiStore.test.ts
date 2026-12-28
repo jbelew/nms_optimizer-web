@@ -71,10 +71,17 @@ describe("useUiStore persistence", () => {
 		useUiStore.getState().setHoveredTech("pulse");
 		useUiStore.getState().setHoveredGridTech("pulse");
 		useUiStore.getState().setSolving(true);
-		expect(useUiStore.getState().hoveredTech).toBeNull();
+		expect(useUiStore.getState().hoveredTech).toBe("pulse");
 		expect(useUiStore.getState().hoveredGridTech).toBeNull();
 
 		useUiStore.getState().setSolving(false);
+		useUiStore.getState().setHoveredTech("pulse");
+		useUiStore.getState().setHoveredGridTech("pulse");
+		useUiStore.getState().setPatternNoFitTech("pulse");
+		expect(useUiStore.getState().hoveredTech).toBeNull();
+		expect(useUiStore.getState().hoveredGridTech).toBeNull();
+
+		useUiStore.getState().setPatternNoFitTech(null);
 		useUiStore.getState().setHoveredTech("pulse");
 		useUiStore.getState().setHoveredGridTech("pulse");
 		useUiStore.getState().resetSession();

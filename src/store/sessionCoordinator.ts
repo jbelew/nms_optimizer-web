@@ -323,12 +323,18 @@ export function createSessionCoordinator(deps: SessionCoordinatorDeps = {}) {
 		 * Performs a Technology Reset for a single Technology Category while preserving its Module Selection.
 		 *
 		 * @param tech - Technology Category identifier to reset.
+		 * @param [options] - Optional reset flags.
+		 * @param [options.preserveHover] - When `true`, keeps `hoveredTech` active (used when clearing prior cells right before a re-solve).
 		 *
 		 * @returns Side-effects only.
 		 */
-		resetTechnology(tech: string): void {
+		resetTechnology(tech: string, options?: { preserveHover?: boolean }): void {
 			useUiStore.getState().clearHoveredGridTech(tech);
-			useUiStore.getState().clearHoveredTech(tech);
+
+			if (!options?.preserveHover) {
+				useUiStore.getState().clearHoveredTech(tech);
+			}
+
 			useGridStore.getState().resetGridTech(tech);
 			useTechStore.getState().clearTechResult(tech);
 		},

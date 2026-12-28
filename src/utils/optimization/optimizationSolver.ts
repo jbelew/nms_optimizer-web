@@ -149,7 +149,7 @@ export function createOptimizationSolver(deps: OptimizationSolverDeps = {}) {
 			return;
 		}
 
-		sessionCoordinator.resetTechnology(tech);
+		sessionCoordinator.resetTechnology(tech, { preserveHover: true });
 
 		const { grid, setGrid } = useGridStore.getState();
 		const { activeGroups, checkedModules, techGroups } = useTechStore.getState();

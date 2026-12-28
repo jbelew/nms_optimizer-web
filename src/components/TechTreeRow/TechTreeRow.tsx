@@ -1,6 +1,6 @@
 import "./TechTreeRow.scss";
 
-import React, { useCallback, useEffect } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import {
 	Crosshair2Icon,
 	ExclamationTriangleIcon,
@@ -238,27 +238,39 @@ export const TechTreeRow = React.memo(({ tech, techColor, techImage }: TechTreeR
 
 	const hasTechInGrid = useGridStore((state) => Boolean(state.activeTechs?.has?.(tech)));
 	const isGridFull = useGridStore((state) => Boolean(state.isGridFull));
+	const isPointerInsideRef = useRef(false);
 
 	useEffect(() => {
-		if (!hasTechInGrid || solving) {
-			clearHoveredTech(tech);
-		}
-
 		return () => {
 			clearHoveredTech(tech);
 		};
-	}, [clearHoveredTech, hasTechInGrid, solving, tech]);
+	}, [clearHoveredTech, tech]);
+
+	useLayoutEffect(() => {
+		if (!hasTechInGrid && !solving) {
+			clearHoveredTech(tech);
+		} else if (isPointerInsideRef.current && !isTouchDevice()) {
+			setHoveredTech(tech);
+		}
+	}, [clearHoveredTech, hasTechInGrid, setHoveredTech, solving, tech]);
 
 	const handlePointerEnter = useCallback(
 		(event: React.PointerEvent<HTMLDivElement>) => {
-			if (hasTechInGrid && !solving && event.pointerType !== "touch" && !isTouchDevice()) {
+			if (event.pointerType === "touch" || isTouchDevice()) {
+				return;
+			}
+
+			isPointerInsideRef.current = true;
+
+			if (hasTechInGrid) {
 				setHoveredTech(tech);
 			}
 		},
-		[hasTechInGrid, setHoveredTech, solving, tech],
+		[hasTechInGrid, setHoveredTech, tech],
 	);
 
 	const handlePointerLeave = useCallback(() => {
+		isPointerInsideRef.current = false;
 		clearHoveredTech(tech);
 	}, [clearHoveredTech, tech]);
 
@@ -287,7 +299,10 @@ export const TechTreeRow = React.memo(({ tech, techColor, techImage }: TechTreeR
 
 	const handleBlur = useCallback(
 		(event: React.FocusEvent<HTMLDivElement>) => {
-			if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+			if (
+				!isPointerInsideRef.current
+				&& !event.currentTarget.contains(event.relatedTarget as Node | null)
+			) {
 				clearHoveredTech(tech);
 			}
 		},

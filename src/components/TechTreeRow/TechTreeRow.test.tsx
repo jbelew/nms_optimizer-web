@@ -563,7 +563,7 @@ describe("TechTreeRow", () => {
 			expect(mockClearHoveredTech).toHaveBeenCalledWith("testTech");
 		});
 
-		it("does not set hoveredTech when tech is not in grid, when solving, or on touch pointer events", () => {
+		it("does not set hoveredTech when tech is not in grid or on touch pointer events, and preserves hover while solving", () => {
 			setupMocks(false);
 			const { container, rerender } = renderWithProviders(<TechTreeRow {...defaultProps} />);
 			const row = container.querySelector(".optimizationButton")!;
@@ -572,12 +572,23 @@ describe("TechTreeRow", () => {
 			expect(mockSetHoveredTech).not.toHaveBeenCalled();
 
 			setupMocks(true, true);
-			rerender(<TechTreeRow {...defaultProps} />);
-			fireEvent.pointerEnter(row, { pointerType: "mouse" });
-			expect(mockSetHoveredTech).not.toHaveBeenCalled();
+			rerender(
+				<TechTreeRow
+					{...defaultProps}
+					techColor="cyan"
+				/>,
+			);
+			expect(mockSetHoveredTech).toHaveBeenCalledWith("testTech");
+			mockSetHoveredTech.mockClear();
 
 			setupMocks(true, false);
-			rerender(<TechTreeRow {...defaultProps} />);
+			rerender(
+				<TechTreeRow
+					{...defaultProps}
+					techColor="blue"
+				/>,
+			);
+			mockSetHoveredTech.mockClear();
 			fireEvent.pointerEnter(row, { pointerType: "touch" });
 			expect(mockSetHoveredTech).not.toHaveBeenCalled();
 		});
@@ -605,6 +616,80 @@ describe("TechTreeRow", () => {
 				"techRow--placed",
 				"techRow--highlighted",
 			);
+		});
+
+		it("restores hover highlight when optimization completes while pointer remains inside the row", () => {
+			setupMocks(false, false);
+			const { container, rerender } = renderWithProviders(<TechTreeRow {...defaultProps} />);
+			const row = container.querySelector(".optimizationButton")!;
+
+			fireEvent.pointerEnter(row, { pointerType: "mouse" });
+			expect(mockSetHoveredTech).not.toHaveBeenCalled();
+
+			setupMocks(true, false);
+			rerender(
+				<TechTreeRow
+					{...defaultProps}
+					techColor="cyan"
+				/>,
+			);
+			expect(mockSetHoveredTech).toHaveBeenCalledWith("testTech");
+		});
+
+		it("does not restore hover highlight if pointer left the row before optimization completed", () => {
+			setupMocks(true, true);
+			const { container, rerender } = renderWithProviders(<TechTreeRow {...defaultProps} />);
+			const row = container.querySelector(".optimizationButton")!;
+
+			fireEvent.pointerEnter(row, { pointerType: "mouse" });
+			fireEvent.pointerLeave(row);
+			mockSetHoveredTech.mockClear();
+
+			setupMocks(true, false);
+			rerender(
+				<TechTreeRow
+					{...defaultProps}
+					techColor="cyan"
+				/>,
+			);
+			expect(mockSetHoveredTech).not.toHaveBeenCalled();
+		});
+
+		it("clears hoveredTech if solve ends without placing the tech in grid", () => {
+			setupMocks(false, true);
+			const { container, rerender } = renderWithProviders(<TechTreeRow {...defaultProps} />);
+			const row = container.querySelector(".optimizationButton")!;
+
+			fireEvent.pointerEnter(row, { pointerType: "mouse" });
+			mockClearHoveredTech.mockClear();
+
+			setupMocks(false, false);
+			rerender(
+				<TechTreeRow
+					{...defaultProps}
+					techColor="cyan"
+				/>,
+			);
+			expect(mockClearHoveredTech).toHaveBeenCalledWith("testTech");
+		});
+
+		it("does not clear hoveredTech on blur while pointer remains inside the row, but clears on keyboard blur outside", () => {
+			setupMocks(true, false);
+			const { container } = renderWithProviders(<TechTreeRow {...defaultProps} />);
+			const row = container.querySelector(".optimizationButton")!;
+			const updateButton = screen.getByRole("button", { name: "Update Test Tech Name" });
+
+			fireEvent.pointerEnter(row, { pointerType: "mouse" });
+			mockClearHoveredTech.mockClear();
+
+			fireEvent.blur(updateButton, { relatedTarget: null });
+			expect(mockClearHoveredTech).not.toHaveBeenCalled();
+
+			fireEvent.pointerLeave(row);
+			mockClearHoveredTech.mockClear();
+
+			fireEvent.blur(updateButton, { relatedTarget: null });
+			expect(mockClearHoveredTech).toHaveBeenCalledWith("testTech");
 		});
 	});
 });
