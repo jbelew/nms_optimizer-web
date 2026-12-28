@@ -1,3 +1,18 @@
+# [8.11.0](https://github.com/jbelew/nms_optimizer-web/compare/v8.10.6...v8.11.0) (2026-12-28)
+
+### Bug Fixes
+
+* **core:** resolve four refactor edge cases across UI, URL, and solver ([3625814](https://github.com/jbelew/nms_optimizer-web/commit/362581457da4f3c6b531ae7e3447772f4ed7821f))
+* **screenshot:** promote srcset images to 2x assets during Retina PNG capture ([378e65e](https://github.com/jbelew/nms_optimizer-web/commit/378e65ebf33c6e486302d53dce2b97e1e9b671c3))
+* **tech-tree:** hydrate persisted Solve Quality icons across page reloads ([2bbbc29](https://github.com/jbelew/nms_optimizer-web/commit/2bbbc29298d06fc33baf66895726fd791d33a283))
+* **toast:** preserve queued toasts across ToastRenderer mount lifecycle ([301194f](https://github.com/jbelew/nms_optimizer-web/commit/301194f8d87d05d023793785aa0d98dd895227df))
+
+### Features
+
+* **grid:** add bidirectional hover highlight, 2x PNG export, and tooltip polish ([d5f0ff2](https://github.com/jbelew/nms_optimizer-web/commit/d5f0ff2d5e24a69feab545c65dcc41619e8c0cd4))
+* **grid:** add tech hover highlight, badge tooltip key, screenshot legend, and subset Acumin ([97b98d5](https://github.com/jbelew/nms_optimizer-web/commit/97b98d52c3692d31a3b4b5eefcf07ee6b36384d8))
+* **i18n:** refine Solve Quality labels, drop misleading deltas, and document indicators ([4ae59a4](https://github.com/jbelew/nms_optimizer-web/commit/4ae59a433bd4fa249e2a57cfaced3923fb94a715))
+
 ## [8.10.6](https://github.com/jbelew/nms_optimizer-web/compare/v8.10.5...v8.10.6) (2026-12-10)
 
 ### Bug Fixes
