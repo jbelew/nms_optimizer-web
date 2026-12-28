@@ -9,6 +9,9 @@ import { sendEvent } from "@/utils/analytics/tracking";
 import { Logger } from "@/utils/system/monitoring";
 import { formatScreenshotBadgeLegend } from "@/utils/tech/moduleRankBadge";
 
+/** Regular expression matching a `2x` density candidate inside a `srcset` attribute. */
+const SRCSET_2X_REGEX = /^(\S+)\s+2x$/i;
+
 /**
  * Return type for the `useScreenshot` hook.
  *
@@ -39,6 +42,7 @@ interface UseScreenshotReturn {
  * - Injects a "nms-optimizer.app" attribution message at the bottom.
  * - Appends a compact one-line Module Rank Order badge legend when ranked modules are present on the grid.
  * - Captures at a 2x Retina pixel ratio for crisp artwork, badges, and footer text.
+ * - Temporarily promotes `srcset` images to their `2x` source during capture so `html-to-image` embeds native `@2x.webp` assets even on `1x` displays.
  * - Temporarily hides UI elements marked with `data-screenshot-exclude="true"`.
  *
  * @returns State and handler for the screenshot workflow.
@@ -104,10 +108,43 @@ export function useScreenshot(): UseScreenshotReturn {
 					(el) => el.style.visibility,
 				);
 
+				const swappedImages: {
+					img: HTMLImageElement;
+					originalSrc: null | string;
+					originalSrcSet: string;
+					url2x: string;
+				}[] = [];
+
+				element.querySelectorAll<HTMLImageElement>("img[srcset]").forEach((img) => {
+					const originalSrcSet = img.getAttribute("srcset");
+					const url2x = originalSrcSet ? extract2xSrc(originalSrcSet) : null;
+
+					if (originalSrcSet && url2x) {
+						swappedImages.push({
+							img,
+							originalSrc: img.getAttribute("src"),
+							originalSrcSet,
+							url2x,
+						});
+					}
+				});
+
 				let canvas: HTMLCanvasElement;
 
 				try {
 					elementsToHide.forEach((el) => (el.style.visibility = "hidden"));
+					swappedImages.forEach(({ img, url2x }) => {
+						img.removeAttribute("srcset");
+						img.setAttribute("src", url2x);
+					});
+
+					if (swappedImages.length > 0) {
+						await Promise.allSettled(
+							swappedImages.map(({ img }) =>
+								typeof img.decode === "function" ? img.decode() : Promise.resolve(),
+							),
+						);
+					}
 
 					canvas = await toCanvas(element, {
 						backgroundColor: "#082C36",
@@ -121,6 +158,15 @@ export function useScreenshot(): UseScreenshotReturn {
 						width,
 					});
 				} finally {
+					swappedImages.forEach(({ img, originalSrc, originalSrcSet }) => {
+						if (originalSrc !== null) {
+							img.setAttribute("src", originalSrc);
+						} else {
+							img.removeAttribute("src");
+						}
+
+						img.setAttribute("srcset", originalSrcSet);
+					});
 					elementsToHide.forEach(
 						(el, i) => (el.style.visibility = originalVisibilities[i]),
 					);
@@ -258,4 +304,23 @@ export function useScreenshot(): UseScreenshotReturn {
 	);
 
 	return { handleScreenshot, isCapturing };
+}
+
+/**
+ * Extracts the `2x` candidate URL from a DOM `srcset` attribute value.
+ *
+ * @param srcSet - Raw `srcset` attribute string (e.g., `"a.webp 1x, a@2x.webp 2x"`).
+ *
+ * @returns The `2x` candidate URL, or `null` when no `2x` entry exists.
+ */
+function extract2xSrc(srcSet: string): null | string {
+	for (const entry of srcSet.split(",")) {
+		const match = SRCSET_2X_REGEX.exec(entry.trim());
+
+		if (match) {
+			return match[1];
+		}
+	}
+
+	return null;
 }

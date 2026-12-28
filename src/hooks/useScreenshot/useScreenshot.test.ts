@@ -175,4 +175,75 @@ describe("useScreenshot", () => {
 			600,
 		);
 	});
+
+	it("promotes srcset images to their 2x source and awaits decode before toCanvas, then restores attributes", async () => {
+		const element = document.createElement("div");
+		Object.defineProperty(element, "offsetWidth", { value: 600 });
+		Object.defineProperty(element, "offsetHeight", { value: 400 });
+
+		const img = document.createElement("img");
+		img.setAttribute("src", "/assets/img/grid/starship/pulse.webp?v=1");
+		img.setAttribute(
+			"srcset",
+			"/assets/img/grid/starship/pulse.webp?v=1 1x, /assets/img/grid/starship/pulse@2x.webp?v=1 2x",
+		);
+
+		let decoded = false;
+		const decodeMock = vi.fn(async () => {
+			decoded = true;
+		});
+		Object.defineProperty(img, "decode", { configurable: true, value: decodeMock });
+		element.appendChild(img);
+
+		mockToCanvas.mockImplementationOnce(async () => {
+			expect(decoded).toBe(true);
+			expect(img.getAttribute("src")).toBe("/assets/img/grid/starship/pulse@2x.webp?v=1");
+			expect(img.hasAttribute("srcset")).toBe(false);
+
+			return mockCanvas;
+		});
+
+		const { result } = renderHook(() => useScreenshot());
+
+		await act(async () => {
+			await result.current.handleScreenshot(element);
+		});
+
+		expect(decodeMock).toHaveBeenCalledTimes(1);
+		expect(img.getAttribute("src")).toBe("/assets/img/grid/starship/pulse.webp?v=1");
+		expect(img.getAttribute("srcset")).toBe(
+			"/assets/img/grid/starship/pulse.webp?v=1 1x, /assets/img/grid/starship/pulse@2x.webp?v=1 2x",
+		);
+	});
+
+	it("restores original src and srcset when toCanvas rejects", async () => {
+		const element = document.createElement("div");
+		Object.defineProperty(element, "offsetWidth", { value: 600 });
+		Object.defineProperty(element, "offsetHeight", { value: 400 });
+
+		const img = document.createElement("img");
+		img.setAttribute("src", "/assets/img/grid/starship/pulse.webp?v=1");
+		img.setAttribute(
+			"srcset",
+			"/assets/img/grid/starship/pulse.webp?v=1 1x, /assets/img/grid/starship/pulse@2x.webp?v=1 2x",
+		);
+		Object.defineProperty(img, "decode", {
+			configurable: true,
+			value: vi.fn().mockResolvedValue(undefined),
+		});
+		element.appendChild(img);
+
+		mockToCanvas.mockRejectedValueOnce(new Error("capture failed"));
+
+		const { result } = renderHook(() => useScreenshot());
+
+		await act(async () => {
+			await result.current.handleScreenshot(element);
+		});
+
+		expect(img.getAttribute("src")).toBe("/assets/img/grid/starship/pulse.webp?v=1");
+		expect(img.getAttribute("srcset")).toBe(
+			"/assets/img/grid/starship/pulse.webp?v=1 1x, /assets/img/grid/starship/pulse@2x.webp?v=1 2x",
+		);
+	});
 });
