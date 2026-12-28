@@ -102,6 +102,10 @@ export const useSupportedLanguages = (): string[] => {
 /**
  * Resolves the active Routed Dialog identifier from a URL pathname using the Unified Page Registry.
  *
+ * @remarks
+ * Matches both English root paths and locale-prefixed paths against `ROUTED_DIALOG_IDS`
+ * so routing and preloading share a single registry lookup.
+ *
  * @param pathname - URL pathname to parse (with or without locale prefix).
  * @param [supportedLangs=languages] - Supported language codes recognized as locale prefixes.
  *
@@ -223,6 +227,10 @@ export const sanitizeSearchParams = (
  * Builds the canonical root-relative href for a Routed Dialog with locale prefix, trailing slash,
  * and sanitized query parameters.
  *
+ * @remarks
+ * Combines `getPageById`, {@link buildLocalizedPath}, and {@link sanitizeSearchParams} so
+ * rendered anchors and programmatic navigations stay identical.
+ *
  * @param dialog - Target Routed Dialog identifier.
  * @param targetLang - Active ISO language code or locale tag.
  * @param [search=""] - Current URL query string to sanitize and preserve.
@@ -257,6 +265,10 @@ export const buildRoutedDialogHref = (
 /**
  * Determines whether a mouse click on an anchor element is an unmodified primary left-click
  * eligible for client-side SPA navigation.
+ *
+ * @remarks
+ * Leaves middle-clicks, modifier-clicks, and already-prevented events to native browser
+ * handling (e.g., opening a link in a new tab).
  *
  * @param event - Mouse click event dispatched on an anchor element.
  *

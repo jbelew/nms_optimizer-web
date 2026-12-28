@@ -151,8 +151,8 @@ describe("GridStore actions with validation", () => {
 	});
 
 	describe("Slot Restriction threshold warning toast", () => {
-		it("dispatches showGlobalError once on the 3rd violation of a reason and resets after resetSession", () => {
-			const errorToastSpy = vi.spyOn(toastModule, "showGlobalError");
+		it("dispatches showError once on the 3rd violation of a reason and resets after resetSession", () => {
+			const errorToastSpy = vi.spyOn(toastModule, "showError");
 			const sendEventSpy = vi
 				.spyOn(trackingModule, "sendEvent")
 				.mockImplementation(async () => {});

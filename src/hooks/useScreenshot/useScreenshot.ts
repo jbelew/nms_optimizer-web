@@ -48,6 +48,7 @@ interface UseScreenshotReturn {
  * @returns State and handler for the screenshot workflow.
  *
  * @see {@link UseScreenshotReturn}
+ * @see {@link ./useScreenshot.test.ts Tests}
  *
  * @category Hooks
  *

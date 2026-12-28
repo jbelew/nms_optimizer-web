@@ -9,7 +9,7 @@ import { resolveSolveQuality, sessionCoordinator } from "@/store/sessionCoordina
 import { useTechStore } from "@/store/tech/techStore";
 import { useUiStore } from "@/store/ui/uiStore";
 import { sendEvent } from "@/utils/analytics/tracking";
-import { scrollGridIntoView } from "@/utils/browser/scrollGridIntoView";
+import { matchesMinWidth, scrollGridIntoView } from "@/utils/browser/scrollGridIntoView";
 import { Logger } from "@/utils/system/monitoring";
 
 /** Maximum number of silent transport retries before surfacing the error dialog. */
@@ -109,7 +109,7 @@ type SolverTransportPort = () => Promise<null | SolverConnection>;
  */
 export function createOptimizationSolver(deps: OptimizationSolverDeps = {}) {
 	const createTransport = deps.createTransport ?? createSocketIoTransport;
-	const isLargeViewport = deps.isLargeViewport ?? defaultIsLargeViewport;
+	const isLargeViewport = deps.isLargeViewport ?? (() => matchesMinWidth("1024px"));
 	const scrollToGrid = deps.scrollToGrid ?? scrollGridIntoView;
 	const trackEvent: typeof sendEvent = (event) =>
 		deps.trackEvent ? deps.trackEvent(event) : sendEvent(event);
@@ -481,17 +481,6 @@ async function createSocketIoTransport(): Promise<null | SolverConnection> {
 
 		return null;
 	}
-}
-
-/**
- * Default lazy viewport width probe (`>= 1024px`) without live `matchMedia` listeners.
- */
-function defaultIsLargeViewport(): boolean {
-	if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
-		return false;
-	}
-
-	return window.matchMedia("(min-width: 1024px)").matches;
 }
 
 /**

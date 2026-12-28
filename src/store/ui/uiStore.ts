@@ -110,6 +110,9 @@ export interface UiActions {
  */
 export type UiStore = UiActions & UiState;
 
+/** Ephemeral cross-highlighting field keys managed by guarded hover helpers. */
+type HoverField = "hoveredGridTech" | "hoveredTech";
+
 /**
  * Types of errors that can occur during the optimization solve process.
  *
@@ -216,6 +219,24 @@ interface UiState {
 }
 
 /**
+ * Clears a cross-highlighting field if currently set and matching `tech` (or unconditionally when omitted).
+ */
+function clearHoverField(state: UiState, field: HoverField, tech?: string): void {
+	if (state[field] !== null && (tech === undefined || state[field] === tech)) {
+		state[field] = null;
+	}
+}
+
+/**
+ * Updates a cross-highlighting field only when the value actually changes.
+ */
+function setHoverField(state: UiState, field: HoverField, tech: null | string): void {
+	if (state[field] !== tech) {
+		state[field] = tech;
+	}
+}
+
+/**
  * Consolidated Zustand store managing global UI states.
  *
  * @remarks
@@ -251,21 +272,11 @@ export const useUiStore = create<UiStore>()(
 				appearance: "dark",
 				clearHoveredGridTech: (tech) =>
 					set((state) => {
-						if (
-							state.hoveredGridTech !== null
-							&& (tech === undefined || state.hoveredGridTech === tech)
-						) {
-							state.hoveredGridTech = null;
-						}
+						clearHoverField(state, "hoveredGridTech", tech);
 					}),
 				clearHoveredTech: (tech) =>
 					set((state) => {
-						if (
-							state.hoveredTech !== null
-							&& (tech === undefined || state.hoveredTech === tech)
-						) {
-							state.hoveredTech = null;
-						}
+						clearHoverField(state, "hoveredTech", tech);
 					}),
 				closeModuleSelectionDialog: () =>
 					set({ isModuleSelectionDialogOpen: false, selectedTechData: null }),
@@ -328,15 +339,11 @@ export const useUiStore = create<UiStore>()(
 				setGridTableWidth: (gridTableWidth) => set({ gridTableWidth }),
 				setHoveredGridTech: (tech) =>
 					set((state) => {
-						if (state.hoveredGridTech !== tech) {
-							state.hoveredGridTech = tech;
-						}
+						setHoverField(state, "hoveredGridTech", tech);
 					}),
 				setHoveredTech: (tech) =>
 					set((state) => {
-						if (state.hoveredTech !== tech) {
-							state.hoveredTech = tech;
-						}
+						setHoverField(state, "hoveredTech", tech);
 					}),
 				setPatternNoFitTech: (tech, reason = "pattern_no_fit") =>
 					set((state) => ({

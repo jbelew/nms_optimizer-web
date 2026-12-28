@@ -12,6 +12,10 @@ let sharedForceShow: (() => void) | null = null;
 /**
  * Resets the shared grid container ref and registered toolbar reveal callback for tests.
  *
+ * @remarks
+ * Clears module-level singleton references so subsequent tests do not scroll stale
+ * detached elements or invoke leftover callbacks.
+ *
  * @returns Side-effects only.
  *
  * @example
@@ -28,7 +32,38 @@ export function __resetScrollGridIntoViewRef(): void {
 }
 
 /**
+ * Queries a `(min-width: ...)` media query lazily without registering a live listener.
+ *
+ * @remarks
+ * Shared by scroll helpers and optimization viewport checks so one-shot breakpoint
+ * reads never allocate persistent `matchMedia` subscriptions or throw outside browsers.
+ *
+ * @param minWidth - CSS minimum width threshold (e.g., `"1024px"`).
+ *
+ * @returns `true` when the viewport matches the threshold, otherwise `false`.
+ *
+ * @category Utilities
+ *
+ * @example
+ * ```ts
+ * const isDesktop = matchesMinWidth("1024px");
+ * // returns true on viewports >= 1024px wide
+ * ```
+ */
+export function matchesMinWidth(minWidth: string): boolean {
+	if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+		return false;
+	}
+
+	return window.matchMedia(`(min-width: ${minWidth})`).matches;
+}
+
+/**
  * Registers the mobile toolbar reveal callback invoked before scrolling to the grid.
+ *
+ * @remarks
+ * Keeps the scroll helper decoupled from React state while letting compact viewports
+ * unhide the toolbar ahead of programmatic scrolling.
  *
  * @param fn - Callback that restores toolbar visibility.
  *
@@ -116,19 +151,4 @@ export function scrollGridIntoView(options?: { skipOnLargeScreens?: boolean }): 
 			}
 		});
 	});
-}
-
-/**
- * Queries a `(min-width: ...)` media query lazily without registering a live listener.
- *
- * @param minWidth - CSS minimum width threshold (e.g., `"1024px"`).
- *
- * @returns `true` when the viewport matches the threshold, otherwise `false`.
- */
-function matchesMinWidth(minWidth: string): boolean {
-	if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
-		return false;
-	}
-
-	return window.matchMedia(`(min-width: ${minWidth})`).matches;
 }

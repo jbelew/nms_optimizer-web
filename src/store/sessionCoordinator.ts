@@ -492,6 +492,10 @@ const techTreeCache = new Map<string, Promise<TechTree>>();
 /**
  * Clears the cached TechTree promise map used by {@link fetchTechTreeAsync}.
  *
+ * @remarks
+ * Used by tests and explicit invalidation flows to force subsequent fetches to hit the
+ * catalog adapter instead of reusing memoized promises.
+ *
  * @returns Side-effects only.
  *
  * @see {@link fetchTechTreeAsync}

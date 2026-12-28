@@ -69,6 +69,10 @@ export const useTooltipStore = create<TooltipState>(() => ({
 /**
  * Resets internal tooltip timers, warm-state tracking, and store state for test isolation.
  *
+ * @remarks
+ * Cancels any queued cold-open timeout and resets `lastCloseTime` so tests never inherit
+ * warm-transition state from earlier assertions.
+ *
  * @returns Side-effects only.
  *
  * @example
@@ -92,6 +96,10 @@ export function __resetTooltipStore(): void {
 
 /**
  * Immediately hides the singleton tooltip and records the close timestamp for warm transitions.
+ *
+ * @remarks
+ * Cancels any pending show timer before closing so rapid pointer exits never trigger a
+ * stale delayed open.
  *
  * @returns Side-effects only.
  *

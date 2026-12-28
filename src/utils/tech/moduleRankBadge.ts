@@ -43,6 +43,10 @@ type ModuleRankBadgeKind = "cosmetic" | "forbidden" | "reactor" | "salvaged" | "
  * Formats a compact one-line legend describing only the Module Rank Order badge kinds
  * currently placed in active slots on the grid.
  *
+ * @remarks
+ * Inspects only active occupied slots with labels and emits entries in fixed canonical
+ * order so exported PNG screenshot footers stay compact and predictable across builds.
+ *
  * @param grid - The inventory grid to inspect for active ranked modules.
  *
  * @returns A `" · "`-separated legend string, or `null` if no ranked badges are present.
@@ -90,6 +94,11 @@ export function formatScreenshotBadgeLegend(grid: Grid): null | string {
 /**
  * Determines the short Module Rank Order badge (`S1`–`S3`, `F1`–`F3`, `R1`–`R3`, `C1`–`C3`, `1`–`3`)
  * from a technology module's display label based on its tier (Theta, Tau, Sigma).
+ *
+ * @remarks
+ * Uses word-boundary regexes for tier detection (preventing `"tau"` inside `"Minotaur"`
+ * from matching) and evaluates Salvaged/Forbidden/Reactor prefixes before Cosmetic and
+ * procedural Upgrade fallbacks.
  *
  * @param label - The display label of the technology module.
  *

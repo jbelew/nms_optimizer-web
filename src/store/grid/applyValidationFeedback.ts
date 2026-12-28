@@ -1,7 +1,7 @@
 import i18n from "i18next";
 
 import type { UiActions, UiStore } from "@/store/ui/uiStore";
-import { showGlobalError } from "@/components/Toast/toastStore";
+import { showError } from "@/components/Toast/toastStore";
 import { usePlatformStore } from "@/store/app/platformStore";
 import { useUiStore } from "@/store/ui/uiStore";
 import { sendEvent } from "@/utils/analytics/tracking";
@@ -59,7 +59,7 @@ const feedbackMap: Record<
  * @see {@link validateToggleActive}
  * @see {@link validateToggleSupercharged}
  * @see {@link useUiStore}
- * @see {@link showGlobalError}
+ * @see {@link showError}
  * @see {@link ./actionsValidation.test.ts Unit Tests}
  *
  * @category Utilities
@@ -100,7 +100,7 @@ export function applyValidationFeedback(result: ValidationResult): void {
 			const description =
 				i18n.t(messageKey, { count: nextCount, defaultValue: messageKey }) || messageKey;
 
-			showGlobalError(title, description, RESTRICTION_TOAST_DURATION_MS);
+			showError(title, description, RESTRICTION_TOAST_DURATION_MS);
 			sendEvent({
 				action: "slot_restriction_warning",
 				category: "ui",

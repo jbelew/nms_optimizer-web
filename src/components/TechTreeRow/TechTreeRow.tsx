@@ -246,6 +246,7 @@ export const TechTreeRow = React.memo(({ tech, techColor, techImage }: TechTreeR
 		};
 	}, [clearHoveredTech, tech]);
 
+	// Run pre-paint so hover highlighting stays aligned with solve completion without a 1-frame flash.
 	useLayoutEffect(() => {
 		if (!hasTechInGrid && !solving) {
 			clearHoveredTech(tech);

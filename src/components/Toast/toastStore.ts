@@ -72,8 +72,8 @@ function clearCloseCleanupTimer(): void {
  *
  * @remarks
  * Directly powers {@link ToastRenderer} and stable action exports (`showToast`,
- * `showInfo`, `showSuccess`, `showError`, `showGlobalError`, `closeToast`) without
- * wrapping the application tree in a React Context provider.
+ * `showInfo`, `showSuccess`, `showError`, `closeToast`) without wrapping the
+ * application tree in a React Context provider.
  *
  * @returns Bound Zustand store hook for toast visibility and configuration.
  *
@@ -99,6 +99,10 @@ export const useToastStore = create<ToastState>(() => ({
 /**
  * Dismisses the active toast notification and clears its configuration after exit animation.
  *
+ * @remarks
+ * Flips `isOpen` to `false` immediately so exit transitions can play, then clears
+ * `toastConfig` after `500ms` unless superseded by another toast.
+ *
  * @returns Side-effects only.
  *
  * @see {@link useToastStore}
@@ -122,6 +126,10 @@ export function closeToast(): void {
 
 /**
  * Displays a toast notification with the provided configuration.
+ *
+ * @remarks
+ * Cancels any pending exit-cleanup timer and assigns a timestamp `id` when omitted
+ * so consecutive notifications reset the auto-dismiss timer cleanly.
  *
  * @param config - Full toast configuration object.
  *
@@ -152,6 +160,9 @@ export function showToast(config: ToastConfig): void {
 /**
  * Displays a neutral informational toast notification.
  *
+ * @remarks
+ * Thin preset wrapper around {@link showToast} without a status variant.
+ *
  * @param title - Primary heading text.
  * @param description - Detailed message or React node body.
  * @param [duration] - Optional auto-dismiss delay in milliseconds.
@@ -164,7 +175,7 @@ export function showToast(config: ToastConfig): void {
  *
  * @example
  * ```ts
- * showInfo("Information", "Viewing shared build.");
+ * showInfo("Information", "Viewing Shared Grid.");
  * // opens a neutral info toast
  * ```
  */
@@ -174,6 +185,9 @@ export const showInfo: ShowToastFn = (title, description, duration) => {
 
 /**
  * Displays a success-themed toast notification.
+ *
+ * @remarks
+ * Thin preset wrapper around {@link showToast} applying `variant: "success"`.
  *
  * @param title - Primary heading text.
  * @param description - Detailed message or React node body.
@@ -198,6 +212,10 @@ export const showSuccess: ShowToastFn = (title, description, duration) => {
 /**
  * Displays an error-themed toast notification.
  *
+ * @remarks
+ * Callable directly from both React components and non-React modules (such as Slot
+ * Restriction validation rules); delegates to {@link showToast} with `variant: "error"`.
+ *
  * @param title - Primary heading text.
  * @param description - Detailed message or React node body.
  * @param [duration] - Optional auto-dismiss delay in milliseconds.
@@ -219,30 +237,11 @@ export const showError: ShowToastFn = (title, description, duration) => {
 };
 
 /**
- * Triggers an error-themed toast notification from non-React modules (such as Slot Restriction rules).
- *
- * @param title - Primary heading text.
- * @param description - Detailed warning or error message.
- * @param [duration] - Optional auto-dismiss delay in milliseconds.
- *
- * @returns Side-effects only.
- *
- * @see {@link showError}
- *
- * @category Utilities
- *
- * @example
- * ```ts
- * showGlobalError("Action Unavailable", "Maximum supercharged slots reached.", 5000);
- * // opens an error toast
- * ```
- */
-export const showGlobalError: ShowToastFn = (title, description, duration) => {
-	showError(title, description, duration);
-};
-
-/**
  * Resets toast state and pending exit timers for test isolation or unmount cleanup.
+ *
+ * @remarks
+ * Clears `closeCleanupTimer` synchronously before resetting `useToastStore` so timers
+ * from prior tests never leak across suites.
  *
  * @returns Side-effects only.
  *

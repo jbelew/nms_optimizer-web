@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { sendEvent } from "@/utils/analytics/tracking";
+import type { scrollGridIntoView } from "@/utils/browser/scrollGridIntoView";
 import { usePlatformStore } from "@/store/app/platformStore";
 import { createGrid, useGridStore } from "@/store/grid/gridStore";
 import { sessionCoordinator } from "@/store/sessionCoordinator";
@@ -51,16 +53,16 @@ class FakeSolverConnection implements SolverConnection {
 }
 
 describe("optimizationSolver", () => {
-	let trackEvent: ReturnType<typeof vi.fn>;
-	let scrollToGrid: ReturnType<typeof vi.fn>;
+	let trackEvent: ReturnType<typeof vi.fn<typeof sendEvent>>;
+	let scrollToGrid: ReturnType<typeof vi.fn<typeof scrollGridIntoView>>;
 	let connections: FakeSolverConnection[];
 
 	beforeEach(() => {
 		vi.clearAllMocks();
 		localStorage.clear();
 		connections = [];
-		trackEvent = vi.fn();
-		scrollToGrid = vi.fn();
+		trackEvent = vi.fn<typeof sendEvent>();
+		scrollToGrid = vi.fn<typeof scrollGridIntoView>();
 		vi.spyOn(Logger, "info").mockImplementation(() => {});
 		vi.spyOn(Logger, "warn").mockImplementation(() => {});
 		vi.spyOn(Logger, "error").mockImplementation(() => {});
@@ -111,14 +113,8 @@ describe("optimizationSolver", () => {
 				return conn;
 			},
 			isLargeViewport: () => options?.isLarge ?? false,
-			scrollToGrid: scrollToGrid as (options?: { skipOnLargeScreens?: boolean }) => void,
-			trackEvent: trackEvent as Parameters<typeof createOptimizationSolver>[0] extends (
-				infer D | undefined
-			) ?
-				D extends { trackEvent?: infer T } ?
-					T
-				:	never
-			:	never,
+			scrollToGrid,
+			trackEvent,
 		});
 
 	it("maps Photonix Core Override to photonix for analytics", () => {

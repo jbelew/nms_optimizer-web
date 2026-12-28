@@ -10,11 +10,8 @@
  * @category Utilities
  */
 
-import { languages } from "@/routeConfig";
 import { isBot, safeGetItem } from "@/utils/browser/environment";
-import { getPageByPath, ROUTED_DIALOG_IDS } from "@shared/page-registry.js";
-
-const VALID_ROUTED_DIALOG_IDS = new Set<string>(ROUTED_DIALOG_IDS);
+import { getActiveDialogFromPathname } from "@/utils/system/dialogUtils";
 
 /**
  * Dynamically imports the {@link WelcomeDialog} module.
@@ -67,7 +64,5 @@ export const shouldPreloadWelcomeDialog = (): boolean => {
 		return false;
 	}
 
-	const page = getPageByPath(window.location.pathname, languages);
-
-	return !(page?.isDialog && VALID_ROUTED_DIALOG_IDS.has(page.id));
+	return getActiveDialogFromPathname(window.location.pathname) === null;
 };

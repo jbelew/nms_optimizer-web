@@ -78,12 +78,14 @@ describe("useScreenshot", () => {
 			textBaseline: "",
 		};
 
-		mockCanvas = {
-			getContext: vi.fn(() => mockCtx),
-			height: 425,
-			toDataURL: vi.fn(() => "data:image/png;base64,fake"),
-			width: 640,
-		} as unknown as HTMLCanvasElement;
+		mockCanvas = document.createElement("canvas");
+		mockCanvas.width = 640;
+		mockCanvas.height = 425;
+		Object.defineProperty(mockCanvas, "getContext", {
+			configurable: true,
+			value: vi.fn(() => mockCtx),
+		});
+		vi.spyOn(mockCanvas, "toDataURL").mockReturnValue("data:image/png;base64,fake");
 
 		mockToCanvas.mockResolvedValue(mockCanvas);
 
