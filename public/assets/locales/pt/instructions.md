@@ -41,6 +41,14 @@ Cada **Categoria de Tecnologia** exige uma **Janela de Cálculo** (`largura × a
 - No alerta, você pode executar uma **Resolução Forçada** (recozimento simulado completo nos espaços disponíveis) ou cancelar, usar **Redefinir** nas categorias já posicionadas e otimizar em outra ordem.
 - **Dica Profissional:** Defina temporariamente espaços específicos como **inativos** antes de otimizar para guiar onde a **Janela de Cálculo** será posicionada.
 
+### Indicadores de Qualidade da Otimização
+
+Após otimizar uma **Categoria de Tecnologia** com vários módulos, um ícone indica como o layout posicionado se compara à pontuação padrão de bônus de adjacência:
+
+- <radix-icon name="LightningBoltIcon" size="20" color="var(--amber-a8)"></radix-icon> **Adjacência impulsionada** — Supera a pontuação padrão de bônus de adjacência usando espaços supercarregados e/ou módulos raros (como o Núcleo de fotônix).
+- <radix-icon name="Crosshair2Icon" size="20" color="var(--gray-a10)"></radix-icon> **Adjacência ideal** — Atinge a pontuação padrão completa de bônus de adjacência.
+- <radix-icon name="ExclamationTriangleIcon" size="20" color="var(--red-a8)"></radix-icon> **Adjacência reduzida** — Todos os módulos selecionados foram posicionados, mas restrições de espaço na grade ou uma **Resolução Forçada** mantiveram o bônus de adjacência abaixo do padrão.
+
 ## Ordem de Classificação dos Módulos (Theta / Tau / Sigma)
 
 A **Ordem de Classificação dos Módulos** (`Theta → Tau → Sigma`) classifica os módulos de atualização procedimentais **pelo valor dos atributos**, e não pela classe da atualização:

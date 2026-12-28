@@ -41,6 +41,14 @@ Each **Technology Category** requires a **Solver Window** (`width × height`) ba
 - From the alert, you can run a **Forced Solve** (full simulated annealing across available slots) or cancel, use **Reset** on placed categories, and optimize in a different order.
 - **Pro Tip:** Temporarily set specific slots to **inactive** before optimizing to guide where the **Solver Window** is placed.
 
+### Solve Quality Indicators
+
+After optimizing a **Technology Category** with multiple modules, an icon indicates how the placed layout compares to its standard baseline adjacency score:
+
+- <radix-icon name="LightningBoltIcon" size="20" color="var(--amber-a8)"></radix-icon> **Boosted adjacency** — Exceeds the standard baseline adjacency score using supercharged slots and/or rare modules (such as Photonix Core).
+- <radix-icon name="Crosshair2Icon" size="20" color="var(--gray-a10)"></radix-icon> **Optimal adjacency** — Achieves the full standard baseline adjacency score.
+- <radix-icon name="ExclamationTriangleIcon" size="20" color="var(--red-a8)"></radix-icon> **Reduced adjacency** — All selected modules were placed, but grid constraints or a **Forced Solve** kept the adjacency score below the standard baseline.
+
 ## Module Rank Order (Theta / Tau / Sigma)
 
 **Module Rank Order** (`Theta → Tau → Sigma`) ranks procedural upgrade modules **by stat value**, not by upgrade class:

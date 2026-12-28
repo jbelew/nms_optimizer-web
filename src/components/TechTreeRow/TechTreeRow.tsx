@@ -128,7 +128,7 @@ export const BonusStatusIcon: React.FC<BonusStatusIconProps> = ({
 		return null;
 	}
 
-	const { icon, percent } = status;
+	const { icon } = status;
 
 	let iconClassName: string;
 	let iconStyle: React.CSSProperties;
@@ -143,12 +143,12 @@ export const BonusStatusIcon: React.FC<BonusStatusIconProps> = ({
 		case "lightning":
 			iconClassName = "inline-block";
 			iconStyle = { color: "var(--amber-a8)" };
-			tooltipContent = `${t("techTree.tooltips.boostedSolve")} +${percent}%`;
+			tooltipContent = t("techTree.tooltips.boostedSolve");
 			break;
 		case "warning":
 			iconClassName = "inline-block";
 			iconStyle = { color: "var(--red-a8)" };
-			tooltipContent = `${t("techTree.tooltips.insufficientSpace")} -${percent}%`;
+			tooltipContent = t("techTree.tooltips.insufficientSpace");
 			break;
 		default:
 			return null;

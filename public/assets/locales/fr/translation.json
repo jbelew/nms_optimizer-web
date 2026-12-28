@@ -237,9 +237,9 @@
 	"techTree": {
 		"loading": "CHARGEMENT DE LA TECHNOLOGIE",
 		"tooltips": {
-			"insufficientSpace": "Optimisation incomplète",
-			"validSolve": "Optimisation valide !",
-			"boostedSolve": "Optimisation surchargée !",
+			"insufficientSpace": "Adjacence réduite",
+			"validSolve": "Adjacence optimale",
+			"boostedSolve": "Adjacence boostée",
 			"gridFull": "Grille pleine !",
 			"update": "Mettre à jour",
 			"solve": "Optimiser",

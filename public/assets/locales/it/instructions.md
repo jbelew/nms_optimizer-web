@@ -41,6 +41,14 @@ Ogni **Categoria tecnologica** richiede una **Finestra di calcolo** (`larghezza 
 - Dall'avviso puoi avviare una **Risoluzione forzata** (simulated annealing completo sugli slot disponibili) oppure annullare, usare **Ripristina** sulle categorie già posizionate e ottimizzarle in un ordine diverso.
 - **Consiglio utile:** Imposta temporaneamente specifici slot come **inattivi** prima di ottimizzare per guidare il punto in cui viene posizionata la **Finestra di calcolo**.
 
+### Indicatori di qualità dell'ottimizzazione
+
+Dopo aver ottimizzato una **Categoria tecnologica** con più moduli, un'icona indica come si posiziona la disposizione rispetto al punteggio di adiacenza base standard:
+
+- <radix-icon name="LightningBoltIcon" size="20" color="var(--amber-a8)"></radix-icon> **Adiacenza potenziata** — Supera il punteggio di adiacenza base standard grazie a slot sovralimentati e/o moduli rari (come il Nucleo di fotonix).
+- <radix-icon name="Crosshair2Icon" size="20" color="var(--gray-a10)"></radix-icon> **Adiacenza ottimale** — Raggiunge l'intero punteggio di adiacenza base standard.
+- <radix-icon name="ExclamationTriangleIcon" size="20" color="var(--red-a8)"></radix-icon> **Adiacenza ridotta** — Tutti i moduli selezionati sono stati posizionati, ma i vincoli della griglia o una **Risoluzione forzata** hanno mantenuto il punteggio di adiacenza sotto la base standard.
+
 ## Ordine di rango dei moduli (Theta / Tau / Sigma)
 
 L'**Ordine di rango dei moduli** (`Theta → Tau → Sigma`) classifica i moduli di potenziamento procedurali **in base al valore delle statistiche**, non alla classe del potenziamento:

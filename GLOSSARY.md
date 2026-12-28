@@ -129,8 +129,8 @@ A fallback optimization pass initiated by the user after a Pattern No Fit or Sup
 _Avoid_: force optimize, brute-force solve, fallback solve
 
 **Solve Quality**:
-The optimization outcome tier for a placed Technology Category relative to its baseline theoretical adjacency score: boosted (`> 100%` via supercharged slots), standard (`100%` optimal adjacency), or insufficient space (`< 100%` due to constrained grid space).
-_Avoid_: bonus status icon, supercharged flag, solve score status
+The optimization outcome tier for a placed Technology Category relative to its baseline theoretical adjacency score: **Boosted adjacency** (exceeds baseline via supercharged slots and/or rare modules such as Photonix Core), **Optimal adjacency** (achieves the full standard baseline), or **Reduced adjacency** (all selected modules placed, but below baseline due to grid constraints or a Forced Solve).
+_Avoid_: bonus status icon, incomplete optimization, suboptimal layout, valid solve, supercharged flag, solve score status
 
 **Canonical Game Term**:
 An official No Man's Sky name for a platform, technology, module, or gameplay mechanic whose translation must match Hello Games' localized in-game text verbatim rather than being freely paraphrased.

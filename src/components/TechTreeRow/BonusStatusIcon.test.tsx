@@ -153,23 +153,31 @@ describe("BonusStatusIcon Component", () => {
 	});
 
 	describe("Icon variants based on status", () => {
-		it("should render an icon wrapped in a button when status is warning", () => {
+		it("should render an icon wrapped in a button without percentage suffix when status is warning", () => {
 			const status: BonusStatusData = { icon: "warning", percent: 25 };
 			const { container } = renderComponent(10, status);
 			const button = container.querySelector("button");
 			expect(button).toBeInTheDocument();
+			expect(button).toHaveAttribute("aria-label", "techTree.tooltips.insufficientSpace");
+			expect(button?.getAttribute("aria-label")).not.toContain("%");
 			expect(button?.querySelector("svg")).toBeInTheDocument();
 		});
 
-		it("should render an icon when status is check", () => {
+		it("should render an icon without percentage suffix when status is check", () => {
 			const status: BonusStatusData = { icon: "check", percent: 0 };
 			const { container } = renderComponent(10, status);
+			const button = container.querySelector("button");
+			expect(button).toHaveAttribute("aria-label", "techTree.tooltips.validSolve");
+			expect(button?.getAttribute("aria-label")).not.toContain("%");
 			expect(container.querySelector("svg")).toBeInTheDocument();
 		});
 
-		it("should render an icon when status is lightning", () => {
+		it("should render an icon without percentage suffix when status is lightning", () => {
 			const status: BonusStatusData = { icon: "lightning", percent: 25 };
 			const { container } = renderComponent(10, status);
+			const button = container.querySelector("button");
+			expect(button).toHaveAttribute("aria-label", "techTree.tooltips.boostedSolve");
+			expect(button?.getAttribute("aria-label")).not.toContain("%");
 			expect(container.querySelector("svg")).toBeInTheDocument();
 		});
 	});
