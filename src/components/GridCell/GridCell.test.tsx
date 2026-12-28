@@ -65,6 +65,7 @@ describe("GridCell", () => {
 				techColors: {},
 			});
 			useUiStore.setState({
+				hoveredGridTech: null,
 				hoveredTech: null,
 			});
 		});
@@ -302,6 +303,125 @@ describe("GridCell", () => {
 				expect(useTooltipStore.getState().label).toBe(expectedTooltip);
 			},
 		);
+
+		it("applies supercharged tag to tooltip for supercharged ranked and core modules", () => {
+			setCellState(0, 0, {
+				active: true,
+				image: "pulse.webp",
+				label: "Pulse Engine Upgrade Theta",
+				module: "pulse-1",
+				supercharged: true,
+			});
+			setCellState(0, 1, {
+				active: true,
+				image: "phase.webp",
+				label: "Phase Beam",
+				module: "phase-core",
+				supercharged: true,
+			});
+			render(
+				<div>
+					<GridCell
+						columnIndex={0}
+						rowIndex={0}
+					/>
+					<GridCell
+						columnIndex={1}
+						rowIndex={0}
+					/>
+				</div>,
+			);
+
+			const cell00 = document.getElementById("grid-cell-0-0")!;
+			const cell01 = document.getElementById("grid-cell-0-1")!;
+
+			fireEvent.pointerEnter(cell00);
+			expect(useTooltipStore.getState().label).toBe(
+				"Pulse Engine Upgrade Theta — 1 (Supercharged)",
+			);
+
+			fireEvent.pointerEnter(cell01);
+			expect(useTooltipStore.getState().label).toBe("Phase Beam (Supercharged)");
+		});
+
+		it("updates hoveredGridTech on non-touch hover for active module cells and ignores touch/empty/inactive cells", () => {
+			setCellState(0, 0, {
+				active: true,
+				image: "pulse.webp",
+				module: "pulse-1",
+				tech: "pulse",
+			});
+			setCellState(0, 1, {
+				active: true,
+				image: null,
+				module: null,
+				tech: null,
+			});
+			setCellState(0, 2, {
+				active: false,
+				image: "shield.webp",
+				module: "shield-1",
+				tech: "shield",
+			});
+
+			render(
+				<div>
+					<GridCell
+						columnIndex={0}
+						rowIndex={0}
+					/>
+					<GridCell
+						columnIndex={1}
+						rowIndex={0}
+					/>
+					<GridCell
+						columnIndex={2}
+						rowIndex={0}
+					/>
+				</div>,
+			);
+
+			const cell00 = document.getElementById("grid-cell-0-0")!;
+			const cell01 = document.getElementById("grid-cell-0-1")!;
+			const cell02 = document.getElementById("grid-cell-0-2")!;
+
+			fireEvent.pointerEnter(cell01, { pointerType: "mouse" });
+			expect(useUiStore.getState().hoveredGridTech).toBeNull();
+
+			fireEvent.pointerEnter(cell02, { pointerType: "mouse" });
+			expect(useUiStore.getState().hoveredGridTech).toBeNull();
+
+			fireEvent.pointerEnter(cell00, { pointerType: "touch" });
+			expect(useUiStore.getState().hoveredGridTech).toBeNull();
+
+			fireEvent.pointerEnter(cell00, { pointerType: "mouse" });
+			expect(useUiStore.getState().hoveredGridTech).toBe("pulse");
+
+			fireEvent.pointerLeave(cell00);
+			expect(useUiStore.getState().hoveredGridTech).toBeNull();
+		});
+
+		it("omits gridCell--interactive class in read-only Shared Grid mode", () => {
+			setCellState(0, 0, createEmptyCell(false, true));
+			const { rerender } = render(
+				<GridCell
+					columnIndex={0}
+					rowIndex={0}
+				/>,
+			);
+			expect(screen.getByRole("gridcell")).toHaveClass("gridCell--interactive");
+
+			act(() => {
+				useGridStore.setState({ isSharedGrid: true });
+			});
+			rerender(
+				<GridCell
+					columnIndex={0}
+					rowIndex={0}
+				/>,
+			);
+			expect(screen.getByRole("gridcell")).not.toHaveClass("gridCell--interactive");
+		});
 
 		it("applies gridCell--highlighted only to active cells matching hoveredTech", () => {
 			setCellState(0, 0, {

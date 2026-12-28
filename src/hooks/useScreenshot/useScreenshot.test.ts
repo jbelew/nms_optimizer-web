@@ -41,7 +41,10 @@ describe("useScreenshot", () => {
 		lineWidth: number;
 		measureText: ReturnType<typeof vi.fn>;
 		moveTo: ReturnType<typeof vi.fn>;
+		restore: ReturnType<typeof vi.fn>;
 		roundRect: ReturnType<typeof vi.fn>;
+		save: ReturnType<typeof vi.fn>;
+		scale: ReturnType<typeof vi.fn>;
 		stroke: ReturnType<typeof vi.fn>;
 		strokeStyle: string;
 		textAlign: string;
@@ -65,7 +68,10 @@ describe("useScreenshot", () => {
 			lineWidth: 0,
 			measureText: vi.fn(() => ({ width: 100 })),
 			moveTo: vi.fn(),
+			restore: vi.fn(),
 			roundRect: vi.fn(),
+			save: vi.fn(),
+			scale: vi.fn(),
 			stroke: vi.fn(),
 			strokeStyle: "",
 			textAlign: "",
@@ -90,6 +96,7 @@ describe("useScreenshot", () => {
 				grid: createGrid(4, 2),
 			});
 			useUiStore.setState({
+				hoveredGridTech: null,
 				hoveredTech: null,
 			});
 		});
@@ -110,9 +117,13 @@ describe("useScreenshot", () => {
 			element,
 			expect.objectContaining({
 				height: 425,
+				pixelRatio: 2,
 				width: 640,
 			}),
 		);
+		expect(mockCtx.save).toHaveBeenCalledTimes(1);
+		expect(mockCtx.scale).toHaveBeenCalledWith(2, 2);
+		expect(mockCtx.restore).toHaveBeenCalledTimes(1);
 		expect(mockCtx.fillText).toHaveBeenCalledTimes(2);
 	});
 
@@ -133,7 +144,7 @@ describe("useScreenshot", () => {
 
 		act(() => {
 			useGridStore.setState({ grid });
-			useUiStore.setState({ hoveredTech: "pulse" });
+			useUiStore.setState({ hoveredGridTech: "pulse", hoveredTech: "pulse" });
 		});
 
 		const element = document.createElement("div");
@@ -146,14 +157,17 @@ describe("useScreenshot", () => {
 			await result.current.handleScreenshot(element);
 		});
 
+		expect(useUiStore.getState().hoveredGridTech).toBeNull();
 		expect(useUiStore.getState().hoveredTech).toBeNull();
 		expect(mockToCanvas).toHaveBeenCalledWith(
 			element,
 			expect.objectContaining({
 				height: 445,
+				pixelRatio: 2,
 				width: 640,
 			}),
 		);
+		expect(mockCtx.scale).toHaveBeenCalledWith(2, 2);
 		expect(mockCtx.fillText).toHaveBeenCalledWith(
 			"1–3: Upgrades · R1–R3: Reactors",
 			320,

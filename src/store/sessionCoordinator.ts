@@ -327,6 +327,7 @@ export function createSessionCoordinator(deps: SessionCoordinatorDeps = {}) {
 		 * @returns Side-effects only.
 		 */
 		resetTechnology(tech: string): void {
+			useUiStore.getState().clearHoveredGridTech(tech);
 			useUiStore.getState().clearHoveredTech(tech);
 			useGridStore.getState().resetGridTech(tech);
 			useTechStore.getState().clearTechResult(tech);

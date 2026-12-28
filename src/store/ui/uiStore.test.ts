@@ -7,6 +7,7 @@ describe("useUiStore persistence", () => {
 		useUiStore.setState({
 			a11yMode: false,
 			appearance: "dark",
+			hoveredGridTech: null,
 			hoveredTech: null,
 			isModuleSelectionDialogOpen: false,
 			optimizeStatus: { type: "idle" },
@@ -25,6 +26,8 @@ describe("useUiStore persistence", () => {
 		});
 		useUiStore.getState().closeModuleSelectionDialog();
 		useUiStore.getState().setGridSectionHeight(640);
+		useUiStore.getState().setHoveredGridTech("pulse");
+		useUiStore.getState().clearHoveredGridTech("pulse");
 		useUiStore.getState().setHoveredTech("pulse");
 		useUiStore.getState().clearHoveredTech("pulse");
 		useUiStore.getState().setSolving(true);
@@ -39,31 +42,43 @@ describe("useUiStore persistence", () => {
 		setItemSpy.mockRestore();
 	});
 
-	it("manages hoveredTech with guarded clearing and clears on modal/solve/reset transitions", () => {
+	it("manages hoveredTech and hoveredGridTech with guarded clearing and clears on modal/solve/reset transitions", () => {
 		useUiStore.getState().setHoveredTech("pulse");
+		useUiStore.getState().setHoveredGridTech("hyper");
 		expect(useUiStore.getState().hoveredTech).toBe("pulse");
+		expect(useUiStore.getState().hoveredGridTech).toBe("hyper");
 
 		useUiStore.getState().clearHoveredTech("shield");
+		useUiStore.getState().clearHoveredGridTech("shield");
 		expect(useUiStore.getState().hoveredTech).toBe("pulse");
+		expect(useUiStore.getState().hoveredGridTech).toBe("hyper");
 
 		useUiStore.getState().clearHoveredTech("pulse");
+		useUiStore.getState().clearHoveredGridTech("hyper");
 		expect(useUiStore.getState().hoveredTech).toBeNull();
+		expect(useUiStore.getState().hoveredGridTech).toBeNull();
 
 		useUiStore.getState().setHoveredTech("pulse");
+		useUiStore.getState().setHoveredGridTech("pulse");
 		useUiStore.getState().openModuleSelectionDialog({
 			tech: "pulse",
 			techColor: "blue",
 			techImage: "pulse.webp",
 		});
 		expect(useUiStore.getState().hoveredTech).toBeNull();
+		expect(useUiStore.getState().hoveredGridTech).toBeNull();
 
 		useUiStore.getState().setHoveredTech("pulse");
+		useUiStore.getState().setHoveredGridTech("pulse");
 		useUiStore.getState().setSolving(true);
 		expect(useUiStore.getState().hoveredTech).toBeNull();
+		expect(useUiStore.getState().hoveredGridTech).toBeNull();
 
 		useUiStore.getState().setSolving(false);
 		useUiStore.getState().setHoveredTech("pulse");
+		useUiStore.getState().setHoveredGridTech("pulse");
 		useUiStore.getState().resetSession();
 		expect(useUiStore.getState().hoveredTech).toBeNull();
+		expect(useUiStore.getState().hoveredGridTech).toBeNull();
 	});
 });

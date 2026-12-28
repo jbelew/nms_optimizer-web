@@ -34,6 +34,8 @@ export type OptimizeWarningReason = "pattern_no_fit" | "supercharged_no_fit";
  * @category Actions
  */
 export interface UiActions {
+	/** Clears the active grid-to-sidebar hover highlight if it matches `tech` (or unconditionally when omitted). */
+	clearHoveredGridTech: (tech?: string) => void;
 	/** Clears the active sidebar-to-grid hover highlight if it matches `tech` (or unconditionally when omitted). */
 	clearHoveredTech: (tech?: string) => void;
 	/** Close the module selection dialog and clear its state. */
@@ -68,6 +70,8 @@ export interface UiActions {
 	setGridSectionHeight: (height: null | number) => void;
 	/** Sets the grid table total width. */
 	setGridTableWidth: (width: number | undefined) => void;
+	/** Sets or clears the hovered grid cell Technology Category key for grid-to-sidebar cross-highlighting. */
+	setHoveredGridTech: (tech: null | string) => void;
 	/** Sets or clears the hovered Technology Category key for sidebar-to-grid cross-highlighting. */
 	setHoveredTech: (tech: null | string) => void;
 	/** Sets or clears the active Pattern No Fit or Supercharged No Fit technology warning and reason. */
@@ -179,6 +183,8 @@ interface UiState {
 	gridSectionHeight: null | number;
 	/** Current width of the grid table. */
 	gridTableWidth: number | undefined;
+	/** Currently hovered grid cell Technology Category key for grid-to-sidebar cross-highlighting. */
+	hoveredGridTech: null | string;
 	/** Currently hovered Technology Category key for sidebar-to-grid cross-highlighting. */
 	hoveredTech: null | string;
 	/** Whether the module selection dialog is visible. */
@@ -243,6 +249,15 @@ export const useUiStore = create<UiStore>()(
 			(set) => ({
 				a11yMode: false,
 				appearance: "dark",
+				clearHoveredGridTech: (tech) =>
+					set((state) => {
+						if (
+							state.hoveredGridTech !== null
+							&& (tech === undefined || state.hoveredGridTech === tech)
+						) {
+							state.hoveredGridTech = null;
+						}
+					}),
 				clearHoveredTech: (tech) =>
 					set((state) => {
 						if (
@@ -258,6 +273,7 @@ export const useUiStore = create<UiStore>()(
 				gridFixedCount: 0,
 				gridSectionHeight: null,
 				gridTableWidth: undefined,
+				hoveredGridTech: null,
 				hoveredTech: null,
 				incrementGridFixedCount: () =>
 					set((state) => ({ gridFixedCount: state.gridFixedCount + 1 })),
@@ -282,16 +298,19 @@ export const useUiStore = create<UiStore>()(
 				moduleLockedCount: 0,
 				openModuleSelectionDialog: (data) =>
 					set({
+						hoveredGridTech: null,
 						hoveredTech: null,
 						isModuleSelectionDialogOpen: true,
 						selectedTechData: data,
 					}),
-				openShareDialog: (shareUrl) => set({ hoveredTech: null, shareUrl }),
+				openShareDialog: (shareUrl) =>
+					set({ hoveredGridTech: null, hoveredTech: null, shareUrl }),
 				optimizeStatus: { type: "idle" },
 				resetSession: () => {
 					lastShakeTime = 0;
 					set((state) => ({
 						gridFixedCount: 0,
+						hoveredGridTech: null,
 						hoveredTech: null,
 						moduleLockedCount: 0,
 						rowLimitCount: 0,
@@ -307,6 +326,12 @@ export const useUiStore = create<UiStore>()(
 				setAppearance: (appearance) => set({ appearance }),
 				setGridSectionHeight: (gridSectionHeight) => set({ gridSectionHeight }),
 				setGridTableWidth: (gridTableWidth) => set({ gridTableWidth }),
+				setHoveredGridTech: (tech) =>
+					set((state) => {
+						if (state.hoveredGridTech !== tech) {
+							state.hoveredGridTech = tech;
+						}
+					}),
 				setHoveredTech: (tech) =>
 					set((state) => {
 						if (state.hoveredTech !== tech) {
@@ -335,6 +360,7 @@ export const useUiStore = create<UiStore>()(
 					})),
 				setSolving: (solving) =>
 					set((state) => ({
+						hoveredGridTech: solving ? null : state.hoveredGridTech,
 						hoveredTech: solving ? null : state.hoveredTech,
 						optimizeStatus:
 							solving ? { progress: 0, type: "solving" }

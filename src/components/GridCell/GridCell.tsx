@@ -12,6 +12,7 @@ import { ConditionalTooltip } from "@/components/Tooltip/ConditionalTooltip";
 import { useGridStore } from "@/store/grid/gridStore";
 import { useTechStore } from "@/store/tech/techStore";
 import { useUiStore } from "@/store/ui/uiStore";
+import { isTouchDevice } from "@/utils/browser/environment";
 import { Logger } from "@/utils/system/monitoring";
 import { resolveModuleRankBadge } from "@/utils/tech/moduleRankBadge";
 
@@ -399,6 +400,24 @@ const GridCell: React.FC<GridCellProps> = ({ columnIndex, rowIndex }) => {
 		useGridFocusStore.getState().setFocusedCell(rowIndex, columnIndex);
 	};
 
+	const handlePointerEnter = (event: React.PointerEvent<HTMLDivElement>) => {
+		if (
+			cell.active
+			&& cell.module
+			&& cell.tech
+			&& event.pointerType !== "touch"
+			&& !isTouchDevice()
+		) {
+			useUiStore.getState().setHoveredGridTech(cell.tech);
+		}
+	};
+
+	const handlePointerLeave = () => {
+		if (cell.tech) {
+			useUiStore.getState().clearHoveredGridTech(cell.tech);
+		}
+	};
+
 	const handleKeyDown = (event: React.KeyboardEvent) => {
 		try {
 			const key = event.key;
@@ -455,13 +474,8 @@ const GridCell: React.FC<GridCellProps> = ({ columnIndex, rowIndex }) => {
 	const techColor =
 		!currentTechColorFromStore && cell.supercharged ? "purple" : currentTechColorFromStore;
 
-	const classes = [
-		"gridCell",
-		"gridCell--interactive",
-		"sm:border-2 border-1",
-		"shadow-sm",
-		"relative",
-	];
+	const classes = ["gridCell", "sm:border-2 border-1", "shadow-sm", "relative"];
+	if (!isSharedGrid) classes.push("gridCell--interactive");
 	if (!cell.module && cell.active) classes.push("gridCell--empty");
 	if (cell.supercharged) classes.push("gridCell--supercharged");
 	classes.push(cell.active ? "gridCell--active" : "gridCell--inactive");
@@ -490,6 +504,8 @@ const GridCell: React.FC<GridCellProps> = ({ columnIndex, rowIndex }) => {
 			onContextMenu={handleContextMenu}
 			onFocus={handleFocus}
 			onKeyDown={handleKeyDown}
+			onPointerEnter={handlePointerEnter}
+			onPointerLeave={handlePointerLeave}
 			onTouchCancel={handleTouchCancel}
 			onTouchEnd={handleTouchEnd}
 			onTouchMove={handleTouchMove}
@@ -513,10 +529,17 @@ const GridCell: React.FC<GridCellProps> = ({ columnIndex, rowIndex }) => {
 	);
 
 	const strippedLabel = stripLabel(cell.label);
-	const tooltipContent =
+	const baseTooltip =
 		strippedLabel && moduleRankBadge ?
 			`${strippedLabel} — ${moduleRankBadge.label}`
 		:	strippedLabel;
+	const tooltipContent =
+		baseTooltip && cell.supercharged ?
+			t("gridTable.superchargedWithContent", {
+				content: baseTooltip,
+				defaultValue: `${baseTooltip} (Supercharged)`,
+			})
+		:	baseTooltip;
 	const isTooltipVisible = cell.module && cell.active;
 
 	return isTooltipVisible ?

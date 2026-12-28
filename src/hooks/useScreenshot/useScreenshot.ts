@@ -38,7 +38,7 @@ interface UseScreenshotReturn {
  * - Adds significant padding for a clean border.
  * - Injects a "nms-optimizer.app" attribution message at the bottom.
  * - Appends a compact one-line Module Rank Order badge legend when ranked modules are present on the grid.
- * - Uses a 2x pixel ratio on narrow screens (< 640px) for sharper mobile output, 1x otherwise.
+ * - Captures at a 2x Retina pixel ratio for crisp artwork, badges, and footer text.
  * - Temporarily hides UI elements marked with `data-screenshot-exclude="true"`.
  *
  * @returns State and handler for the screenshot workflow.
@@ -75,6 +75,7 @@ export function useScreenshot(): UseScreenshotReturn {
 	const handleScreenshot = useCallback(
 		async (element: HTMLElement) => {
 			setIsCapturing(true);
+			useUiStore.getState().clearHoveredGridTech();
 			useUiStore.getState().clearHoveredTech();
 
 			try {
@@ -87,6 +88,7 @@ export function useScreenshot(): UseScreenshotReturn {
 				const { toCanvas } = htmlToImageModule;
 				const badgeLegend = formatScreenshotBadgeLegend(useGridStore.getState().grid);
 				const padding = 20;
+				const pixelRatio = 2;
 				// Maintain exactly the same Y position relative to the grid as original (element.offsetHeight + 5)
 				// But increase the total canvas height to give more space BELOW the label (and optional badge legend)
 				const spaceBelowLabel = 20; // Originally 10
@@ -110,7 +112,7 @@ export function useScreenshot(): UseScreenshotReturn {
 					canvas = await toCanvas(element, {
 						backgroundColor: "#082C36",
 						height,
-						pixelRatio: 1,
+						pixelRatio,
 						style: {
 							padding: `${padding}px`,
 							// No extra bottom padding in style, we handle it via canvas height
@@ -127,6 +129,9 @@ export function useScreenshot(): UseScreenshotReturn {
 				const ctx = canvas.getContext("2d");
 
 				if (ctx) {
+					ctx.save();
+					ctx.scale(pixelRatio, pixelRatio);
+
 					const fontSize = 14;
 					ctx.font = `600 ${fontSize}px "Raleway", Helvetica, Arial, sans-serif`;
 					ctx.textBaseline = "bottom";
@@ -142,7 +147,7 @@ export function useScreenshot(): UseScreenshotReturn {
 					const w2 = ctx.measureText(part2).width;
 
 					const totalWidth = w1 + w2;
-					const startX = (canvas.width - totalWidth) / 2;
+					const startX = (width - totalWidth) / 2;
 
 					ctx.textAlign = "left";
 
@@ -159,9 +164,9 @@ export function useScreenshot(): UseScreenshotReturn {
 						ctx.textBaseline = "bottom";
 						ctx.fillText(
 							badgeLegend,
-							canvas.width / 2,
+							width / 2,
 							y + legendLineHeight,
-							canvas.width - padding * 2,
+							width - padding * 2,
 						);
 					}
 
@@ -170,17 +175,17 @@ export function useScreenshot(): UseScreenshotReturn {
 					ctx.beginPath();
 
 					if (ctx.roundRect) {
-						ctx.roundRect(0, 0, canvas.width, canvas.height, 16);
+						ctx.roundRect(0, 0, width, height, 16);
 					} else {
 						// Polyfill for older browsers
 						const r = 16;
 						ctx.moveTo(r, 0);
-						ctx.lineTo(canvas.width - r, 0);
-						ctx.arcTo(canvas.width, 0, canvas.width, r, r);
-						ctx.lineTo(canvas.width, canvas.height - r);
-						ctx.arcTo(canvas.width, canvas.height, canvas.width - r, canvas.height, r);
-						ctx.lineTo(r, canvas.height);
-						ctx.arcTo(0, canvas.height, 0, canvas.height - r, r);
+						ctx.lineTo(width - r, 0);
+						ctx.arcTo(width, 0, width, r, r);
+						ctx.lineTo(width, height - r);
+						ctx.arcTo(width, height, width - r, height, r);
+						ctx.lineTo(r, height);
+						ctx.arcTo(0, height, 0, height - r, r);
 						ctx.lineTo(0, r);
 						ctx.arcTo(0, 0, r, 0, r);
 					}
@@ -197,11 +202,11 @@ export function useScreenshot(): UseScreenshotReturn {
 					ctx.beginPath();
 
 					if (ctx.roundRect) {
-						ctx.roundRect(0.5, 0.5, canvas.width - 1, canvas.height - 1, 16);
+						ctx.roundRect(0.5, 0.5, width - 1, height - 1, 16);
 					} else {
 						const r = 16;
-						const w = canvas.width - 0.5;
-						const h = canvas.height - 0.5;
+						const w = width - 0.5;
+						const h = height - 0.5;
 						ctx.moveTo(r + 0.5, 0.5);
 						ctx.lineTo(w - r, 0.5);
 						ctx.arcTo(w, 0.5, w, r + 0.5, r);
@@ -216,6 +221,7 @@ export function useScreenshot(): UseScreenshotReturn {
 					ctx.strokeStyle = borderColor;
 					ctx.lineWidth = 1;
 					ctx.stroke();
+					ctx.restore();
 				}
 
 				const dataUrl = canvas.toDataURL("image/png");

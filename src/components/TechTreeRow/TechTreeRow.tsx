@@ -227,6 +227,9 @@ export const BonusStatusIcon: React.FC<BonusStatusIconProps> = ({
 export const TechTreeRow = React.memo(({ tech, techColor, techImage }: TechTreeRowProps) => {
 	const { t } = useTranslation();
 	const solving = useUiStore((state) => state.optimizeStatus.type === "solving");
+	const isGridHovered = useUiStore(
+		(state) => state.hoveredGridTech !== null && state.hoveredGridTech === tech,
+	);
 	const scheduleAfterPaint = useAfterNextPaint();
 	const isSmallAndUp = useBreakpoint("640px");
 	const clearHoveredTech = useUiStore((state) => state.clearHoveredTech);
@@ -378,9 +381,21 @@ export const TechTreeRow = React.memo(({ tech, techColor, techImage }: TechTreeR
 		</div>
 	);
 
+	const rowClasses = [
+		"optimizationButton",
+		"techRow",
+		"mb-3",
+		"flex",
+		"items-center",
+		"gap-2",
+		"last:mb-1",
+	];
+	if (hasTechInGrid) rowClasses.push("techRow--placed");
+	if (isGridHovered) rowClasses.push("techRow--highlighted");
+
 	return (
 		<div
-			className="optimizationButton mb-3 flex items-center gap-2 last:mb-1"
+			className={rowClasses.join(" ")}
 			onBlur={handleBlur}
 			onFocus={handleFocus}
 			onPointerEnter={handlePointerEnter}

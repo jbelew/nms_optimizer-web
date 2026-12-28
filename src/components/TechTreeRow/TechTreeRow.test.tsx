@@ -78,7 +78,12 @@ const mockResetGridTech = vi.fn();
 const mockOpenDialog = vi.fn();
 const mockSetHoveredTech = vi.fn();
 
-const setupMocks = (hasTechInGrid: boolean, solving = false, isGridFull = false) => {
+const setupMocks = (
+	hasTechInGrid: boolean,
+	solving = false,
+	isGridFull = false,
+	hoveredGridTech: null | string = null,
+) => {
 	mockOptimize.mockResolvedValue(undefined);
 
 	const gridState: Partial<GridStore> = {
@@ -132,6 +137,7 @@ const setupMocks = (hasTechInGrid: boolean, solving = false, isGridFull = false)
 	mockUseUiStore.mockImplementation((selector?: (state: UiStore) => unknown) => {
 		const state = {
 			clearHoveredTech: mockClearHoveredTech,
+			hoveredGridTech,
 			openModuleSelectionDialog: mockOpenDialog,
 			optimizeStatus: solving ? { progress: 0, type: "solving" } : { type: "idle" },
 			setHoveredTech: mockSetHoveredTech,
@@ -574,6 +580,31 @@ describe("TechTreeRow", () => {
 			rerender(<TechTreeRow {...defaultProps} />);
 			fireEvent.pointerEnter(row, { pointerType: "touch" });
 			expect(mockSetHoveredTech).not.toHaveBeenCalled();
+		});
+
+		it("applies techRow--placed when in grid and techRow--highlighted when hoveredGridTech matches", () => {
+			setupMocks(false, false, false, null);
+			const first = renderWithProviders(<TechTreeRow {...defaultProps} />);
+			expect(first.container.querySelector(".techRow")).not.toHaveClass("techRow--placed");
+			expect(first.container.querySelector(".techRow")).not.toHaveClass(
+				"techRow--highlighted",
+			);
+			first.unmount();
+
+			setupMocks(true, false, false, "otherTech");
+			const second = renderWithProviders(<TechTreeRow {...defaultProps} />);
+			expect(second.container.querySelector(".techRow")).toHaveClass("techRow--placed");
+			expect(second.container.querySelector(".techRow")).not.toHaveClass(
+				"techRow--highlighted",
+			);
+			second.unmount();
+
+			setupMocks(true, false, false, "testTech");
+			const third = renderWithProviders(<TechTreeRow {...defaultProps} />);
+			expect(third.container.querySelector(".techRow")).toHaveClass(
+				"techRow--placed",
+				"techRow--highlighted",
+			);
 		});
 	});
 });
