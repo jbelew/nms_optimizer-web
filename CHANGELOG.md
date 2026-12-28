@@ -1,3 +1,9 @@
+## [8.11.1](https://github.com/jbelew/nms_optimizer-web/compare/v8.11.0...v8.11.1) (2026-12-28)
+
+### Bug Fixes
+
+* **tech-tree:** restore row hover highlight after optimization finishes ([60b4196](https://github.com/jbelew/nms_optimizer-web/commit/60b4196ad40788adbd04226eeab89e65e10f56fd))
+
 # [8.11.0](https://github.com/jbelew/nms_optimizer-web/compare/v8.10.6...v8.11.0) (2026-12-28)
 
 ### Bug Fixes
