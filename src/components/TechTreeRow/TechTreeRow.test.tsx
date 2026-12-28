@@ -73,8 +73,10 @@ const renderWithProviders = (ui: React.ReactElement) => {
 	return render(ui);
 };
 
+const mockClearHoveredTech = vi.fn();
 const mockResetGridTech = vi.fn();
 const mockOpenDialog = vi.fn();
+const mockSetHoveredTech = vi.fn();
 
 const setupMocks = (hasTechInGrid: boolean, solving = false, isGridFull = false) => {
 	mockOptimize.mockResolvedValue(undefined);
@@ -129,8 +131,10 @@ const setupMocks = (hasTechInGrid: boolean, solving = false, isGridFull = false)
 
 	mockUseUiStore.mockImplementation((selector?: (state: UiStore) => unknown) => {
 		const state = {
+			clearHoveredTech: mockClearHoveredTech,
 			openModuleSelectionDialog: mockOpenDialog,
 			optimizeStatus: solving ? { progress: 0, type: "solving" } : { type: "idle" },
+			setHoveredTech: mockSetHoveredTech,
 		} as unknown as UiStore;
 
 		return selector ? selector(state) : state;
@@ -538,5 +542,38 @@ describe("TechTreeRow", () => {
 		expect(
 			screen.getByRole("button", { name: "techTree.tooltips.validSolve" }),
 		).toBeInTheDocument();
+	});
+
+	describe("Sidebar-to-grid hover cross-highlighting", () => {
+		it("sets hoveredTech on non-touch pointerEnter and clears on pointerLeave when tech is in grid", () => {
+			setupMocks(true);
+			const { container } = renderWithProviders(<TechTreeRow {...defaultProps} />);
+			const row = container.querySelector(".optimizationButton")!;
+
+			fireEvent.pointerEnter(row, { pointerType: "mouse" });
+			expect(mockSetHoveredTech).toHaveBeenCalledWith("testTech");
+
+			fireEvent.pointerLeave(row);
+			expect(mockClearHoveredTech).toHaveBeenCalledWith("testTech");
+		});
+
+		it("does not set hoveredTech when tech is not in grid, when solving, or on touch pointer events", () => {
+			setupMocks(false);
+			const { container, rerender } = renderWithProviders(<TechTreeRow {...defaultProps} />);
+			const row = container.querySelector(".optimizationButton")!;
+
+			fireEvent.pointerEnter(row, { pointerType: "mouse" });
+			expect(mockSetHoveredTech).not.toHaveBeenCalled();
+
+			setupMocks(true, true);
+			rerender(<TechTreeRow {...defaultProps} />);
+			fireEvent.pointerEnter(row, { pointerType: "mouse" });
+			expect(mockSetHoveredTech).not.toHaveBeenCalled();
+
+			setupMocks(true, false);
+			rerender(<TechTreeRow {...defaultProps} />);
+			fireEvent.pointerEnter(row, { pointerType: "touch" });
+			expect(mockSetHoveredTech).not.toHaveBeenCalled();
+		});
 	});
 });

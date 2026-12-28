@@ -71,6 +71,7 @@ export const GridTable = React.forwardRef<HTMLDivElement, GridTableProps>(({ sol
 	const gridHeight = useGridStore((state) => state.grid.height);
 	const gridWidth = useGridStore((state) => state.grid.width);
 	const isSharedGrid = useGridStore((state) => state.isSharedGrid);
+	const hasHoveredTech = useUiStore((state) => state.hoveredTech !== null);
 	const progressPercent = useUiStore((state) =>
 		state.optimizeStatus.type === "solving" ? state.optimizeStatus.progress : 0,
 	);
@@ -105,6 +106,7 @@ export const GridTable = React.forwardRef<HTMLDivElement, GridTableProps>(({ sol
 					aria-label={t("gridTable.ariaLabel") ?? ""}
 					aria-rowcount={deferredHeight}
 					className={`gridTable ${solving ? "opacity-25" : ""}`}
+					data-tech-highlight={hasHoveredTech ? "true" : undefined}
 					ref={ref}
 					role="grid"
 				>

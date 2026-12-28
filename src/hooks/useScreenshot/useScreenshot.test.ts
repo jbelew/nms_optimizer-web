@@ -1,0 +1,164 @@
+import { act, renderHook } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { createGrid } from "@/store/grid/gridFactories";
+import { useGridStore } from "@/store/grid/gridStore";
+import { useUiStore } from "@/store/ui/uiStore";
+
+import { useScreenshot } from "./useScreenshot";
+
+const mockToCanvas = vi.fn();
+
+vi.mock("html-to-image", () => ({
+	toCanvas: (...args: unknown[]) => mockToCanvas(...args),
+}));
+
+vi.mock("react-i18next", () => ({
+	useTranslation: () => ({
+		t: (key: string) => key,
+	}),
+}));
+
+vi.mock("@/components/Toast/toastStore", () => ({
+	showError: vi.fn(),
+	showSuccess: vi.fn(),
+}));
+
+vi.mock("@/utils/analytics/tracking", () => ({
+	sendEvent: vi.fn(),
+}));
+
+describe("useScreenshot", () => {
+	let mockCtx: {
+		arcTo: ReturnType<typeof vi.fn>;
+		beginPath: ReturnType<typeof vi.fn>;
+		fill: ReturnType<typeof vi.fn>;
+		fillStyle: string;
+		fillText: ReturnType<typeof vi.fn>;
+		font: string;
+		globalCompositeOperation: string;
+		lineTo: ReturnType<typeof vi.fn>;
+		lineWidth: number;
+		measureText: ReturnType<typeof vi.fn>;
+		moveTo: ReturnType<typeof vi.fn>;
+		roundRect: ReturnType<typeof vi.fn>;
+		stroke: ReturnType<typeof vi.fn>;
+		strokeStyle: string;
+		textAlign: string;
+		textBaseline: string;
+	};
+
+	let mockCanvas: HTMLCanvasElement;
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+
+		mockCtx = {
+			arcTo: vi.fn(),
+			beginPath: vi.fn(),
+			fill: vi.fn(),
+			fillStyle: "",
+			fillText: vi.fn(),
+			font: "",
+			globalCompositeOperation: "",
+			lineTo: vi.fn(),
+			lineWidth: 0,
+			measureText: vi.fn(() => ({ width: 100 })),
+			moveTo: vi.fn(),
+			roundRect: vi.fn(),
+			stroke: vi.fn(),
+			strokeStyle: "",
+			textAlign: "",
+			textBaseline: "",
+		};
+
+		mockCanvas = {
+			getContext: vi.fn(() => mockCtx),
+			height: 425,
+			toDataURL: vi.fn(() => "data:image/png;base64,fake"),
+			width: 640,
+		} as unknown as HTMLCanvasElement;
+
+		mockToCanvas.mockResolvedValue(mockCanvas);
+
+		vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+		act(() => {
+			useGridStore.getState().resetGrid();
+			useGridStore.setState({
+				buildName: "",
+				grid: createGrid(4, 2),
+			});
+			useUiStore.setState({
+				hoveredTech: null,
+			});
+		});
+	});
+
+	it("keeps original canvas height and omits badge legend when no ranked modules are present", async () => {
+		const element = document.createElement("div");
+		Object.defineProperty(element, "offsetWidth", { value: 600 });
+		Object.defineProperty(element, "offsetHeight", { value: 400 });
+
+		const { result } = renderHook(() => useScreenshot());
+
+		await act(async () => {
+			await result.current.handleScreenshot(element);
+		});
+
+		expect(mockToCanvas).toHaveBeenCalledWith(
+			element,
+			expect.objectContaining({
+				height: 425,
+				width: 640,
+			}),
+		);
+		expect(mockCtx.fillText).toHaveBeenCalledTimes(2);
+	});
+
+	it("clears hoveredTech, expands canvas height by 20px, and draws compact legend when ranked modules are present", async () => {
+		const grid = createGrid(4, 2);
+		grid.cells[0][0] = {
+			...grid.cells[0][0],
+			active: true,
+			label: "Medusa-Class Reactor Theta",
+			module: "reactor-1",
+		};
+		grid.cells[0][1] = {
+			...grid.cells[0][1],
+			active: true,
+			label: "Sigma Upgrade",
+			module: "up-3",
+		};
+
+		act(() => {
+			useGridStore.setState({ grid });
+			useUiStore.setState({ hoveredTech: "pulse" });
+		});
+
+		const element = document.createElement("div");
+		Object.defineProperty(element, "offsetWidth", { value: 600 });
+		Object.defineProperty(element, "offsetHeight", { value: 400 });
+
+		const { result } = renderHook(() => useScreenshot());
+
+		await act(async () => {
+			await result.current.handleScreenshot(element);
+		});
+
+		expect(useUiStore.getState().hoveredTech).toBeNull();
+		expect(mockToCanvas).toHaveBeenCalledWith(
+			element,
+			expect.objectContaining({
+				height: 445,
+				width: 640,
+			}),
+		);
+		expect(mockCtx.fillText).toHaveBeenCalledWith(
+			"1–3: Upgrades · R1–R3: Reactors",
+			320,
+			425,
+			600,
+		);
+	});
+});

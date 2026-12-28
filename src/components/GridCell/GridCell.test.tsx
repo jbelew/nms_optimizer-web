@@ -5,9 +5,11 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Cell } from "@/store/grid/gridStore";
+import { __resetTooltipStore, useTooltipStore } from "@/components/Tooltip/tooltipStore";
 import { createEmptyCell, createGrid } from "@/store/grid/gridFactories";
 import { useGridStore } from "@/store/grid/gridStore";
 import { useTechStore } from "@/store/tech/techStore";
+import { useUiStore } from "@/store/ui/uiStore";
 
 import GridCell from "./GridCell";
 
@@ -49,6 +51,7 @@ describe("GridCell", () => {
 
 	beforeEach(() => {
 		vi.clearAllMocks();
+		__resetTooltipStore();
 		act(() => {
 			useGridStore.getState().resetGrid();
 			useGridStore.setState({
@@ -60,6 +63,9 @@ describe("GridCell", () => {
 			});
 			useTechStore.setState({
 				techColors: {},
+			});
+			useUiStore.setState({
+				hoveredTech: null,
 			});
 		});
 	});
@@ -250,6 +256,112 @@ describe("GridCell", () => {
 				).not.toBeInTheDocument();
 			},
 		);
+	});
+
+	describe("Tooltip badge key and hover cross-highlighting", () => {
+		it.each([
+			[
+				"Medusa-Class Reactor Theta",
+				"Medusa-Class Reactor Theta — R1",
+				"Medusa-Class Reactor Theta",
+			],
+			[
+				"Arcadia Heavy Booster Theta",
+				"Arcadia Heavy Booster Theta — C1",
+				"Arcadia Heavy Booster Theta",
+			],
+			[
+				"[3] Minotaur Cannon Upgrade Sigma",
+				"Minotaur Cannon Upgrade Sigma — 3",
+				"Minotaur Cannon Upgrade Sigma",
+			],
+			["Pulse Engine", "Pulse Engine", "Pulse Engine"],
+		])(
+			"shows tooltip '%s' -> '%s' while keeping aria-label unchanged",
+			(label, expectedTooltip, expectedAriaContent) => {
+				setCellState(0, 0, {
+					active: true,
+					image: "module.webp",
+					label,
+					module: "mod-1",
+				});
+				render(
+					<GridCell
+						columnIndex={0}
+						rowIndex={0}
+					/>,
+				);
+
+				const cellElement = screen.getByRole("gridcell");
+				expect(cellElement).toHaveAttribute(
+					"aria-label",
+					`Row 1, Column 1: ${expectedAriaContent}`,
+				);
+
+				fireEvent.pointerEnter(cellElement);
+				expect(useTooltipStore.getState().label).toBe(expectedTooltip);
+			},
+		);
+
+		it("applies gridCell--highlighted only to active cells matching hoveredTech", () => {
+			setCellState(0, 0, {
+				active: true,
+				image: "pulse.webp",
+				module: "pulse-1",
+				tech: "pulse",
+			});
+			setCellState(0, 1, {
+				active: true,
+				image: "shield.webp",
+				module: "shield-1",
+				tech: "shield",
+			});
+			setCellState(0, 2, {
+				active: false,
+				image: "pulse.webp",
+				module: "pulse-2",
+				tech: "pulse",
+			});
+
+			render(
+				<div>
+					<GridCell
+						columnIndex={0}
+						rowIndex={0}
+					/>
+					<GridCell
+						columnIndex={1}
+						rowIndex={0}
+					/>
+					<GridCell
+						columnIndex={2}
+						rowIndex={0}
+					/>
+				</div>,
+			);
+
+			const cell00 = document.getElementById("grid-cell-0-0")!;
+			const cell01 = document.getElementById("grid-cell-0-1")!;
+			const cell02 = document.getElementById("grid-cell-0-2")!;
+
+			expect(cell00).not.toHaveClass("gridCell--highlighted");
+			expect(cell01).not.toHaveClass("gridCell--highlighted");
+			expect(cell02).not.toHaveClass("gridCell--highlighted");
+
+			act(() => {
+				useUiStore.getState().setHoveredTech("pulse");
+			});
+
+			expect(cell00).toHaveClass("gridCell--highlighted");
+			expect(cell01).not.toHaveClass("gridCell--highlighted");
+			expect(cell02).not.toHaveClass("gridCell--highlighted");
+
+			act(() => {
+				useUiStore.getState().clearHoveredTech("pulse");
+			});
+
+			expect(cell00).not.toHaveClass("gridCell--highlighted");
+		});
 	});
 
 	describe("Visual styling, corners, and tech accent colors", () => {

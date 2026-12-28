@@ -7,7 +7,9 @@ describe("useUiStore persistence", () => {
 		useUiStore.setState({
 			a11yMode: false,
 			appearance: "dark",
+			hoveredTech: null,
 			isModuleSelectionDialogOpen: false,
+			optimizeStatus: { type: "idle" },
 			selectedTechData: null,
 		});
 		localStorage.clear();
@@ -23,6 +25,8 @@ describe("useUiStore persistence", () => {
 		});
 		useUiStore.getState().closeModuleSelectionDialog();
 		useUiStore.getState().setGridSectionHeight(640);
+		useUiStore.getState().setHoveredTech("pulse");
+		useUiStore.getState().clearHoveredTech("pulse");
 		useUiStore.getState().setSolving(true);
 		useUiStore.getState().setProgressPercent(50);
 		useUiStore.getState().setSolving(false);
@@ -33,5 +37,33 @@ describe("useUiStore persistence", () => {
 		expect(setItemSpy).toHaveBeenCalledTimes(1);
 
 		setItemSpy.mockRestore();
+	});
+
+	it("manages hoveredTech with guarded clearing and clears on modal/solve/reset transitions", () => {
+		useUiStore.getState().setHoveredTech("pulse");
+		expect(useUiStore.getState().hoveredTech).toBe("pulse");
+
+		useUiStore.getState().clearHoveredTech("shield");
+		expect(useUiStore.getState().hoveredTech).toBe("pulse");
+
+		useUiStore.getState().clearHoveredTech("pulse");
+		expect(useUiStore.getState().hoveredTech).toBeNull();
+
+		useUiStore.getState().setHoveredTech("pulse");
+		useUiStore.getState().openModuleSelectionDialog({
+			tech: "pulse",
+			techColor: "blue",
+			techImage: "pulse.webp",
+		});
+		expect(useUiStore.getState().hoveredTech).toBeNull();
+
+		useUiStore.getState().setHoveredTech("pulse");
+		useUiStore.getState().setSolving(true);
+		expect(useUiStore.getState().hoveredTech).toBeNull();
+
+		useUiStore.getState().setSolving(false);
+		useUiStore.getState().setHoveredTech("pulse");
+		useUiStore.getState().resetSession();
+		expect(useUiStore.getState().hoveredTech).toBeNull();
 	});
 });

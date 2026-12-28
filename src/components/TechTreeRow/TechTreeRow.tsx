@@ -1,6 +1,6 @@
 import "./TechTreeRow.scss";
 
-import React, { useCallback } from "react";
+import React, { useCallback, useEffect } from "react";
 import {
 	Crosshair2Icon,
 	ExclamationTriangleIcon,
@@ -229,10 +229,67 @@ export const TechTreeRow = React.memo(({ tech, techColor, techImage }: TechTreeR
 	const solving = useUiStore((state) => state.optimizeStatus.type === "solving");
 	const scheduleAfterPaint = useAfterNextPaint();
 	const isSmallAndUp = useBreakpoint("640px");
+	const clearHoveredTech = useUiStore((state) => state.clearHoveredTech);
 	const openDialog = useUiStore((state) => state.openModuleSelectionDialog);
+	const setHoveredTech = useUiStore((state) => state.setHoveredTech);
 
 	const hasTechInGrid = useGridStore((state) => Boolean(state.activeTechs?.has?.(tech)));
 	const isGridFull = useGridStore((state) => Boolean(state.isGridFull));
+
+	useEffect(() => {
+		if (!hasTechInGrid || solving) {
+			clearHoveredTech(tech);
+		}
+
+		return () => {
+			clearHoveredTech(tech);
+		};
+	}, [clearHoveredTech, hasTechInGrid, solving, tech]);
+
+	const handlePointerEnter = useCallback(
+		(event: React.PointerEvent<HTMLDivElement>) => {
+			if (hasTechInGrid && !solving && event.pointerType !== "touch" && !isTouchDevice()) {
+				setHoveredTech(tech);
+			}
+		},
+		[hasTechInGrid, setHoveredTech, solving, tech],
+	);
+
+	const handlePointerLeave = useCallback(() => {
+		clearHoveredTech(tech);
+	}, [clearHoveredTech, tech]);
+
+	const handleFocus = useCallback(
+		(event: React.FocusEvent<HTMLDivElement>) => {
+			if (!hasTechInGrid || solving || isTouchDevice()) {
+				return;
+			}
+
+			if (event.target instanceof HTMLElement) {
+				let isFocusVisible: boolean;
+
+				try {
+					isFocusVisible = event.target.matches(":focus-visible");
+				} catch {
+					isFocusVisible = false;
+				}
+
+				if (isFocusVisible) {
+					setHoveredTech(tech);
+				}
+			}
+		},
+		[hasTechInGrid, setHoveredTech, solving, tech],
+	);
+
+	const handleBlur = useCallback(
+		(event: React.FocusEvent<HTMLDivElement>) => {
+			if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+				clearHoveredTech(tech);
+			}
+		},
+		[clearHoveredTech, tech],
+	);
 
 	const { activeGroupType, checkedModulesCount, techGroup, techSolvedBonus } = useTechStore(
 		useShallow((state) => ({
@@ -322,7 +379,13 @@ export const TechTreeRow = React.memo(({ tech, techColor, techImage }: TechTreeR
 	);
 
 	return (
-		<div className="optimizationButton mb-3 flex items-center gap-2 last:mb-1">
+		<div
+			className="optimizationButton mb-3 flex items-center gap-2 last:mb-1"
+			onBlur={handleBlur}
+			onFocus={handleFocus}
+			onPointerEnter={handlePointerEnter}
+			onPointerLeave={handlePointerLeave}
+		>
 			<ConditionalTooltip label={optimizeTooltipLabel}>
 				<IconButton
 					aria-label={`${optimizeTooltipLabel} ${translatedTechName}`}
