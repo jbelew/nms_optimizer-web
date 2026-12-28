@@ -1,6 +1,6 @@
 import "./TechTreeRow.scss";
 
-import React, { useCallback } from "react";
+import React, { useCallback, useEffect } from "react";
 import {
 	Crosshair2Icon,
 	ExclamationTriangleIcon,
@@ -15,17 +15,20 @@ import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
 
 import type { TechTreeRowProps } from "@/types/props";
-import { ConditionalTooltip } from "@/components/ConditionalTooltip/ConditionalTooltip";
+import { ConditionalTooltip } from "@/components/Tooltip/ConditionalTooltip";
 import { useBreakpoint } from "@/hooks/useBreakpoint/useBreakpoint";
-import { resolveAnalyticsTechName, useOptimize } from "@/hooks/useOptimize/useOptimize";
 import { usePlatformStore } from "@/store/app/platformStore";
 import { useGridStore } from "@/store/grid/gridStore";
 import { sessionCoordinator } from "@/store/sessionCoordinator";
 import { getTechnologyTranslationKey, resolveActiveTechVariant } from "@/store/tech/techRules";
 import { useTechStore } from "@/store/tech/techStore";
-import { useModuleSelectionDialogStore } from "@/store/ui/uiStore";
+import { useUiStore } from "@/store/ui/uiStore";
 import { sendDeferredEvent } from "@/utils/analytics/tracking";
 import { isTouchDevice } from "@/utils/browser/environment";
+import {
+	optimizationSolver,
+	resolveAnalyticsTechName,
+} from "@/utils/optimization/optimizationSolver";
 import { Logger } from "@/utils/system/monitoring";
 import { useAfterNextPaint } from "@/utils/system/postPaint";
 
@@ -40,8 +43,8 @@ interface BonusStatusIconProps {
 	moduleCount?: number;
 	/** Unique identifier for the Technology Category. */
 	tech: string;
-	/** The actual bonus score achieved in the most recent solve. */
-	techSolvedBonus: number;
+	/** The actual bonus score achieved in the most recent solve, or `undefined` when hydrated from legacy `localStorage`. */
+	techSolvedBonus?: number;
 }
 
 /**
@@ -96,7 +99,7 @@ function renderIcon(
  * @param props - Component properties.
  * @param [props.moduleCount] - Total count of modules in the active Technology Variant.
  * @param props.tech - Unique identifier for the Technology Category.
- * @param props.techSolvedBonus - The actual bonus achieved in the most recent solve.
+ * @param [props.techSolvedBonus] - The actual bonus achieved in the most recent solve, or `undefined` when hydrated from legacy `localStorage`.
  *
  * @returns The rendered status icon wrapped in a tooltip/popover, or `null`.
  *
@@ -119,14 +122,17 @@ export const BonusStatusIcon: React.FC<BonusStatusIconProps> = ({
 	techSolvedBonus,
 }) => {
 	const { t } = useTranslation();
-	const getBonusStatus = useTechStore((s) => s.getBonusStatus);
-	const status = getBonusStatus(tech);
+	const status = useTechStore((state) => state.bonusStatus[tech] ?? null);
 
-	if ((typeof moduleCount === "number" && moduleCount <= 1) || techSolvedBonus <= 0 || !status) {
+	if (
+		(typeof moduleCount === "number" && moduleCount <= 1)
+		|| (typeof techSolvedBonus === "number" && techSolvedBonus <= 0)
+		|| !status
+	) {
 		return null;
 	}
 
-	const { icon, percent } = status;
+	const { icon } = status;
 
 	let iconClassName: string;
 	let iconStyle: React.CSSProperties;
@@ -141,12 +147,12 @@ export const BonusStatusIcon: React.FC<BonusStatusIconProps> = ({
 		case "lightning":
 			iconClassName = "inline-block";
 			iconStyle = { color: "var(--amber-a8)" };
-			tooltipContent = `${t("techTree.tooltips.boostedSolve")} +${percent}%`;
+			tooltipContent = t("techTree.tooltips.boostedSolve");
 			break;
 		case "warning":
 			iconClassName = "inline-block";
 			iconStyle = { color: "var(--red-a8)" };
-			tooltipContent = `${t("techTree.tooltips.insufficientSpace")} -${percent}%`;
+			tooltipContent = t("techTree.tooltips.insufficientSpace");
 			break;
 		default:
 			return null;
@@ -193,8 +199,8 @@ export const BonusStatusIcon: React.FC<BonusStatusIconProps> = ({
  * status indicator, and Module Selection dialog controls.
  *
  * @remarks
- * Connects directly to `useGridStore`, `useTechStore`, `useModuleSelectionDialogStore`,
- * `useOptimize`, and `sessionCoordinator.resetTechnology` without intermediate Context pass-throughs.
+ * Connects directly to `useGridStore`, `useTechStore`, `useUiStore`,
+ * `optimizationSolver`, and `sessionCoordinator.resetTechnology` without intermediate Context pass-throughs.
  *
  * @param {TechTreeRowProps} props - Component properties.
  * @param {string} props.tech - Unique Technology Category identifier (e.g., `"pulse"`).
@@ -204,7 +210,7 @@ export const BonusStatusIcon: React.FC<BonusStatusIconProps> = ({
  * @returns {JSX.Element} The rendered technology row.
  *
  * @see {@link BonusStatusIcon}
- * @see {@link useOptimize}
+ * @see {@link optimizationSolver}
  * @see {@link sessionCoordinator}
  * @see {@link ./TechTreeRow.test.tsx Unit Tests}
  *
@@ -220,20 +226,80 @@ export const BonusStatusIcon: React.FC<BonusStatusIconProps> = ({
  */
 export const TechTreeRow = React.memo(({ tech, techColor, techImage }: TechTreeRowProps) => {
 	const { t } = useTranslation();
-	const { handleOptimize, solving } = useOptimize();
+	const solving = useUiStore((state) => state.optimizeStatus.type === "solving");
+	const isGridHovered = useUiStore(
+		(state) => state.hoveredGridTech !== null && state.hoveredGridTech === tech,
+	);
 	const scheduleAfterPaint = useAfterNextPaint();
 	const isSmallAndUp = useBreakpoint("640px");
-	const openDialog = useModuleSelectionDialogStore((state) => state.openDialog);
+	const clearHoveredTech = useUiStore((state) => state.clearHoveredTech);
+	const openDialog = useUiStore((state) => state.openModuleSelectionDialog);
+	const setHoveredTech = useUiStore((state) => state.setHoveredTech);
 
 	const hasTechInGrid = useGridStore((state) => Boolean(state.activeTechs?.has?.(tech)));
 	const isGridFull = useGridStore((state) => Boolean(state.isGridFull));
+
+	useEffect(() => {
+		if (!hasTechInGrid || solving) {
+			clearHoveredTech(tech);
+		}
+
+		return () => {
+			clearHoveredTech(tech);
+		};
+	}, [clearHoveredTech, hasTechInGrid, solving, tech]);
+
+	const handlePointerEnter = useCallback(
+		(event: React.PointerEvent<HTMLDivElement>) => {
+			if (hasTechInGrid && !solving && event.pointerType !== "touch" && !isTouchDevice()) {
+				setHoveredTech(tech);
+			}
+		},
+		[hasTechInGrid, setHoveredTech, solving, tech],
+	);
+
+	const handlePointerLeave = useCallback(() => {
+		clearHoveredTech(tech);
+	}, [clearHoveredTech, tech]);
+
+	const handleFocus = useCallback(
+		(event: React.FocusEvent<HTMLDivElement>) => {
+			if (!hasTechInGrid || solving || isTouchDevice()) {
+				return;
+			}
+
+			if (event.target instanceof HTMLElement) {
+				let isFocusVisible: boolean;
+
+				try {
+					isFocusVisible = event.target.matches(":focus-visible");
+				} catch {
+					isFocusVisible = false;
+				}
+
+				if (isFocusVisible) {
+					setHoveredTech(tech);
+				}
+			}
+		},
+		[hasTechInGrid, setHoveredTech, solving, tech],
+	);
+
+	const handleBlur = useCallback(
+		(event: React.FocusEvent<HTMLDivElement>) => {
+			if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+				clearHoveredTech(tech);
+			}
+		},
+		[clearHoveredTech, tech],
+	);
 
 	const { activeGroupType, checkedModulesCount, techGroup, techSolvedBonus } = useTechStore(
 		useShallow((state) => ({
 			activeGroupType: state.activeGroups?.[tech] || "normal",
 			checkedModulesCount: state.checkedModules?.[tech]?.length ?? 0,
 			techGroup: state.techGroups?.[tech],
-			techSolvedBonus: state.solvedBonus?.[tech] ?? 0,
+			techSolvedBonus: state.solvedBonus?.[tech],
 		})),
 	);
 
@@ -265,10 +331,10 @@ export const TechTreeRow = React.memo(({ tech, techColor, techImage }: TechTreeR
 	}, [scheduleAfterPaint, tech]);
 
 	const handleOptimizeClick = useCallback(() => {
-		void Promise.resolve(handleOptimize(tech)).catch((error) => {
+		void Promise.resolve(optimizationSolver.optimize(tech)).catch((error) => {
 			Logger.error("Failed to optimize technology:", error);
 		});
-	}, [handleOptimize, tech]);
+	}, [tech]);
 
 	const handleOpenDialog = useCallback(() => {
 		scheduleAfterPaint(() => {
@@ -315,8 +381,26 @@ export const TechTreeRow = React.memo(({ tech, techColor, techImage }: TechTreeR
 		</div>
 	);
 
+	const rowClasses = [
+		"optimizationButton",
+		"techRow",
+		"mb-3",
+		"flex",
+		"items-center",
+		"gap-2",
+		"last:mb-1",
+	];
+	if (hasTechInGrid) rowClasses.push("techRow--placed");
+	if (isGridHovered) rowClasses.push("techRow--highlighted");
+
 	return (
-		<div className="optimizationButton mb-3 flex items-center gap-2 last:mb-1">
+		<div
+			className={rowClasses.join(" ")}
+			onBlur={handleBlur}
+			onFocus={handleFocus}
+			onPointerEnter={handlePointerEnter}
+			onPointerLeave={handlePointerLeave}
+		>
 			<ConditionalTooltip label={optimizeTooltipLabel}>
 				<IconButton
 					aria-label={`${optimizeTooltipLabel} ${translatedTechName}`}

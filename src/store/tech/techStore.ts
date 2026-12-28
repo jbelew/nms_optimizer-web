@@ -6,8 +6,8 @@ import { immer } from "zustand/middleware/immer";
 import { shallow } from "zustand/shallow";
 
 import type { TechTreeItem } from "@/types/tech";
+import { debounceSetItem } from "@/store/shared/debouncedStorage";
 import { safeGetItem, safeRemoveItem, safeSetItem } from "@/utils/browser/environment";
-import { Logger } from "@/utils/system/monitoring";
 
 import { resolveActiveTechVariant, validateModuleSelections } from "./techRules";
 
@@ -20,8 +20,6 @@ export type BonusStatusData = {
 	/** The calculated efficiency percentage. */
 	percent: number;
 };
-
-type SetItemFunction = (name: string, value: StorageValue<Partial<TechStore>>) => Promise<void>;
 
 /**
  * Batched solve-result payload for a single Technology Category.
@@ -42,35 +40,6 @@ interface TechResultUpdate {
 	solveMethod: string;
 }
 
-function debounceSetItem(
-	setItemFn: SetItemFunction,
-	msToWait: number,
-): (name: string, value: StorageValue<Partial<TechStore>>) => Promise<void> {
-	let timeoutId: null | number = null;
-
-	return (name: string, value: StorageValue<Partial<TechStore>>): Promise<void> => {
-		if (typeof window === "undefined") {
-			return Promise.resolve();
-		}
-
-		if (timeoutId !== null) {
-			clearTimeout(timeoutId);
-		}
-
-		timeoutId = window.setTimeout(() => {
-			void (async () => {
-				try {
-					await setItemFn(name, value);
-				} catch (e) {
-					Logger.error("Failed to save TechStore to localStorage", e);
-				}
-			})();
-		}, msToWait);
-
-		return Promise.resolve();
-	};
-}
-
 const debouncedStorage = {
 	getItem: (name: string) => {
 		const item = safeGetItem(name);
@@ -80,9 +49,13 @@ const debouncedStorage = {
 	removeItem: (name: string) => {
 		safeRemoveItem(name);
 	},
-	setItem: debounceSetItem(async (name: string, value: StorageValue<Partial<TechStore>>) => {
-		safeSetItem(name, JSON.stringify(value));
-	}, 500),
+	setItem: debounceSetItem<Partial<TechStore>>(
+		async (name: string, value: StorageValue<Partial<TechStore>>) => {
+			safeSetItem(name, JSON.stringify(value));
+		},
+		500,
+		"Failed to save TechStore to localStorage",
+	),
 };
 
 /**
@@ -119,8 +92,6 @@ export interface TechStore {
 	clearAllCheckedModules: () => void;
 	/** Resets the entire module selection registry. */
 	clearAllModuleSelections: () => void;
-	/** Clears the status for a specific technology. */
-	clearBonusStatus: (tech: string) => void;
 
 	/**
 	 * Deselects all modules for a specific technology.
@@ -128,38 +99,16 @@ export interface TechStore {
 	 * @param {string} tech - The technology key.
 	 */
 	clearCheckedModules: (tech: string) => void;
-	/** Removes all module selections for a specific technology. */
-	clearModuleSelection: (tech: string) => void;
 	/** Purges all previous optimization results (max bonus and solved bonus). */
 	clearResult: () => void;
 	/** Purges all technology metadata, active groups, and module selections. */
 	clearTechGroups: () => void;
-	/**
-	 * Resets the maximum bonus value for a technology to zero.
-	 *
-	 * @param {string} tech - The technology key to clear.
-	 */
-	clearTechMaxBonus: (tech: string) => void;
 	/**
 	 * Atomically clears bonus status, max bonus, solved bonus, and solve method for a technology.
 	 *
 	 * @param tech - The Technology Category identifier to clear.
 	 */
 	clearTechResult: (tech: string) => void;
-	/**
-	 * Resets the solved bonus value for a technology to zero.
-	 *
-	 * @param {string} tech - The technology key to clear.
-	 */
-	clearTechSolvedBonus: (tech: string) => void;
-	/**
-	 * Clears the solver method record for a technology.
-	 *
-	 * @param {string} tech - The technology key to clear.
-	 */
-	clearTechSolveMethod: (tech: string) => void;
-	/** Retrieves the current status data for a technology. */
-	getBonusStatus: (tech: string) => BonusStatusData | null;
 	/** Retrieves the currently selected module IDs for a given technology. */
 	getModuleSelection: (tech: string) => null | string[];
 	/**
@@ -173,15 +122,10 @@ export interface TechStore {
 	/**
 	 * Initializes the entire technology store from API metadata.
 	 *
-	 * This method synchronizes initial module selections with the `ModuleSelectionStore`
-	 * to ensure persistent user preferences are respected.
-	 *
 	 * @param {Record<string, string>} colors - Tech-to-color mapping.
 	 * @param {Record<string, TechTreeItem[]>} techGroups - Tech-to-groups mapping.
 	 * @param {Record<string, string>} activeGroups - Tech-to-active-group-ID mapping.
 	 * @param {Record<string, string[]>} initialCheckedModules - Initial module selections.
-	 *
-	 * @see {@link useModuleSelectionStore}
 	 */
 	initializeTechTree: (
 		colors: { [key: string]: string },
@@ -192,18 +136,12 @@ export interface TechStore {
 	/** Whether all currently checked modules match the default checked modules for each technology's active group variant. */
 	isDefaultModuleSelection: boolean;
 	/**
-	 * @deprecated Use maxBonus.
-	 *
-	 * @type {Record<string, number>}
-	 */
-	max_bonus: { [key: string]: number };
-	/**
 	 * Mapping of technology keys to their theoretical maximum bonus.
 	 * @type {Record<string, number>}
 	 */
 	maxBonus: { [key: string]: number };
-	/** A mapping where keys are technology identifiers and values are arrays of selected module IDs. */
-	moduleSelections: Record<string, string[]>;
+	/** Atomically clears all technology metadata, selections, and solved results for a Platform Type switch. */
+	resetForPlatform: () => void;
 	/**
 	 * Atomically resets all solved results, bonus statuses, and checked modules in a single batch.
 	 *
@@ -219,8 +157,7 @@ export interface TechStore {
 	 *
 	 * @remarks
 	 * This action merges the saved `techState`, `bonusState`, and `moduleState` into the
-	 * store. It resolves legacy mappings (such as `moduleSelections` or `checkedModules`)
-	 * and synchronizes internal state aliases.
+	 * store, keeping fallback support for legacy `.nms` Build Files storing `moduleState.moduleSelections`.
 	 *
 	 * @param {object} params - The state components to restore.
 	 * @param {Record<string, unknown>} params.techState - The serialized main tech state (checkedModules, maxBonus, solvedBonus, solveMethod).
@@ -249,8 +186,6 @@ export interface TechStore {
 	 * @param {Record<string, string>} groups - Mapping of tech keys to their new active group identifiers.
 	 */
 	setActiveGroups: (groups: { [key: string]: string }) => void;
-	/** Sets the bonus status for a technology. */
-	setBonusStatus: (tech: string, data: BonusStatusData) => void;
 	/**
 	 * Functional update for a technology's checked modules.
 	 *
@@ -267,8 +202,6 @@ export interface TechStore {
 	 * @see {@link validateModuleSelections} for the validation rules logic.
 	 */
 	setCheckedModules: (tech: string, updater: (prev?: string[]) => string[]) => void;
-	/** Updates the selected modules for a specific technology. */
-	setModuleSelection: (tech: string, moduleIds: string[]) => void;
 	/**
 	 * Updates the global technology color registry.
 	 *
@@ -288,46 +221,13 @@ export interface TechStore {
 		initialCheckedModules: { [key: string]: string[] },
 	) => void;
 	/**
-	 * Sets the maximum bonus value for a technology.
-	 *
-	 * @param {string} tech - The technology key.
-	 * @param {number} bonus - The new maximum bonus value.
-	 */
-	setTechMaxBonus: (tech: string, bonus: number) => void;
-	/**
 	 * Atomically commits bonus status, max bonus, solved bonus, and solve method for a technology.
 	 *
 	 * @param tech - The Technology Category identifier.
 	 * @param result - The batched solve-result payload.
 	 */
 	setTechResult: (tech: string, result: TechResultUpdate) => void;
-	/**
-	 * Sets the solved bonus value for a technology.
-	 *
-	 * @param {string} tech - The technology key.
-	 * @param {number} bonus - The new solved bonus value.
-	 */
-	setTechSolvedBonus: (tech: string, bonus: number) => void;
-	/**
-	 * Sets the identifier for the solver method used for a technology.
-	 *
-	 * @param {string} tech - The technology key.
-	 * @param {string} method - The name of the solver method.
-	 */
-	setTechSolveMethod: (tech: string, method: string) => void;
 
-	/**
-	 * @deprecated Use solveMethod.
-	 *
-	 * @type {Record<string, string>}
-	 */
-	solve_method: { [key: string]: string };
-	/**
-	 * @deprecated Use solvedBonus.
-	 *
-	 * @type {Record<string, number>}
-	 */
-	solved_bonus: { [key: string]: number };
 	/**
 	 * Mapping of technology keys to the actual bonus achieved by the solver.
 	 * @type {Record<string, number>}
@@ -376,28 +276,12 @@ const computeIsDefaultModuleSelection = (state: TechStore): boolean => {
 };
 
 /**
- * Synchronizes snake_case result aliases without recomputing Module Selection defaults.
+ * Recomputes the derived `isDefaultModuleSelection` flag on the mutable draft.
  *
- * @param state - The mutable state draft.
- *
- * @returns Side-effects only.
+ * @param state - The mutable technology store state draft.
  */
-const syncResultAliases = (state: TechStore) => {
+const recomputeDefaultFlag = (state: TechStore) => {
 	if (!state) return;
-	if (state.maxBonus !== undefined) state.max_bonus = state.maxBonus;
-	if (state.solveMethod !== undefined) state.solve_method = state.solveMethod;
-	if (state.solvedBonus !== undefined) state.solved_bonus = state.solvedBonus;
-};
-
-/**
- * Helper to synchronize snake_case aliases and derived flags with camelCase fields.
- *
- * @param state - The mutable state draft.
- */
-const syncAliases = (state: TechStore) => {
-	if (!state) return;
-	syncResultAliases(state);
-	if (state.checkedModules !== undefined) state.moduleSelections = state.checkedModules;
 
 	if (state.techGroups !== undefined && state.checkedModules !== undefined) {
 		state.isDefaultModuleSelection = computeIsDefaultModuleSelection(state);
@@ -449,50 +333,33 @@ export const useTechStore = create<TechStore>()(
 			clearAllCheckedModules: () => {
 				set((state: TechStore) => {
 					state.checkedModules = computeDefaultCheckedModules(state);
-					syncAliases(state);
+					recomputeDefaultFlag(state);
 				});
 			},
 
 			clearAllModuleSelections: () => {
 				set((state) => {
 					state.checkedModules = {};
-					syncAliases(state);
-				});
-			},
-			clearBonusStatus: (tech) => {
-				set((state) => {
-					delete state.bonusStatus[tech];
+					recomputeDefaultFlag(state);
 				});
 			},
 			clearCheckedModules: (tech) =>
 				set((state: TechStore) => {
 					state.checkedModules[tech] = [];
-					syncAliases(state);
+					recomputeDefaultFlag(state);
 				}),
-			clearModuleSelection: (tech) => {
-				set((state) => {
-					delete state.checkedModules[tech];
-					syncAliases(state);
-				});
-			},
 			clearResult: () =>
 				set((state: TechStore) => {
 					state.maxBonus = {};
 					state.solvedBonus = {};
 					state.solveMethod = {};
-					syncResultAliases(state);
 				}),
 			clearTechGroups: () =>
 				set((state: TechStore) => {
 					state.activeGroups = {};
 					state.checkedModules = {};
 					state.techGroups = {};
-					syncAliases(state);
-				}),
-			clearTechMaxBonus: (tech) =>
-				set((state: TechStore) => {
-					state.maxBonus[tech] = 0;
-					syncResultAliases(state);
+					recomputeDefaultFlag(state);
 				}),
 			clearTechResult: (tech) =>
 				set((state: TechStore) => {
@@ -500,20 +367,8 @@ export const useTechStore = create<TechStore>()(
 					state.maxBonus[tech] = 0;
 					state.solvedBonus[tech] = 0;
 					delete state.solveMethod[tech];
-					syncResultAliases(state);
-				}),
-			clearTechSolvedBonus: (tech) =>
-				set((state: TechStore) => {
-					state.solvedBonus[tech] = 0;
-					syncResultAliases(state);
-				}),
-			clearTechSolveMethod: (tech) =>
-				set((state: TechStore) => {
-					delete state.solveMethod[tech];
-					syncResultAliases(state);
 				}),
 
-			getBonusStatus: (tech) => get().bonusStatus[tech] ?? null,
 			getModuleSelection: (tech) => get().checkedModules[tech] ?? null,
 			getTechColor: (tech) => get().techColors[tech],
 			initializeTechTree: (
@@ -527,13 +382,23 @@ export const useTechStore = create<TechStore>()(
 					state.checkedModules = initialCheckedModules;
 					state.techColors = colors;
 					state.techGroups = techGroups;
-					syncAliases(state);
+					recomputeDefaultFlag(state);
 				});
 			},
 			isDefaultModuleSelection: true,
-			max_bonus: {},
 			maxBonus: {},
-			moduleSelections: {},
+			resetForPlatform: () => {
+				set((state: TechStore) => {
+					state.activeGroups = {};
+					state.bonusStatus = {};
+					state.checkedModules = {};
+					state.isDefaultModuleSelection = true;
+					state.maxBonus = {};
+					state.solvedBonus = {};
+					state.solveMethod = {};
+					state.techGroups = {};
+				});
+			},
 			resetSession: () => {
 				set((state: TechStore) => {
 					state.bonusStatus = {};
@@ -541,7 +406,7 @@ export const useTechStore = create<TechStore>()(
 					state.solvedBonus = {};
 					state.solveMethod = {};
 					state.checkedModules = computeDefaultCheckedModules(state);
-					syncAliases(state);
+					recomputeDefaultFlag(state);
 				});
 			},
 			restoreTechState: (params) =>
@@ -557,27 +422,23 @@ export const useTechStore = create<TechStore>()(
 						string,
 						BonusStatusData
 					>;
+					// Keep fallback read of moduleState.moduleSelections for legacy .nms Build Files.
 					state.checkedModules = (techState.checkedModules
 						?? moduleState.moduleSelections
 						?? {}) as Record<string, string[]>;
 
-					syncAliases(state);
+					recomputeDefaultFlag(state);
 				}),
 			setActiveGroup: (tech, groupType) =>
 				set((state: TechStore) => {
 					state.activeGroups[tech] = groupType;
-					syncAliases(state);
+					recomputeDefaultFlag(state);
 				}),
 			setActiveGroups: (groups) =>
 				set((state: TechStore) => {
 					Object.assign(state.activeGroups, groups);
-					syncAliases(state);
+					recomputeDefaultFlag(state);
 				}),
-			setBonusStatus: (tech, data) => {
-				set((state) => {
-					state.bonusStatus[tech] = data;
-				});
-			},
 			setCheckedModules: (tech, updater) =>
 				set((state: TechStore) => {
 					const prev = state.checkedModules[tech] || [];
@@ -590,18 +451,11 @@ export const useTechStore = create<TechStore>()(
 					const modules = activeVariant ? activeVariant.modules : [];
 
 					state.checkedModules[tech] = validateModuleSelections(prev, updated, modules);
-					syncAliases(state);
+					recomputeDefaultFlag(state);
 				}),
-			setModuleSelection: (tech, moduleIds) => {
-				set((state) => {
-					state.checkedModules[tech] = moduleIds;
-					syncAliases(state);
-				});
-			},
 			setTechColors: (colors) =>
 				set((state: TechStore) => {
 					state.techColors = colors;
-					syncAliases(state);
 				}),
 			setTechGroups: (
 				techGroups: { [key: string]: TechTreeItem[] },
@@ -610,36 +464,16 @@ export const useTechStore = create<TechStore>()(
 				set((state: TechStore) => {
 					state.checkedModules = initialCheckedModules;
 					state.techGroups = techGroups;
-					syncAliases(state);
+					recomputeDefaultFlag(state);
 				});
 			},
-
-			setTechMaxBonus: (tech, bonus) =>
-				set((state: TechStore) => {
-					state.maxBonus[tech] = bonus;
-					syncResultAliases(state);
-				}),
 			setTechResult: (tech, result) =>
 				set((state: TechStore) => {
 					state.bonusStatus[tech] = result.bonusStatus;
 					state.maxBonus[tech] = result.maxBonus;
 					state.solvedBonus[tech] = result.solvedBonus;
 					state.solveMethod[tech] = result.solveMethod;
-					syncResultAliases(state);
 				}),
-			setTechSolvedBonus: (tech, bonus) =>
-				set((state: TechStore) => {
-					state.solvedBonus[tech] = bonus;
-					syncResultAliases(state);
-				}),
-			setTechSolveMethod: (tech, method) =>
-				set((state: TechStore) => {
-					state.solveMethod[tech] = method;
-					syncResultAliases(state);
-				}),
-			solve_method: {},
-			solved_bonus: {},
-
 			solvedBonus: {},
 			solveMethod: {},
 			techColors: {},
@@ -650,6 +484,7 @@ export const useTechStore = create<TechStore>()(
 			partialize: (state) => ({
 				bonusStatus: state.bonusStatus,
 				checkedModules: state.checkedModules,
+				solvedBonus: state.solvedBonus,
 			}),
 			storage: debouncedStorage,
 		},
@@ -658,51 +493,8 @@ export const useTechStore = create<TechStore>()(
 
 if (typeof window !== "undefined") {
 	const w = window as typeof window & {
-		useModuleSelectionStore?: {
-			getState: () => {
-				clearAllModuleSelections: () => void;
-				moduleSelections: Record<string, string[]>;
-				setModuleSelection: (tech: string, modules: string[]) => void;
-			};
-			setState: (updates: { moduleSelections?: Record<string, string[]> }) => void;
-		};
-		useTechBonusStore?: {
-			getState: () => {
-				bonusStatus: Record<string, BonusStatusData>;
-				clearAllBonusStatus: () => void;
-				setBonusStatus: (tech: string, bonus: BonusStatusData) => void;
-			};
-			setState: (updates: { bonusStatus?: Record<string, BonusStatusData> }) => void;
-		};
 		useTechStore?: typeof useTechStore;
 	};
 
 	w["useTechStore"] = useTechStore;
-
-	if (import.meta.env.VITE_E2E_TESTING) {
-		w["useModuleSelectionStore"] = {
-			getState: () => ({
-				clearAllModuleSelections: useTechStore.getState().clearAllModuleSelections,
-				moduleSelections: useTechStore.getState().checkedModules,
-				setModuleSelection: useTechStore.getState().setModuleSelection,
-			}),
-			setState: (updates: { moduleSelections?: Record<string, string[]> }) => {
-				if (updates.moduleSelections) {
-					useTechStore.setState({ checkedModules: updates.moduleSelections });
-				}
-			},
-		};
-		w["useTechBonusStore"] = {
-			getState: () => ({
-				bonusStatus: useTechStore.getState().bonusStatus,
-				clearAllBonusStatus: useTechStore.getState().clearAllBonusStatus,
-				setBonusStatus: useTechStore.getState().setBonusStatus,
-			}),
-			setState: (updates: { bonusStatus?: Record<string, BonusStatusData> }) => {
-				if (updates.bonusStatus) {
-					useTechStore.setState({ bonusStatus: updates.bonusStatus });
-				}
-			},
-		};
-	}
 }

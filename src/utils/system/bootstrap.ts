@@ -1,5 +1,6 @@
 import { UI_TIMING } from "@/constants";
 import { useGridStore } from "@/store/grid/gridStore";
+import { useUiStore } from "@/store/ui/uiStore";
 import { safeGetItem, safeRemoveItem, safeSetItem } from "@/utils/browser/environment";
 import { runWhenIdle } from "@/utils/system/idle";
 import { Logger } from "@/utils/system/monitoring";
@@ -53,6 +54,7 @@ function migrateTutorialKey() {
 	if (newTutorialVal !== "true" && oldTutorialVal === "true") {
 		safeSetItem(newTutorialKey, "true");
 		safeRemoveItem(oldTutorialKey);
+		useUiStore.setState({ tutorialFinished: true });
 	}
 }
 

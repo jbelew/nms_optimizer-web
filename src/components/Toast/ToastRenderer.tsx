@@ -1,9 +1,9 @@
 /**
- * Global toast notification management module.
+ * Global toast notification renderer module.
  *
  * @remarks
- * This module provides the `ToastRenderer` component, which serves as the
- * single mount point for all application-wide toasts.
+ * Provides {@link ToastRenderer}, the single mount point for displaying active
+ * notifications and handling global click/touch dismissal.
  *
  * @see {@link ToastRenderer}
  *
@@ -12,21 +12,23 @@
 
 import "./Toast.scss";
 
-import { useToast } from "@/hooks/useToast/useToast";
+import { useEffect } from "react";
 
 import { NmsToast } from "./Toast";
+import { closeToast, useToastStore } from "./toastStore";
 
 /**
- * A non-rendering observer component that manages the display of the active toast notification.
+ * Renders the active toast notification directly from {@link useToastStore}
+ * and attaches global click/touch dismissal listeners while open.
  *
  * @remarks
- * It listens to the `ToastContext` and renders a single `NmsToast` instance
- * when a configuration is present. This component should be mounted once at
- * the application's root to avoid multiple overlapping notification systems.
+ * Replaces the former `ToastProvider` Context wrapper so triggering a toast never
+ * re-renders unrelated notification callers across the workspace.
  *
- * @returns The rendered toast notification, or `null` if none are active.
+ * @returns The active {@link NmsToast} instance, or `null` when none is configured.
  *
- * @see {@link useToast}
+ * @see {@link useToastStore}
+ * @see {@link closeToast}
  * @see {@link NmsToast}
  *
  * @component
@@ -36,11 +38,31 @@ import { NmsToast } from "./Toast";
  * @example
  * ```tsx
  * <ToastRenderer />
- * // renders active toast from context
+ * // mounts ToastRenderer
  * ```
  */
 export const ToastRenderer = () => {
-	const { closeToast, isOpen, toastConfig } = useToast();
+	const isOpen = useToastStore((state) => state.isOpen);
+	const toastConfig = useToastStore((state) => state.toastConfig);
+
+	useEffect(() => {
+		if (!isOpen) return;
+
+		const handleGlobalDismiss = () => {
+			closeToast();
+		};
+
+		const timer = setTimeout(() => {
+			window.addEventListener("click", handleGlobalDismiss);
+			window.addEventListener("touchstart", handleGlobalDismiss);
+		}, 100);
+
+		return () => {
+			clearTimeout(timer);
+			window.removeEventListener("click", handleGlobalDismiss);
+			window.removeEventListener("touchstart", handleGlobalDismiss);
+		};
+	}, [isOpen]);
 
 	if (!toastConfig) {
 		return null;
@@ -51,7 +73,11 @@ export const ToastRenderer = () => {
 			description={toastConfig.description}
 			duration={toastConfig.duration}
 			key={toastConfig.id}
-			onOpenChange={closeToast}
+			onOpenChange={(open) => {
+				if (!open) {
+					closeToast();
+				}
+			}}
 			open={isOpen}
 			title={toastConfig.title}
 			variant={toastConfig.variant}

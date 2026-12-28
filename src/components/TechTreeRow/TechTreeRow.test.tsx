@@ -1,17 +1,16 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type * as useOptimizeModule from "@/hooks/useOptimize/useOptimize";
 import type { GridStore } from "@/store/grid/gridStore";
 import type { BonusStatusData, TechStore } from "@/store/tech/techStore";
-import type { ModuleSelectionDialogState } from "@/store/ui/uiStore";
+import type { UiStore } from "@/store/ui/uiStore";
 import type { TechTreeRowProps } from "@/types/props";
-import { useOptimize } from "@/hooks/useOptimize/useOptimize";
 import { useGridStore } from "@/store/grid/gridStore";
 import { sessionCoordinator } from "@/store/sessionCoordinator";
 import { useTechStore } from "@/store/tech/techStore";
-import { useModuleSelectionDialogStore } from "@/store/ui/uiStore";
+import { useUiStore } from "@/store/ui/uiStore";
 import { sendDeferredEvent } from "@/utils/analytics/tracking";
+import { optimizationSolver } from "@/utils/optimization/optimizationSolver";
 
 import { TechTreeRow } from "./TechTreeRow";
 
@@ -19,23 +18,27 @@ import { TechTreeRow } from "./TechTreeRow";
 vi.mock("@/store/grid/gridStore", () => ({ useGridStore: vi.fn() }));
 vi.mock("@/store/tech/techStore", () => ({ useTechStore: vi.fn() }));
 vi.mock("@/store/ui/uiStore", () => ({
-	useModuleSelectionDialogStore: vi.fn(),
+	useUiStore: vi.fn(),
 }));
 vi.mock("@/utils/analytics/tracking", () => ({
 	sendDeferredEvent: vi.fn(),
 	sendEvent: vi.fn(),
 	syncAnalyticsPlatformProperty: vi.fn(),
 }));
-vi.mock("@/hooks/useOptimize/useOptimize", async (importOriginal) => {
-	const actual = await importOriginal<typeof useOptimizeModule>();
+vi.mock("@/utils/optimization/optimizationSolver", () => ({
+	optimizationSolver: {
+		cancelOptimization: vi.fn(),
+		clearOptimizationWarning: vi.fn(),
+		forceCurrentWarningOptimize: vi.fn(),
+		optimize: vi.fn().mockResolvedValue(undefined),
+	},
+	resolveAnalyticsTechName: (
+		tech: string,
+		checkedModules: Record<string, string[] | undefined>,
+	) => (tech === "pulse" && checkedModules[tech]?.includes("PC") ? "photonix" : tech),
+}));
 
-	return {
-		...actual,
-		useOptimize: vi.fn(),
-	};
-});
-
-vi.mock("@/components/ConditionalTooltip/ConditionalTooltip", () => ({
+vi.mock("@/components/Tooltip/ConditionalTooltip", () => ({
 	ConditionalTooltip: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
@@ -57,8 +60,8 @@ vi.mock("react-i18next", () => ({
 
 const mockUseGridStore = vi.mocked(useGridStore);
 const mockUseTechStore = vi.mocked(useTechStore);
-const mockUseModuleSelectionDialogStore = vi.mocked(useModuleSelectionDialogStore);
-const mockUseOptimize = vi.mocked(useOptimize);
+const mockUseUiStore = vi.mocked(useUiStore);
+const mockOptimize = vi.mocked(optimizationSolver.optimize);
 
 const defaultProps: TechTreeRowProps = {
 	tech: "testTech",
@@ -70,20 +73,18 @@ const renderWithProviders = (ui: React.ReactElement) => {
 	return render(ui);
 };
 
+const mockClearHoveredTech = vi.fn();
 const mockResetGridTech = vi.fn();
-const mockClearTechMaxBonus = vi.fn();
-const mockClearTechSolvedBonus = vi.fn();
 const mockOpenDialog = vi.fn();
+const mockSetHoveredTech = vi.fn();
 
-const setupMocks = (hasTechInGrid: boolean, solving = false, isGridFull = false) => {
-	mockUseOptimize.mockReturnValue({
-		clearPatternNoFitTech: vi.fn(),
-		gridContainerRef: { current: null },
-		handleForceCurrentPnfOptimize: vi.fn(),
-		handleOptimize: vi.fn(),
-		patternNoFitTech: null,
-		solving,
-	});
+const setupMocks = (
+	hasTechInGrid: boolean,
+	solving = false,
+	isGridFull = false,
+	hoveredGridTech: null | string = null,
+) => {
+	mockOptimize.mockResolvedValue(undefined);
 
 	const gridState: Partial<GridStore> = {
 		activeTechs: hasTechInGrid ? new Set(["testTech"]) : new Set(),
@@ -97,12 +98,8 @@ const setupMocks = (hasTechInGrid: boolean, solving = false, isGridFull = false)
 
 	mockUseTechStore.mockImplementation((selector?: (state: TechStore) => unknown) => {
 		const state: Partial<TechStore> = {
+			bonusStatus: {},
 			checkedModules: { testTech: ["module1"] },
-			clearBonusStatus: vi.fn(),
-			clearTechMaxBonus: mockClearTechMaxBonus,
-			clearTechSolvedBonus: mockClearTechSolvedBonus,
-			clearTechSolveMethod: vi.fn(),
-			getBonusStatus: vi.fn(() => null),
 			maxBonus: {},
 			solvedBonus: {},
 			techGroups: {
@@ -137,18 +134,17 @@ const setupMocks = (hasTechInGrid: boolean, solving = false, isGridFull = false)
 		return selector ? selector(state as TechStore) : (state as TechStore);
 	});
 
-	mockUseModuleSelectionDialogStore.mockImplementation(
-		(selector?: (state: ModuleSelectionDialogState) => unknown) => {
-			const state: ModuleSelectionDialogState = {
-				closeDialog: vi.fn(),
-				isOpen: false,
-				openDialog: mockOpenDialog,
-				selectedTechData: null,
-			};
+	mockUseUiStore.mockImplementation((selector?: (state: UiStore) => unknown) => {
+		const state = {
+			clearHoveredTech: mockClearHoveredTech,
+			hoveredGridTech,
+			openModuleSelectionDialog: mockOpenDialog,
+			optimizeStatus: solving ? { progress: 0, type: "solving" } : { type: "idle" },
+			setHoveredTech: mockSetHoveredTech,
+		} as unknown as UiStore;
 
-			return selector ? selector(state) : state;
-		},
-	);
+		return selector ? selector(state) : state;
+	});
 };
 
 describe("TechTreeRow", () => {
@@ -190,8 +186,8 @@ describe("TechTreeRow", () => {
 		setupMocks(false);
 		mockUseTechStore.mockImplementation((selector?: (state: TechStore) => unknown) => {
 			const state: Partial<TechStore> = {
+				bonusStatus: {},
 				checkedModules: {},
-				getBonusStatus: vi.fn(() => null),
 				solvedBonus: {},
 				techGroups: {},
 			};
@@ -217,16 +213,9 @@ describe("TechTreeRow", () => {
 	});
 
 	it("should call handleOptimize when the solve button is clicked", () => {
-		const handleOptimizeMock = vi.fn();
+		const handleOptimizeMock = vi.fn().mockResolvedValue(undefined);
 		setupMocks(false);
-		mockUseOptimize.mockReturnValue({
-			clearPatternNoFitTech: vi.fn(),
-			gridContainerRef: { current: null },
-			handleForceCurrentPnfOptimize: vi.fn(),
-			handleOptimize: handleOptimizeMock,
-			patternNoFitTech: null,
-			solving: false,
-		});
+		mockOptimize.mockImplementation(handleOptimizeMock);
 
 		renderWithProviders(<TechTreeRow {...defaultProps} />);
 
@@ -278,16 +267,9 @@ describe("TechTreeRow", () => {
 	});
 
 	it("should initiate solve transition without executing synchronous layout queries", () => {
-		const handleOptimizeMock = vi.fn();
+		const handleOptimizeMock = vi.fn().mockResolvedValue(undefined);
 		setupMocks(false);
-		mockUseOptimize.mockReturnValue({
-			clearPatternNoFitTech: vi.fn(),
-			gridContainerRef: { current: null },
-			handleForceCurrentPnfOptimize: vi.fn(),
-			handleOptimize: handleOptimizeMock,
-			patternNoFitTech: null,
-			solving: false,
-		});
+		mockOptimize.mockImplementation(handleOptimizeMock);
 
 		const scrollToMock = vi.fn();
 		Object.defineProperty(window, "scrollTo", {
@@ -320,10 +302,8 @@ describe("TechTreeRow", () => {
 		setupMocks(false);
 		mockUseTechStore.mockImplementation((selector?: (state: TechStore) => unknown) => {
 			const state: Partial<TechStore> = {
+				bonusStatus: {},
 				checkedModules: { testTech: ["module1", "module2"] },
-				clearTechMaxBonus: mockClearTechMaxBonus,
-				clearTechSolvedBonus: mockClearTechSolvedBonus,
-				getBonusStatus: vi.fn(() => null),
 				maxBonus: {},
 				solvedBonus: {},
 				techGroups: {
@@ -400,10 +380,8 @@ describe("TechTreeRow", () => {
 		const mockValidStatus: BonusStatusData = { icon: "check", percent: 0 };
 		mockUseTechStore.mockImplementation((selector?: (state: TechStore) => unknown) => {
 			const state: Partial<TechStore> = {
+				bonusStatus: { testTech: mockValidStatus },
 				checkedModules: { testTech: ["module1"] },
-				clearTechMaxBonus: mockClearTechMaxBonus,
-				clearTechSolvedBonus: mockClearTechSolvedBonus,
-				getBonusStatus: vi.fn((): BonusStatusData | null => mockValidStatus),
 				maxBonus: { testTech: 100 },
 				solvedBonus: { testTech: 100 },
 				techGroups: {
@@ -451,10 +429,8 @@ describe("TechTreeRow", () => {
 		const mockValidStatus: BonusStatusData = { icon: "check", percent: 0 };
 		mockUseTechStore.mockImplementation((selector?: (state: TechStore) => unknown) => {
 			const state: Partial<TechStore> = {
+				bonusStatus: { testTech: mockValidStatus },
 				checkedModules: { testTech: ["module1", "module2"] },
-				clearTechMaxBonus: mockClearTechMaxBonus,
-				clearTechSolvedBonus: mockClearTechSolvedBonus,
-				getBonusStatus: vi.fn((): BonusStatusData | null => mockValidStatus),
 				maxBonus: { testTech: 100 },
 				solvedBonus: { testTech: 100 },
 				techGroups: {
@@ -509,5 +485,126 @@ describe("TechTreeRow", () => {
 		expect(
 			screen.getByRole("button", { name: "techTree.tooltips.validSolve" }),
 		).toBeInTheDocument();
+	});
+
+	it("should render BonusStatusIcon for multi-module tech group when bonusStatus is hydrated from legacy localStorage without solvedBonus", () => {
+		setupMocks(true);
+		const mockValidStatus: BonusStatusData = { icon: "check", percent: 0 };
+		mockUseTechStore.mockImplementation((selector?: (state: TechStore) => unknown) => {
+			const state: Partial<TechStore> = {
+				bonusStatus: { testTech: mockValidStatus },
+				checkedModules: { testTech: ["module1", "module2"] },
+				maxBonus: {},
+				solvedBonus: {},
+				techGroups: {
+					testTech: [
+						{
+							color: "blue",
+							image: null,
+							key: "testTech",
+							label: "Test Tech Group",
+							module_count: 2,
+							modules: [
+								{
+									active: false,
+									adjacency: "",
+									adjacency_bonus: 0,
+									bonus: 0,
+									id: "module1",
+									image: "",
+									label: "Module 1",
+									sc_eligible: false,
+									supercharged: false,
+									tech: "testTech",
+									type: "",
+									value: 0,
+								},
+								{
+									active: false,
+									adjacency: "",
+									adjacency_bonus: 0,
+									bonus: 0,
+									id: "module2",
+									image: "",
+									label: "Module 2",
+									sc_eligible: false,
+									supercharged: false,
+									tech: "testTech",
+									type: "",
+									value: 0,
+								},
+							],
+							type: "normal",
+						},
+					],
+				},
+			};
+
+			return selector ? selector(state as TechStore) : (state as TechStore);
+		});
+
+		renderWithProviders(<TechTreeRow {...defaultProps} />);
+
+		expect(
+			screen.getByRole("button", { name: "techTree.tooltips.validSolve" }),
+		).toBeInTheDocument();
+	});
+
+	describe("Sidebar-to-grid hover cross-highlighting", () => {
+		it("sets hoveredTech on non-touch pointerEnter and clears on pointerLeave when tech is in grid", () => {
+			setupMocks(true);
+			const { container } = renderWithProviders(<TechTreeRow {...defaultProps} />);
+			const row = container.querySelector(".optimizationButton")!;
+
+			fireEvent.pointerEnter(row, { pointerType: "mouse" });
+			expect(mockSetHoveredTech).toHaveBeenCalledWith("testTech");
+
+			fireEvent.pointerLeave(row);
+			expect(mockClearHoveredTech).toHaveBeenCalledWith("testTech");
+		});
+
+		it("does not set hoveredTech when tech is not in grid, when solving, or on touch pointer events", () => {
+			setupMocks(false);
+			const { container, rerender } = renderWithProviders(<TechTreeRow {...defaultProps} />);
+			const row = container.querySelector(".optimizationButton")!;
+
+			fireEvent.pointerEnter(row, { pointerType: "mouse" });
+			expect(mockSetHoveredTech).not.toHaveBeenCalled();
+
+			setupMocks(true, true);
+			rerender(<TechTreeRow {...defaultProps} />);
+			fireEvent.pointerEnter(row, { pointerType: "mouse" });
+			expect(mockSetHoveredTech).not.toHaveBeenCalled();
+
+			setupMocks(true, false);
+			rerender(<TechTreeRow {...defaultProps} />);
+			fireEvent.pointerEnter(row, { pointerType: "touch" });
+			expect(mockSetHoveredTech).not.toHaveBeenCalled();
+		});
+
+		it("applies techRow--placed when in grid and techRow--highlighted when hoveredGridTech matches", () => {
+			setupMocks(false, false, false, null);
+			const first = renderWithProviders(<TechTreeRow {...defaultProps} />);
+			expect(first.container.querySelector(".techRow")).not.toHaveClass("techRow--placed");
+			expect(first.container.querySelector(".techRow")).not.toHaveClass(
+				"techRow--highlighted",
+			);
+			first.unmount();
+
+			setupMocks(true, false, false, "otherTech");
+			const second = renderWithProviders(<TechTreeRow {...defaultProps} />);
+			expect(second.container.querySelector(".techRow")).toHaveClass("techRow--placed");
+			expect(second.container.querySelector(".techRow")).not.toHaveClass(
+				"techRow--highlighted",
+			);
+			second.unmount();
+
+			setupMocks(true, false, false, "testTech");
+			const third = renderWithProviders(<TechTreeRow {...defaultProps} />);
+			expect(third.container.querySelector(".techRow")).toHaveClass(
+				"techRow--placed",
+				"techRow--highlighted",
+			);
+		});
 	});
 });

@@ -5,10 +5,9 @@ import { I18nextProvider } from "react-i18next";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { registerToolbarForceShow } from "@/hooks/useScrollGridIntoView/useScrollGridIntoView";
 import i18n from "@/test/i18n";
 import { sendDeferredEvent } from "@/utils/analytics/tracking";
-import { DialogProvider } from "@/utils/system/dialogUtils";
+import { registerToolbarForceShow } from "@/utils/browser/scrollGridIntoView";
 
 import { MobileToolbar } from "./MobileToolbar";
 
@@ -24,7 +23,7 @@ vi.mock("@/utils/analytics/tracking", () => ({
 	syncAnalyticsPlatformProperty: vi.fn(),
 }));
 
-vi.mock("@/hooks/useScrollGridIntoView/useScrollGridIntoView", () => ({
+vi.mock("@/utils/browser/scrollGridIntoView", () => ({
 	registerToolbarForceShow: vi.fn(),
 }));
 
@@ -64,12 +63,13 @@ vi.mock("@/components/LanguageSelector/LanguageSelector", () => ({
 }));
 
 vi.mock("@/store/ui/uiStore", () => ({
-	useA11yStore: () => ({
-		a11yMode: false,
-		toggleA11yMode: vi.fn(),
-	}),
-	useOptimizeStore: vi.fn((selector) =>
-		selector({ status: solvingState ? { progress: 0, type: "solving" } : { type: "idle" } }),
+	useUiStore: vi.fn((selector) =>
+		selector({
+			a11yMode: false,
+			openShareDialog: vi.fn(),
+			optimizeStatus: solvingState ? { progress: 0, type: "solving" } : { type: "idle" },
+			toggleA11yMode: vi.fn(),
+		}),
 	),
 }));
 
@@ -83,12 +83,10 @@ const renderToolbar = (initialEntry = "/") =>
 	render(
 		<I18nextProvider i18n={i18n}>
 			<MemoryRouter initialEntries={[initialEntry]}>
-				<DialogProvider>
-					<Theme>
-						<MobileToolbar />
-						<LocationDisplay />
-					</Theme>
-				</DialogProvider>
+				<Theme>
+					<MobileToolbar />
+					<LocationDisplay />
+				</Theme>
 			</MemoryRouter>
 		</I18nextProvider>,
 	);

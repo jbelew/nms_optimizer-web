@@ -26,15 +26,15 @@ import { IconButton } from "@radix-ui/themes";
 import { useTranslation } from "react-i18next";
 
 import { LanguageSelector } from "@/components/LanguageSelector/LanguageSelector";
+import { RoutedDialogLink } from "@/components/RoutedDialogLink/RoutedDialogLink";
 import { useBuildFileManager } from "@/hooks/useBuildFileManager/useBuildFileManager";
-import { registerToolbarForceShow } from "@/hooks/useScrollGridIntoView/useScrollGridIntoView";
 import { useScrollHide } from "@/hooks/useScrollHide/useScrollHide";
 import { usePlatformStore } from "@/store/app/platformStore";
 import { useGridStore } from "@/store/grid/gridStore";
 import { sessionCoordinator } from "@/store/sessionCoordinator";
-import { useA11yStore, useOptimizeStore } from "@/store/ui/uiStore";
+import { useUiStore } from "@/store/ui/uiStore";
 import { sendDeferredEvent } from "@/utils/analytics/tracking";
-import { isPlainLeftClick, useDialog } from "@/utils/system/dialogUtils";
+import { registerToolbarForceShow } from "@/utils/browser/scrollGridIntoView";
 
 /**
  * A responsive toolbar designed for mobile devices.
@@ -48,7 +48,7 @@ import { isPlainLeftClick, useDialog } from "@/utils/system/dialogUtils";
  * @returns The rendered mobile toolbar.
  *
  * @see {@link LanguageSelector}
- * @see {@link useA11yStore}
+ * @see {@link useUiStore}
  * @see {@link useGridStore}
  * @see {@link useBuildFileManager}
  * @see {@link ./MobileToolbar.test.tsx Unit Tests}
@@ -66,11 +66,12 @@ import { isPlainLeftClick, useDialog } from "@/utils/system/dialogUtils";
  */
 export const MobileToolbar: React.FC = () => {
 	const { t } = useTranslation();
-	const { getDialogHref, openDialog } = useDialog();
-	const { a11yMode, toggleA11yMode } = useA11yStore();
+	const openShareDialog = useUiStore((state) => state.openShareDialog);
+	const a11yMode = useUiStore((state) => state.a11yMode);
+	const toggleA11yMode = useUiStore((state) => state.toggleA11yMode);
 	const isSharedGrid = useGridStore((state) => state.isSharedGrid);
 	const hasModulesInGrid = useGridStore((state) => state.hasModulesInGrid);
-	const solving = useOptimizeStore((state) => state.status.type === "solving");
+	const solving = useUiStore((state) => state.optimizeStatus.type === "solving");
 	const { forceShow, isVisible, toolbarRef } = useScrollHide(80);
 	const { handleLoadBuild, handleSaveBuild, isLoadPending, isSavePending } =
 		useBuildFileManager();
@@ -88,7 +89,7 @@ export const MobileToolbar: React.FC = () => {
 	const handleShareClick = () => {
 		startShareTransition(() => {
 			const shareUrl = sessionCoordinator.getShareUrl();
-			openDialog(null, { shareUrl });
+			openShareDialog(shareUrl);
 		});
 		sendDeferredEvent({
 			action: "share",
@@ -173,18 +174,12 @@ export const MobileToolbar: React.FC = () => {
 					size="2"
 					variant="soft"
 				>
-					<a
+					<RoutedDialogLink
 						aria-label={t("buttons.changelog") ?? ""}
-						href={getDialogHref("changelog")}
-						onClick={(event) => {
-							if (isPlainLeftClick(event)) {
-								event.preventDefault();
-								openDialog("changelog");
-							}
-						}}
+						dialog="changelog"
 					>
 						<CounterClockwiseClockIcon className="h-4 w-4" />
-					</a>
+					</RoutedDialogLink>
 				</IconButton>
 
 				<IconButton
@@ -192,18 +187,12 @@ export const MobileToolbar: React.FC = () => {
 					size="2"
 					variant="soft"
 				>
-					<a
+					<RoutedDialogLink
 						aria-label={t("buttons.userStats") ?? ""}
-						href={getDialogHref("userstats")}
-						onClick={(event) => {
-							if (isPlainLeftClick(event)) {
-								event.preventDefault();
-								openDialog("userstats");
-							}
-						}}
+						dialog="userstats"
 					>
 						<PieChartIcon className="h-4 w-4" />
-					</a>
+					</RoutedDialogLink>
 				</IconButton>
 
 				{/* Focus Mode switch */}

@@ -8,7 +8,6 @@ import { useBreakpoint } from "@/hooks/useBreakpoint/useBreakpoint";
 import { useGridStore } from "@/store/grid/gridStore";
 import i18n from "@/test/i18n";
 import { sendDeferredEvent } from "@/utils/analytics/tracking";
-import { DialogProvider } from "@/utils/system/dialogUtils";
 
 import AppHeader from "./AppHeader";
 
@@ -43,12 +42,10 @@ describe("AppHeader", () => {
 		render(
 			<I18nextProvider i18n={i18n}>
 				<MemoryRouter initialEntries={[initialEntry]}>
-					<DialogProvider>
-						<Theme>
-							<AppHeader />
-							<LocationDisplay />
-						</Theme>
-					</DialogProvider>
+					<Theme>
+						<AppHeader />
+						<LocationDisplay />
+					</Theme>
 				</MemoryRouter>
 			</I18nextProvider>,
 		);

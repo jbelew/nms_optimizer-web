@@ -23,12 +23,10 @@ vi.mock("@/hooks/useBreakpoint/useBreakpoint", () => ({
 	useBreakpoint: vi.fn(),
 }));
 
-vi.mock("@/hooks/useToast/useToast", () => ({
-	useToast: () => ({
-		showError: vi.fn(),
-		showInfo: mockShowInfo,
-		showSuccess: vi.fn(),
-	}),
+vi.mock("@/components/Toast/toastStore", () => ({
+	showError: vi.fn(),
+	showInfo: mockShowInfo,
+	showSuccess: vi.fn(),
 }));
 
 vi.mock("@/hooks/useUrlSync/useUrlSync", () => ({

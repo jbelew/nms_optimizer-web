@@ -3,18 +3,18 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen } from "storybook/test";
 
 import type { TechTreeItem } from "@/types/tech";
-import { fetchTechTree } from "@/hooks/useTechTree/useTechTree";
+import { fetchTechTreeAsync } from "@/hooks/useTechTree/useTechTree";
 import { usePlatformStore } from "@/store/app/platformStore";
 import { useGridStore } from "@/store/grid/gridStore";
 import { useTechStore } from "@/store/tech/techStore";
-import { useModuleSelectionDialogStore } from "@/store/ui/uiStore";
+import { useUiStore } from "@/store/ui/uiStore";
 
 import { ModuleSelectionDialog } from "./ModuleSelectionDialog";
 
 const createTechTreeLoader =
 	(platform: "corvette" | "standard", section: "Hyperdrive" | "Utilities", techKey: string) =>
 	async () => {
-		const techTree = await fetchTechTree(platform);
+		const techTree = await fetchTechTreeAsync(platform);
 		const categoryList = (techTree[section] as TechTreeItem[] | undefined) ?? [];
 		const techItem = categoryList.find((t) => t.key === techKey) ?? categoryList[0];
 		const initialChecked = techItem?.modules.filter((m) => m.checked).map((m) => m.id) ?? [];
@@ -50,8 +50,8 @@ const meta: Meta<typeof ModuleSelectionDialog> = {
 					checkedModules: { [techItem.key]: initialChecked },
 					techGroups: { [techItem.key]: [techItem] },
 				});
-				useModuleSelectionDialogStore.setState({
-					isOpen: true,
+				useUiStore.setState({
+					isModuleSelectionDialogOpen: true,
 					selectedTechData: {
 						tech: techItem.key,
 						techColor: techItem.color,

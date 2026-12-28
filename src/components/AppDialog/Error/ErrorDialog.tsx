@@ -5,7 +5,7 @@ import { Trans, useTranslation } from "react-i18next";
 
 import AppDialog from "@/components/AppDialog/Base/AppDialog";
 import { ErrorDisplay } from "@/components/ErrorBoundary/ErrorBoundary";
-import { useOptimizeStore } from "@/store/ui/uiStore";
+import { useUiStore } from "@/store/ui/uiStore";
 import { buildExceptionEvent, sendEvent } from "@/utils/analytics/tracking";
 
 /**
@@ -31,7 +31,7 @@ interface ErrorDialogProps {
  *
  * @remarks
  * This component is designed to be rendered at the root level of the application.
- * It listens to the global error state from `useOptimizeStore`, renders a user-friendly
+ * It listens to the global error state from `useUiStore`, renders a user-friendly
  * disruption message marked `data-nosnippet` with GitHub issue reporting links, displays
  * stack details via {@link ErrorDisplay}, and triggers automated error analytics. It also
  * accepts props for controlled use in testing and Storybook.
@@ -40,7 +40,7 @@ interface ErrorDialogProps {
  *
  * @see {@link ErrorDialogProps}
  * @see {@link sendEvent}
- * @see {@link useOptimizeStore}
+ * @see {@link useUiStore}
  * @see {@link AppDialog}
  * @see {@link ErrorDisplay}
  * @see {@link ./ErrorDialog.test.tsx Unit Tests}
@@ -58,8 +58,8 @@ interface ErrorDialogProps {
  */
 export const ErrorDialog: FC<ErrorDialogProps> = ({ isOpen: propIsOpen, onClose: propOnClose }) => {
 	const { t } = useTranslation();
-	const status = useOptimizeStore((s) => s.status);
-	const setShowError = useOptimizeStore((s) => s.setShowError);
+	const status = useUiStore((s) => s.optimizeStatus);
+	const setShowError = useUiStore((s) => s.setShowError);
 
 	const isError = propIsOpen ?? status.type === "error";
 	const error = status.type === "error" ? status.details : null;

@@ -6,9 +6,9 @@ import { Button, Flex, Separator } from "@radix-ui/themes";
 import { Trans, useTranslation } from "react-i18next";
 
 import Buymeacoffee from "@/components/BuyMeACoffee/BuyMeACoffee";
+import { RoutedDialogLink } from "@/components/RoutedDialogLink/RoutedDialogLink";
 import { build, getBuildDate } from "@/routeConfig";
 import { sendDeferredEvent } from "@/utils/analytics/tracking";
-import { isPlainLeftClick, useDialog } from "@/utils/system/dialogUtils";
 
 /**
  * Props for the {@link AppFooter} component.
@@ -59,7 +59,6 @@ const AppFooter: React.FC<AppFooterProps> = ({
 	buildVersion = build,
 }) => {
 	const { i18n, t } = useTranslation();
-	const { getDialogHref, openDialog } = useDialog();
 
 	const trackOutboundLink = (itemId: string) => {
 		sendDeferredEvent({
@@ -141,18 +140,12 @@ const AppFooter: React.FC<AppFooterProps> = ({
 						{t("footer.license")}
 					</a>{" "}
 					•{" "}
-					<a
+					<RoutedDialogLink
 						className="app-footer__link"
-						href={getDialogHref("privacy")}
-						onClick={(event) => {
-							if (isPlainLeftClick(event)) {
-								event.preventDefault();
-								openDialog("privacy");
-							}
-						}}
+						dialog="privacy"
 					>
 						{t("buttons.privacy")}
-					</a>{" "}
+					</RoutedDialogLink>{" "}
 					• {t("footer.buildLabel")} {buildVersion}{" "}
 					{buildDate && `(${new Date(buildDate).toLocaleString()})`}
 				</div>

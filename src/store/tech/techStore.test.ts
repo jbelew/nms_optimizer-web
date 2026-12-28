@@ -24,26 +24,21 @@ describe("TechStore", () => {
 		expect(checkedModules).toEqual({});
 	});
 
-	it("should set and clear max bonus for a tech", () => {
-		const { clearTechMaxBonus, setTechMaxBonus } = useTechStore.getState();
-		setTechMaxBonus("test-tech", 100);
+	it("should set and clear tech result atomically", () => {
+		const { clearTechResult, setTechResult } = useTechStore.getState();
+		setTechResult("test-tech", {
+			bonusStatus: { icon: "check", percent: 100 },
+			maxBonus: 100,
+			solvedBonus: 90,
+			solveMethod: "test-method",
+		});
 		expect(useTechStore.getState().maxBonus["test-tech"]).toBe(100);
-		clearTechMaxBonus("test-tech");
-		expect(useTechStore.getState().maxBonus["test-tech"]).toBe(0);
-	});
-
-	it("should set and clear solved bonus for a tech", () => {
-		const { clearTechSolvedBonus, setTechSolvedBonus } = useTechStore.getState();
-		setTechSolvedBonus("test-tech", 90);
 		expect(useTechStore.getState().solvedBonus["test-tech"]).toBe(90);
-		clearTechSolvedBonus("test-tech");
-		expect(useTechStore.getState().solvedBonus["test-tech"]).toBe(0);
-	});
-
-	it("should set solve method for a tech", () => {
-		const { setTechSolveMethod } = useTechStore.getState();
-		setTechSolveMethod("test-tech", "test-method");
 		expect(useTechStore.getState().solveMethod["test-tech"]).toBe("test-method");
+		clearTechResult("test-tech");
+		expect(useTechStore.getState().maxBonus["test-tech"]).toBe(0);
+		expect(useTechStore.getState().solvedBonus["test-tech"]).toBe(0);
+		expect(useTechStore.getState().solveMethod["test-tech"]).toBeUndefined();
 	});
 
 	it("should set and get tech colors", () => {
@@ -71,9 +66,13 @@ describe("TechStore", () => {
 	});
 
 	it("should clear result", () => {
-		const { clearResult, setTechMaxBonus, setTechSolvedBonus } = useTechStore.getState();
-		setTechMaxBonus("test-tech", 100);
-		setTechSolvedBonus("test-tech", 90);
+		const { clearResult, setTechResult } = useTechStore.getState();
+		setTechResult("test-tech", {
+			bonusStatus: { icon: "check", percent: 90 },
+			maxBonus: 100,
+			solvedBonus: 90,
+			solveMethod: "test-method",
+		});
 		clearResult();
 		expect(useTechStore.getState().maxBonus).toEqual({});
 		expect(useTechStore.getState().solvedBonus).toEqual({});
@@ -182,17 +181,18 @@ describe("TechStore", () => {
 		expect(useTechStore.getState().checkedModules).toEqual(initialChecked);
 	});
 
-	it("should synchronize snake_case aliases correctly via syncAliases", () => {
-		const { setTechMaxBonus, setTechSolvedBonus, setTechSolveMethod } = useTechStore.getState();
+	it("should store canonical camelCase solve result fields via setTechResult", () => {
+		const { setTechResult } = useTechStore.getState();
 
-		setTechMaxBonus("test-tech", 500);
-		expect(useTechStore.getState().max_bonus["test-tech"]).toBe(500);
-
-		setTechSolvedBonus("test-tech", 450);
-		expect(useTechStore.getState().solved_bonus["test-tech"]).toBe(450);
-
-		setTechSolveMethod("test-tech", "annealing");
-		expect(useTechStore.getState().solve_method["test-tech"]).toBe("annealing");
+		setTechResult("test-tech", {
+			bonusStatus: { icon: "check", percent: 90 },
+			maxBonus: 500,
+			solvedBonus: 450,
+			solveMethod: "annealing",
+		});
+		expect(useTechStore.getState().maxBonus["test-tech"]).toBe(500);
+		expect(useTechStore.getState().solvedBonus["test-tech"]).toBe(450);
+		expect(useTechStore.getState().solveMethod["test-tech"]).toBe("annealing");
 	});
 
 	it("should clear all checked modules and reset to default tree selections", () => {
@@ -1105,11 +1105,8 @@ describe("TechStore", () => {
 					percent: 5,
 				});
 				expect(useTechStore.getState().maxBonus["pulse"]).toBe(105);
-				expect(useTechStore.getState().max_bonus["pulse"]).toBe(105);
 				expect(useTechStore.getState().solvedBonus["pulse"]).toBe(102);
-				expect(useTechStore.getState().solved_bonus["pulse"]).toBe(102);
 				expect(useTechStore.getState().solveMethod["pulse"]).toBe("Simulated Annealing");
-				expect(useTechStore.getState().solve_method["pulse"]).toBe("Simulated Annealing");
 
 				listener.mockClear();
 
@@ -1118,13 +1115,53 @@ describe("TechStore", () => {
 				expect(listener).toHaveBeenCalledTimes(1);
 				expect(useTechStore.getState().bonusStatus["pulse"]).toBeUndefined();
 				expect(useTechStore.getState().maxBonus["pulse"]).toBe(0);
-				expect(useTechStore.getState().max_bonus["pulse"]).toBe(0);
 				expect(useTechStore.getState().solvedBonus["pulse"]).toBe(0);
-				expect(useTechStore.getState().solved_bonus["pulse"]).toBe(0);
 				expect(useTechStore.getState().solveMethod["pulse"]).toBeUndefined();
-				expect(useTechStore.getState().solve_method["pulse"]).toBeUndefined();
 			} finally {
 				unsubscribe();
+			}
+		});
+
+		it("persists and rehydrates bonusStatus, checkedModules, and solvedBonus", async () => {
+			const storageKey = "nms-optimizer-tech-state";
+			localStorage.removeItem(storageKey);
+
+			try {
+				useTechStore.setState({
+					bonusStatus: { pulse: { icon: "lightning", percent: 12 } },
+					checkedModules: { pulse: ["PE", "A"] },
+					solvedBonus: { pulse: 112 },
+				});
+
+				const partialized = useTechStore.persist
+					.getOptions()
+					.partialize?.(useTechStore.getState());
+				expect(partialized).toEqual({
+					bonusStatus: { pulse: { icon: "lightning", percent: 12 } },
+					checkedModules: { pulse: ["PE", "A"] },
+					solvedBonus: { pulse: 112 },
+				});
+
+				localStorage.setItem(
+					storageKey,
+					JSON.stringify({ state: partialized, version: 0 }),
+				);
+
+				useTechStore.setState({
+					bonusStatus: {},
+					checkedModules: {},
+					solvedBonus: {},
+				});
+
+				await useTechStore.persist.rehydrate();
+
+				expect(useTechStore.getState().bonusStatus).toEqual({
+					pulse: { icon: "lightning", percent: 12 },
+				});
+				expect(useTechStore.getState().checkedModules).toEqual({ pulse: ["PE", "A"] });
+				expect(useTechStore.getState().solvedBonus).toEqual({ pulse: 112 });
+			} finally {
+				localStorage.removeItem(storageKey);
 			}
 		});
 	});

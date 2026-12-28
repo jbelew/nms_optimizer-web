@@ -4,12 +4,12 @@ import { vi } from "vitest";
 
 import GridControlButtons from "./GridControlButtons";
 
-// Mock useTechTreeLoadingStore
+// Mock useUiStore
 let mockIsLoading = false;
 
 vi.mock("@/store/ui/uiStore", () => ({
-	useTechTreeLoadingStore: vi.fn((selector) => {
-		const mockState = { isLoading: mockIsLoading };
+	useUiStore: vi.fn((selector) => {
+		const mockState = { isTechTreeLoading: mockIsLoading };
 
 		return selector(mockState);
 	}),
@@ -23,7 +23,7 @@ vi.mock("react-i18next", () => ({
 }));
 
 // Mock ConditionalTooltip
-vi.mock("@/components/ConditionalTooltip/ConditionalTooltip", () => ({
+vi.mock("@/components/Tooltip/ConditionalTooltip", () => ({
 	ConditionalTooltip: ({ children, label }: { children: React.ReactNode; label: string }) => (
 		<div
 			data-testid="tooltip"

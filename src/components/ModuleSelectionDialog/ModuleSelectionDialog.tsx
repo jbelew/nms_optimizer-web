@@ -2,7 +2,7 @@
  * Store-connected Module Selection dialog module.
  *
  * @remarks
- * Subscribes to {@link useModuleSelectionDialogStore}, {@link useTechStore},
+ * Subscribes to {@link useUiStore}, {@link useTechStore},
  * and {@link usePlatformStore} to render a single shared dialog instance for configuring a
  * Technology Category's Module Selection. Delegates all Module Group classification, alphabetical
  * sorting, and Module Rank Order prerequisite rules to {@link groupModules},
@@ -33,9 +33,8 @@ import { shallow } from "zustand/shallow";
 import type { GroupedModules, SelectionModule } from "@/types/props";
 import type { TechColor } from "@/types/tech";
 import AppDialog from "@/components/AppDialog/Base/AppDialog";
-import { ConditionalTooltip } from "@/components/ConditionalTooltip/ConditionalTooltip";
+import { ConditionalTooltip } from "@/components/Tooltip/ConditionalTooltip";
 import { useBreakpoint } from "@/hooks/useBreakpoint/useBreakpoint";
-import { useOptimize } from "@/hooks/useOptimize/useOptimize";
 import { usePlatformStore } from "@/store/app/platformStore";
 import {
 	areAllModulesSelected,
@@ -47,8 +46,9 @@ import {
 	resolveActiveTechVariant,
 } from "@/store/tech/techRules";
 import { useTechStore } from "@/store/tech/techStore";
-import { useModuleSelectionDialogStore } from "@/store/ui/uiStore";
+import { useUiStore } from "@/store/ui/uiStore";
 import { trackVirtualPageView } from "@/utils/analytics/pageView";
+import { optimizationSolver } from "@/utils/optimization/optimizationSolver";
 import { determineWindowDimensions } from "@/utils/optimization/windowDimensions";
 import { useDialog } from "@/utils/system/dialogUtils";
 import { useAfterNextPaint } from "@/utils/system/postPaint";
@@ -445,13 +445,13 @@ const SafeParagraph: React.FC<SafeParagraphProps> = ({ style, ...props }) => (
  * Store-connected dialog for configuring a Technology Category's Module Selection.
  *
  * @remarks
- * Renders a single shared dialog instance driven by {@link useModuleSelectionDialogStore}.
+ * Renders a single shared dialog instance driven by {@link useUiStore}.
  * Snapshots initial selections on open so canceling or clicking the backdrop reverts
  * uncommitted checkbox changes, and displays a live Solver Window dimension badge in the footer.
  *
  * @returns {JSX.Element | null} The rendered dialog when a Technology Category is selected, or `null`.
  *
- * @see {@link useModuleSelectionDialogStore}
+ * @see {@link useUiStore}
  * @see {@link useTechStore}
  * @see {@link groupModules}
  * @see {@link getModulePrerequisites}
@@ -471,14 +471,13 @@ const SafeParagraph: React.FC<SafeParagraphProps> = ({ style, ...props }) => (
  */
 export const ModuleSelectionDialog: React.FC = memo(() => {
 	const { t } = useTranslation();
-	const { handleOptimize } = useOptimize();
 	const isSmall = !useBreakpoint("640px");
 	const schedulePostClose = useAfterNextPaint();
 
-	const { closeDialog, isOpen, selectedTechData } = useModuleSelectionDialogStore(
+	const { closeDialog, isOpen, selectedTechData } = useUiStore(
 		useShallow((state) => ({
-			closeDialog: state.closeDialog,
-			isOpen: state.isOpen,
+			closeDialog: state.closeModuleSelectionDialog,
+			isOpen: state.isModuleSelectionDialogOpen,
 			selectedTechData: state.selectedTechData,
 		})),
 	);
@@ -559,10 +558,10 @@ export const ModuleSelectionDialog: React.FC = memo(() => {
 
 		if (targetTech) {
 			schedulePostClose(() => {
-				void handleOptimize(targetTech);
+				void optimizationSolver.optimize(targetTech);
 			});
 		}
-	}, [activeTech, closeDialog, handleOptimize, schedulePostClose]);
+	}, [activeTech, closeDialog, schedulePostClose]);
 
 	const handleClose = useCallback(() => {
 		const targetTech = activeTech;

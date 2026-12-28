@@ -41,6 +41,14 @@ Chaque **Catégorie de technologie** requiert une **Fenêtre de calcul** (`large
 - Depuis cette alerte, vous pouvez lancer une **Résolution forcée** (recuit simulé complet sur l'ensemble des emplacements disponibles) ou annuler, utiliser **Réinitialiser** sur des catégories déjà placées, puis optimiser dans un ordre différent.
 - **Astuce de pro :** Désactivez temporairement certains emplacements (**inactifs**) avant d'optimiser afin de guider l'endroit où la **Fenêtre de calcul** sera placée.
 
+### Indicateurs de qualité d'optimisation
+
+Après avoir optimisé une **Catégorie de technologie** contenant plusieurs modules, une icône indique comment la disposition placée se situe par rapport au score d'adjacence de référence standard :
+
+- <radix-icon name="LightningBoltIcon" size="20" color="var(--amber-a8)"></radix-icon> **Adjacence boostée** — Dépasse le score d'adjacence de référence standard grâce à des emplacements surchargés et/ou des modules rares (comme le Noyau de photonix).
+- <radix-icon name="Crosshair2Icon" size="20" color="var(--gray-a10)"></radix-icon> **Adjacence optimale** — Atteint l'intégralité du score d'adjacence de référence standard.
+- <radix-icon name="ExclamationTriangleIcon" size="20" color="var(--red-a8)"></radix-icon> **Adjacence réduite** — Tous les modules sélectionnés ont été placés, mais les contraintes de la grille ou une **Résolution forcée** ont maintenu le score d'adjacence sous la référence standard.
+
 ## Ordre de rang des modules (Theta / Tau / Sigma)
 
 L'**Ordre de rang des modules** (`Theta → Tau → Sigma`) classe les modules d'amélioration procéduraux **selon la valeur de leurs statistiques**, et non selon leur classe d'amélioration :

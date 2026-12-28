@@ -24,7 +24,7 @@ import GridShake from "@/components/GridShake/GridShake";
 import GridTableButtons from "@/components/GridTableButtons/GridTableButtons";
 import { MessageSpinner } from "@/components/MessageSpinner/MessageSpinner";
 import { useGridStore } from "@/store/grid/gridStore";
-import { useOptimizeStore } from "@/store/ui/uiStore";
+import { useUiStore } from "@/store/ui/uiStore";
 
 /**
  * Properties for the {@link GridTable} component.
@@ -71,8 +71,9 @@ export const GridTable = React.forwardRef<HTMLDivElement, GridTableProps>(({ sol
 	const gridHeight = useGridStore((state) => state.grid.height);
 	const gridWidth = useGridStore((state) => state.grid.width);
 	const isSharedGrid = useGridStore((state) => state.isSharedGrid);
-	const progressPercent = useOptimizeStore((state) =>
-		state.status.type === "solving" ? state.status.progress : 0,
+	const hasHoveredTech = useUiStore((state) => state.hoveredTech !== null);
+	const progressPercent = useUiStore((state) =>
+		state.optimizeStatus.type === "solving" ? state.optimizeStatus.progress : 0,
 	);
 
 	const deferredHeight = React.useDeferredValue(gridHeight);
@@ -105,6 +106,7 @@ export const GridTable = React.forwardRef<HTMLDivElement, GridTableProps>(({ sol
 					aria-label={t("gridTable.ariaLabel") ?? ""}
 					aria-rowcount={deferredHeight}
 					className={`gridTable ${solving ? "opacity-25" : ""}`}
+					data-tech-highlight={hasHoveredTech ? "true" : undefined}
 					ref={ref}
 					role="grid"
 				>

@@ -13,6 +13,7 @@ import type { CSSProperties, ElementType } from "react";
 import {
 	CameraIcon,
 	CounterClockwiseClockIcon,
+	Crosshair2Icon,
 	DownloadIcon,
 	ExclamationTriangleIcon,
 	EyeNoneIcon,
@@ -21,6 +22,7 @@ import {
 	GearIcon,
 	GlobeIcon,
 	InfoCircledIcon,
+	LightningBoltIcon,
 	OpenInNewWindowIcon,
 	PieChartIcon,
 	QuestionMarkCircledIcon,
@@ -44,6 +46,7 @@ import { PAGE_REGISTRY } from "@shared/page-registry.js";
 export const radixIconRegistry: Record<string, ElementType> = {
 	CameraIcon,
 	CounterClockwiseClockIcon,
+	Crosshair2Icon,
 	DownloadIcon,
 	ExclamationTriangleIcon,
 	EyeNoneIcon,
@@ -52,6 +55,7 @@ export const radixIconRegistry: Record<string, ElementType> = {
 	GearIcon,
 	GlobeIcon,
 	InfoCircledIcon,
+	LightningBoltIcon,
 	OpenInNewWindowIcon,
 	PieChartIcon,
 	QuestionMarkCircledIcon,

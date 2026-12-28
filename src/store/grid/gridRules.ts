@@ -120,7 +120,7 @@ export function validateToggleSupercharged(params: {
  *
  * @category Constants
  */
-export const LAST_N_ROWS_THRESHOLD = 3;
+const LAST_N_ROWS_THRESHOLD = 3;
 
 /**
  * Computes whether a specific grid row is eligible for row-level activation or deactivation controls.

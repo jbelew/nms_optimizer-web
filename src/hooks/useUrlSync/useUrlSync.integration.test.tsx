@@ -3,9 +3,10 @@ import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { TechTree } from "@/hooks/useTechTree/useTechTree";
-import { serialize } from "@/hooks/useGridDeserializer/gridSerializer";
+import type * as dialogUtilsModule from "@/utils/system/dialogUtils";
 import { useUrlSync } from "@/hooks/useUrlSync/useUrlSync";
 import { usePlatformStore } from "@/store/app/platformStore";
+import { serialize } from "@/store/grid/gridSerializer";
 import { createGrid, useGridStore } from "@/store/grid/gridStore";
 import { sessionCoordinator } from "@/store/sessionCoordinator";
 import { useTechStore } from "@/store/tech/techStore";
@@ -65,14 +66,9 @@ const mockTechTreeData: TechTree = {
 	],
 };
 
-vi.mock("@/hooks/useTechTree/useTechTree", async () => {
-	const actual = await vi.importActual("@/hooks/useTechTree/useTechTree");
-
-	return {
-		...actual,
-		fetchTechTreeAsync: vi.fn(async () => mockTechTreeData),
-	};
-});
+vi.mock("@/utils/api/network", () => ({
+	apiCall: vi.fn(async () => mockTechTreeData),
+}));
 
 vi.mock("@/store/app/platformStore", async () => {
 	const actual = await vi.importActual("@/store/app/platformStore");
@@ -104,9 +100,20 @@ vi.mock("react-router-dom", () => ({
 	useNavigate: () => mockNavigate,
 }));
 
-vi.mock("@/utils/system/dialogUtils", () => ({
-	useDialog: () => ({ userVisited: false }),
-}));
+vi.mock("@/utils/system/dialogUtils", async (importOriginal) => {
+	const actual = await importOriginal<typeof dialogUtilsModule>();
+
+	return {
+		...actual,
+		useDialog: () => ({
+			activeDialog: null,
+			closeDialog: vi.fn(),
+			getDialogHref: vi.fn(),
+			openDialog: vi.fn(),
+			sectionToScrollTo: undefined,
+		}),
+	};
+});
 
 /**
  * Creates a serialized grid string containing a single active module.

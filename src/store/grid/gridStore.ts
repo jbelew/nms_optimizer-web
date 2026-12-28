@@ -370,6 +370,17 @@ export const useGridStore = create<GridStore>()(
 					});
 				},
 
+				resetForPlatform: (newGrid: Grid) => {
+					set((state) => {
+						state.grid = newGrid;
+						state.result = null;
+						state.isSharedGrid = false;
+						state.buildName = null;
+						resetTapState();
+						recomputeDerivedState(state);
+					});
+				},
+
 				resetGrid: () => {
 					set((state) => {
 						const definition = state.initialGridDefinition;

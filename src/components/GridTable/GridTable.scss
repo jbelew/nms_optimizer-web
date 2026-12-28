@@ -24,4 +24,10 @@
 	&__row {
 		display: contents;
 	}
+
+	&[data-tech-highlight="true"] {
+		.gridCell:not(.gridCell--highlighted) {
+			opacity: 0.5;
+		}
+	}
 }

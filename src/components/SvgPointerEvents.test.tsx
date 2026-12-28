@@ -7,7 +7,7 @@ import { Button, IconButton } from "@radix-ui/themes";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { ConditionalTooltip } from "@/components/ConditionalTooltip/ConditionalTooltip";
+import { ConditionalTooltip } from "@/components/Tooltip/ConditionalTooltip";
 
 describe("Global SVG Icon Pointer-Event Delegation (#767)", () => {
 	it("verifies global CSS rules in src/index.css enforce pointer-events: none on SVG icons in interactive controls", () => {

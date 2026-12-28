@@ -1,7 +1,7 @@
 import i18n from "i18next";
 
 import type { UiActions, UiStore } from "@/store/ui/uiStore";
-import { showGlobalError } from "@/hooks/useToast/useToast";
+import { showGlobalError } from "@/components/Toast/toastStore";
 import { usePlatformStore } from "@/store/app/platformStore";
 import { useUiStore } from "@/store/ui/uiStore";
 import { sendEvent } from "@/utils/analytics/tracking";

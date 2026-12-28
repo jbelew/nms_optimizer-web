@@ -25,11 +25,9 @@ vi.mock("react-i18next", () => ({
 	}),
 }));
 
-vi.mock("@/hooks/useToast/useToast", () => ({
-	useToast: () => ({
-		showError: mockShowError,
-		showSuccess: mockShowSuccess,
-	}),
+vi.mock("@/components/Toast/toastStore", () => ({
+	showError: (...args: unknown[]) => mockShowError(...args),
+	showSuccess: (...args: unknown[]) => mockShowSuccess(...args),
 }));
 
 vi.mock("@/utils/analytics/tracking", () => ({

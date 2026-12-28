@@ -7,18 +7,17 @@ import { create } from "zustand";
 import { useShallow } from "zustand/react/shallow";
 
 import type { Cell } from "@/store/grid/gridStore";
-import { ConditionalTooltip } from "@/components/ConditionalTooltip/ConditionalTooltip";
+import type { ModuleRankBadge } from "@/utils/tech/moduleRankBadge";
+import { ConditionalTooltip } from "@/components/Tooltip/ConditionalTooltip";
 import { useGridStore } from "@/store/grid/gridStore";
 import { useTechStore } from "@/store/tech/techStore";
+import { useUiStore } from "@/store/ui/uiStore";
+import { isTouchDevice } from "@/utils/browser/environment";
 import { Logger } from "@/utils/system/monitoring";
+import { resolveModuleRankBadge } from "@/utils/tech/moduleRankBadge";
 
 /** Regular expression to match `.webp` file extensions at the end of a string. */
 const WEBP_REGEX = /\.webp$/;
-
-/** Word-boundary regular expressions for Module Rank Order tier matching (avoids matching `"tau"` inside `"Minotaur"`). */
-const TIER_THETA_REGEX = /\btheta\b/;
-const TIER_TAU_REGEX = /\btau\b/;
-const TIER_SIGMA_REGEX = /\bsigma\b/;
 
 /** Default fallback grid width for keyboard navigation. */
 const DEFAULT_GRID_WIDTH = 10;
@@ -133,51 +132,6 @@ const stripLabel = (label: string | undefined): string => {
 };
 
 /**
- * Determines the short Module Rank Order badge identifier (`S1`–`S3`, `F1`–`F3`, `R1`–`R3`, `C1`–`C3`, `1`–`3`)
- * from a technology module's display label based on its tier (Theta, Tau, Sigma).
- *
- * @param label - The display label of the technology module.
- *
- * @returns The Module Rank Order badge code, or an empty string if not applicable.
- */
-const getModuleRankBadge = (label: string | undefined): string => {
-	if (!label) return "";
-
-	const lowerLabel = label.toLowerCase();
-
-	let tier = "";
-	if (TIER_THETA_REGEX.test(lowerLabel)) tier = "1";
-	else if (TIER_TAU_REGEX.test(lowerLabel)) tier = "2";
-	else if (TIER_SIGMA_REGEX.test(lowerLabel)) tier = "3";
-
-	if (!tier) return "";
-
-	if (lowerLabel.includes("salvaged")) return `S${tier}`;
-	if (lowerLabel.includes("forbidden")) return `F${tier}`;
-	if (lowerLabel.includes("reactor")) return `R${tier}`;
-
-	const isBooster =
-		lowerLabel.includes("booster")
-		|| lowerLabel.includes("habitation")
-		|| lowerLabel.includes("array")
-		|| lowerLabel.includes("arcadia")
-		|| lowerLabel.includes("ion barrier")
-		|| lowerLabel.includes("deflector shield")
-		|| lowerLabel.includes("mag-field")
-		|| lowerLabel.includes("thunderbird")
-		|| lowerLabel.includes("torpedo")
-		|| lowerLabel.includes("landing")
-		|| lowerLabel.includes("platform")
-		|| lowerLabel.includes("defense cannon")
-		|| lowerLabel.includes("deadeye");
-
-	if (isBooster) return `C${tier}`;
-	if (lowerLabel.includes("upgrade")) return tier;
-
-	return "";
-};
-
-/**
  * Generates an accessible, descriptive WAI-ARIA label for a grid slot.
  *
  * @param cell - The cell data model.
@@ -258,7 +212,11 @@ const EmptyCellIcon: React.FC<{ fillColor: string }> = ({ fillColor }) => (
 /**
  * Sub-component for rendering a placed technology module and its Module Rank Order badge.
  */
-const ModuleContent: React.FC<{ cell: Cell; rowIndex: number }> = ({ cell, rowIndex }) => {
+const ModuleContent: React.FC<{
+	cell: Cell;
+	moduleRankBadge: ModuleRankBadge | null;
+	rowIndex: number;
+}> = ({ cell, moduleRankBadge, rowIndex }) => {
 	if (!cell.image) {
 		return null;
 	}
@@ -267,7 +225,6 @@ const ModuleContent: React.FC<{ cell: Cell; rowIndex: number }> = ({ cell, rowIn
 	const base2x = base1x.replace(WEBP_REGEX, "@2x.webp");
 	const url1x = `${base1x}?v=${__APP_VERSION__}`;
 	const url2x = `${base2x}?v=${__APP_VERSION__}`;
-	const moduleRankBadge = getModuleRankBadge(cell.label);
 
 	return (
 		<>
@@ -283,11 +240,14 @@ const ModuleContent: React.FC<{ cell: Cell; rowIndex: number }> = ({ cell, rowIn
 			/>
 			{moduleRankBadge ?
 				<span
-					className={`gridCell__label mt-1 text-xl sm:text-3xl lg:text-4xl ${
-						moduleRankBadge.length > 1 ? "gridCell__label--corvette" : "gridCell__label"
-					}`}
+					aria-hidden="true"
+					className={
+						moduleRankBadge.kind === "upgrade" ?
+							"gridCell__label"
+						:	`gridCell__label gridCell__label--${moduleRankBadge.kind}`
+					}
 				>
-					{moduleRankBadge}
+					{moduleRankBadge.label}
 				</span>
 			:	null}
 		</>
@@ -351,6 +311,9 @@ const GridCell: React.FC<GridCellProps> = ({ columnIndex, rowIndex }) => {
 	const cell = useGridStore(useShallow((state) => state.grid.cells[rowIndex][columnIndex]));
 	const isSharedGrid = useGridStore((state) => state.isSharedGrid);
 	const currentTechColorFromStore = useTechStore((state) => state.techColors[cell.tech ?? ""]);
+	const isHighlighted = useUiStore(
+		(state) => state.hoveredTech !== null && cell.active && state.hoveredTech === cell.tech,
+	);
 	const isRovingFocused = useGridFocusStore(
 		(state) => state.focusedRow === rowIndex && state.focusedCol === columnIndex,
 	);
@@ -437,6 +400,24 @@ const GridCell: React.FC<GridCellProps> = ({ columnIndex, rowIndex }) => {
 		useGridFocusStore.getState().setFocusedCell(rowIndex, columnIndex);
 	};
 
+	const handlePointerEnter = (event: React.PointerEvent<HTMLDivElement>) => {
+		if (
+			cell.active
+			&& cell.module
+			&& cell.tech
+			&& event.pointerType !== "touch"
+			&& !isTouchDevice()
+		) {
+			useUiStore.getState().setHoveredGridTech(cell.tech);
+		}
+	};
+
+	const handlePointerLeave = () => {
+		if (cell.tech) {
+			useUiStore.getState().clearHoveredGridTech(cell.tech);
+		}
+	};
+
 	const handleKeyDown = (event: React.KeyboardEvent) => {
 		try {
 			const key = event.key;
@@ -493,16 +474,12 @@ const GridCell: React.FC<GridCellProps> = ({ columnIndex, rowIndex }) => {
 	const techColor =
 		!currentTechColorFromStore && cell.supercharged ? "purple" : currentTechColorFromStore;
 
-	const classes = [
-		"gridCell",
-		"gridCell--interactive",
-		"sm:border-2 border-1",
-		"shadow-sm",
-		"relative",
-	];
+	const classes = ["gridCell", "sm:border-2 border-1", "shadow-sm", "relative"];
+	if (!isSharedGrid) classes.push("gridCell--interactive");
 	if (!cell.module && cell.active) classes.push("gridCell--empty");
 	if (cell.supercharged) classes.push("gridCell--supercharged");
 	classes.push(cell.active ? "gridCell--active" : "gridCell--inactive");
+	if (isHighlighted) classes.push("gridCell--highlighted");
 	if (isTouching) classes.push("gridCell--touched");
 	if (cell.adjacency_bonus === 0 && !cell.group_adjacent && cell.image)
 		classes.push("gridCell--black");
@@ -512,6 +489,7 @@ const GridCell: React.FC<GridCellProps> = ({ columnIndex, rowIndex }) => {
 	const cellClassName = classes.join(" ");
 	const showEmptyIcon = !cell.module && cell.active;
 	const ariaLabel = getGridCellAriaLabel(cell, rowIndex, columnIndex, t);
+	const moduleRankBadge = resolveModuleRankBadge(cell.label);
 
 	const cellElement = (
 		<div
@@ -526,6 +504,8 @@ const GridCell: React.FC<GridCellProps> = ({ columnIndex, rowIndex }) => {
 			onContextMenu={handleContextMenu}
 			onFocus={handleFocus}
 			onKeyDown={handleKeyDown}
+			onPointerEnter={handlePointerEnter}
+			onPointerLeave={handlePointerLeave}
 			onTouchCancel={handleTouchCancel}
 			onTouchEnd={handleTouchEnd}
 			onTouchMove={handleTouchMove}
@@ -536,6 +516,7 @@ const GridCell: React.FC<GridCellProps> = ({ columnIndex, rowIndex }) => {
 			{cell.module && cell.active ?
 				<ModuleContent
 					cell={cell}
+					moduleRankBadge={moduleRankBadge}
 					rowIndex={rowIndex}
 				/>
 			:	<EmptyContent
@@ -547,7 +528,18 @@ const GridCell: React.FC<GridCellProps> = ({ columnIndex, rowIndex }) => {
 		</div>
 	);
 
-	const tooltipContent = stripLabel(cell.label);
+	const strippedLabel = stripLabel(cell.label);
+	const baseTooltip =
+		strippedLabel && moduleRankBadge ?
+			`${strippedLabel} — ${moduleRankBadge.label}`
+		:	strippedLabel;
+	const tooltipContent =
+		baseTooltip && cell.supercharged ?
+			t("gridTable.superchargedWithContent", {
+				content: baseTooltip,
+				defaultValue: `${baseTooltip} (Supercharged)`,
+			})
+		:	baseTooltip;
 	const isTooltipVisible = cell.module && cell.active;
 
 	return isTooltipVisible ?

@@ -41,6 +41,14 @@ Jede **Technologiekategorie** benötigt abhängig von ihrer aktiven **Modulauswa
 - Über die Warnung kannst du eine **Erzwungene Berechnung** (vollständiges Simulated Annealing über alle verfügbaren Plätze) starten oder abbrechen, bereits platzierte Kategorien über **Zurücksetzen** leeren und in einer anderen Reihenfolge optimieren.
 - **Profi-Tipp:** Setze vor dem Optimieren gezielt einzelne Plätze vorübergehend auf **inaktiv**, um zu steuern, wo das **Solver-Fenster** platziert wird.
 
+### Indikatoren für die Optimierungsqualität
+
+Nach dem Optimieren einer **Technologiekategorie** mit mehreren Modulen zeigt ein Symbol an, wie das platzierte Layout im Vergleich zum regulären Basis-Adjazenzbonus abschneidet:
+
+- <radix-icon name="LightningBoltIcon" size="20" color="var(--amber-a8)"></radix-icon> **Verstärkte Adjazenz** — Übertrifft den regulären Basis-Adjazenzbonus durch turbogeladene Plätze und/oder seltene Module (wie den Photonix-Kern).
+- <radix-icon name="Crosshair2Icon" size="20" color="var(--gray-a10)"></radix-icon> **Optimale Adjazenz** — Erreicht den vollen regulären Basis-Adjazenzbonus.
+- <radix-icon name="ExclamationTriangleIcon" size="20" color="var(--red-a8)"></radix-icon> **Reduzierte Adjazenz** — Alle ausgewählten Module wurden platziert, aber Rastereinschränkungen oder eine **Erzwungene Berechnung** hielten den Adjazenzbonus unter dem regulären Basiswert.
+
 ## Modul-Rangfolge (Theta / Tau / Sigma)
 
 Die **Modul-Rangfolge** (`Theta → Tau → Sigma`) sortiert prozedurale Upgrade-Module **nach ihren Werten**, nicht nach ihrer Upgrade-Klasse:

@@ -14,7 +14,7 @@ import "./GridShake.scss";
 
 import React, { useEffect, useRef } from "react";
 
-import { useShakeStore } from "@/store/ui/uiStore";
+import { useUiStore } from "@/store/ui/uiStore";
 
 /**
  * Props for the `GridShake` component.
@@ -38,7 +38,7 @@ interface GridShakeProps {
  *
  * @returns The container wrapping the children.
  *
- * @see {@link useShakeStore}
+ * @see {@link useUiStore}
  *
  * @component
  *
@@ -54,7 +54,7 @@ interface GridShakeProps {
  */
 const GridShake: React.FC<GridShakeProps> = ({ children, duration }) => {
 	const ref = useRef<HTMLDivElement>(null);
-	const shakeCount = useShakeStore((state) => state.shakeCount);
+	const shakeCount = useUiStore((state) => state.shakeCount);
 
 	useEffect(() => {
 		// We only run the effect if shakeCount is greater than 0, which indicates a shake has been triggered.

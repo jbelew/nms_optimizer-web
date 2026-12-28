@@ -41,6 +41,14 @@ Cada **Categoría de tecnología** requiere una **Ventana de cálculo** (`ancho 
 - Desde la alerta puedes ejecutar una **Resolución forzada** (recocido simulado completo sobre las ranuras disponibles) o cancelar, aplicar **Reiniciar** a las categorías ya colocadas y optimizarlas en otro orden.
 - **Consejo experto:** Desactiva temporalmente ranuras concretas antes de optimizar para orientar dónde se coloca la **Ventana de cálculo**.
 
+### Indicadores de calidad de optimización
+
+Tras optimizar una **Categoría de tecnología** con varios módulos, un icono indica cómo se compara la disposición colocada con la bonificación de adyacencia base estándar:
+
+- <radix-icon name="LightningBoltIcon" size="20" color="var(--amber-a8)"></radix-icon> **Adyacencia impulsada** — Supera la bonificación de adyacencia base estándar mediante ranuras potenciadas y/o módulos raros (como el Núcleo fotónico).
+- <radix-icon name="Crosshair2Icon" size="20" color="var(--gray-a10)"></radix-icon> **Adyacencia óptima** — Alcanza la bonificación de adyacencia base estándar completa.
+- <radix-icon name="ExclamationTriangleIcon" size="20" color="var(--red-a8)"></radix-icon> **Adyacencia reducida** — Se colocaron todos los módulos seleccionados, pero las limitaciones de espacio en la cuadrícula o una **Resolución forzada** mantuvieron la bonificación de adyacencia por debajo del valor base estándar.
+
 ## Orden de rango de módulos (Theta / Tau / Sigma)
 
 El **Orden de rango de módulos** (`Theta → Tau → Sigma`) clasifica los módulos de mejora procedimentales **según el valor de sus estadísticas**, no según su clase:

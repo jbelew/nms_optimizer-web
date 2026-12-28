@@ -1,142 +1,58 @@
-import React, { createContext, use, useState } from "react";
+import type React from "react";
+import { useCallback, useMemo } from "react";
 import type { i18n as I18nInstance } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import type { PageName } from "@/routeConfig";
 import { languages } from "@/routeConfig";
-import { safeGetItem, safeSetItem } from "@/utils/browser/environment";
+import { captureAcquisitionParams } from "@/utils/analytics/pageView";
 import { getPageById, getPageByPath, ROUTED_DIALOG_IDS } from "@shared/page-registry.js";
 
-/**
- * Returns the list of language codes supported by the application.
- *
- * @remarks
- * Combines the canonical {@link languages} list with any additional locale keys
- * registered in the active `i18next` resource store so lazy-loaded locales are
- * always included prior to on-demand bundle fetches.
- *
- * @param i18nInstance - The `i18next` instance.
- *
- * @returns An array of supported language codes (e.g., `['en', 'es', 'fr', 'de', 'pt', 'it']`).
- *
- * @see {@link useSupportedLanguages}
- *
- * @category Utilities
- *
- * @example
- * ```ts
- * getSupportedLanguages(i18n);
- * // returns ['en', 'es', 'fr', 'de', 'pt', 'it']
- * ```
- */
-const getSupportedLanguages = (i18nInstance: I18nInstance): string[] => {
-	const loadedLangs = Object.keys(i18nInstance.services?.resourceStore?.data || {});
-
-	return Array.from(new Set([...languages, ...loadedLangs]));
-};
+/** Whitelisted URL query parameter keys preserved across Routed Dialog links and transitions. */
+const ALLOWED_URL_QUERY_KEYS = new Set(["grid", "platform"]);
 
 /**
- * Hook to access the list of supported language codes from the active `i18next` instance.
- *
- * @remarks
- * Reads the active `i18next` instance from `useTranslation` and delegates to
- * {@link getSupportedLanguages}.
- *
- * @returns An array of supported language codes.
- *
- * @see {@link getSupportedLanguages}
- *
- * @hook
- *
- * @category Hooks
- *
- * @example
- * ```tsx
- * const langs = useSupportedLanguages();
- * // returns ['en', 'es', 'fr', ...]
- * ```
- */
-export const useSupportedLanguages = (): string[] => {
-	const { i18n } = useTranslation();
-
-	return getSupportedLanguages(i18n);
-};
-
-/**
- * Context type for the application's Routed Dialog system.
- *
- * @see {@link DialogProvider}
+ * Minimal mouse-event fields required to distinguish an unmodified primary left-click.
  *
  * @category Dialog
  */
-export interface DialogContextType {
-	/** The identifier of the Routed Dialog currently being displayed. */
+export type PlainLeftClickEvent = Pick<
+	React.MouseEvent<HTMLAnchorElement>,
+	"altKey" | "button" | "ctrlKey" | "defaultPrevented" | "metaKey" | "shiftKey"
+>;
+
+/**
+ * Return contract for the stateless {@link useDialog} hook.
+ *
+ * @see {@link useDialog}
+ *
+ * @category Dialog
+ */
+export interface UseDialogReturn {
+	/** Active Routed Dialog identifier matched from the current URL pathname, or `null`. */
 	activeDialog: DialogType;
-	/**
-	 * Navigates away from the active Routed Dialog or closes the share modal.
-	 *
-	 * @returns Side-effects only.
-	 */
+	/** Navigates back to the localized workspace root while preserving sanitized query parameters. */
 	closeDialog: () => void;
-	/**
-	 * Resolves the canonical localized trailing-slash href for a Routed Dialog, preserving active query parameters.
-	 *
-	 * @param dialog - The Routed Dialog identifier to resolve.
-	 *
-	 * @returns Root-relative localized href with trailing slash and preserved query string.
-	 */
+	/** Resolves the canonical localized trailing-slash href for a Routed Dialog. */
 	getDialogHref: (dialog: NonNullable<DialogType>) => string;
-	/**
-	 * Sets the tutorial completion flag.
-	 *
-	 * @returns {void} Side-effects only.
-	 */
-	markTutorialFinished: () => void;
-	/**
-	 * Sets the user visited flag.
-	 *
-	 * @returns {void} Side-effects only.
-	 */
-	markUserVisited: () => void;
-	/**
-	 * Navigates to a Routed Dialog path or sets external data for the share dialog.
-	 *
-	 * @param {NonNullable<DialogType> | null} dialog - The dialog to show.
-	 * @param {object} [data] - Optional metadata.
-	 * @param {string} [data.section] - Optional element ID within the dialog to scroll to.
-	 * @param {string} [data.shareUrl] - Optional URL for the share link dialog.
-	 *
-	 * @returns {void} Side-effects only.
-	 */
-	openDialog: (
-		dialog: NonNullable<DialogType> | null,
-		data?: { section?: string; shareUrl?: string },
-	) => void;
-	/** Optional ID of an element within a dialog to scroll to on mount. */
+	/** Navigates to a Routed Dialog route, optionally forwarding a target section via `location.state`. */
+	openDialog: (dialog: NonNullable<DialogType>, data?: { section?: string }) => void;
+	/** Optional section element ID read from React Router `location.state`. */
 	sectionToScrollTo: string | undefined;
-	/** The temporary URL stored for the share link dialog. */
-	shareUrl: string;
-	/** Whether the user has seen and completed the initial tutorial. */
-	tutorialFinished: boolean;
-	/** Whether the user has visited the site previously. */
-	userVisited: boolean;
 }
 
 /**
- * Props for the {@link DialogProvider} component.
- *
- * @category Dialog
+ * Navigation state shape passed via React Router when opening a Routed Dialog at a specific section.
  */
-export interface DialogProviderProps {
-	/** The child components wrapped by the dialog context provider. */
-	children: React.ReactNode;
+interface DialogLocationState {
+	/** Optional element ID inside the target dialog to scroll into view on mount. */
+	section?: string;
 }
 
 /**
  * Union type of all valid Routed Dialog identifiers derived from the Unified Page Registry.
  *
- * @see {@link DialogProvider}
  * @see {@link PageName}
  *
  * @category Dialog
@@ -147,28 +63,49 @@ type DialogType = null | PageName;
 const VALID_DIALOGS = new Set<string>(ROUTED_DIALOG_IDS);
 
 /**
- * React Context for managing and providing global dialog-related state.
+ * Returns supported language codes combining the canonical route list and loaded `i18next` resources.
  *
- * @default undefined
+ * @param i18nInstance - Active `i18next` instance.
  *
- * @see {@link DialogProvider}
- * @see {@link useDialog}
- *
- * @category Dialog
+ * @returns Deduplicated array of supported language codes.
  */
-export const DialogContext = createContext<DialogContextType | undefined>(undefined);
+const getSupportedLanguages = (i18nInstance: I18nInstance): string[] => {
+	const loadedLangs = Object.keys(i18nInstance.services?.resourceStore?.data || {});
+
+	return Array.from(new Set([...languages, ...loadedLangs]));
+};
 
 /**
- * Resolves the active Routed Dialog identifier from the given URL pathname.
+ * Hook returning the list of language codes supported by the active `i18next` instance.
  *
  * @remarks
- * Matches the localized or root `pathname` against the Unified Page Registry
- * and validates that the matched route represents a Routed Dialog.
+ * Combines canonical {@link languages} with any dynamically loaded locale keys.
  *
- * @param pathname - The current URL pathname to parse.
- * @param supportedLangs - The list of language codes currently supported by the app.
+ * @returns Array of supported language codes (e.g., `["en", "es", "fr", "de", "pt", "it"]`).
  *
- * @returns The matching Routed Dialog identifier, or `null` if none matches.
+ * @hook
+ *
+ * @category Hooks
+ *
+ * @example
+ * ```tsx
+ * const langs = useSupportedLanguages();
+ * // returns ["en", "es", "fr", "de", "pt", "it"]
+ * ```
+ */
+export const useSupportedLanguages = (): string[] => {
+	const { i18n } = useTranslation();
+
+	return getSupportedLanguages(i18n);
+};
+
+/**
+ * Resolves the active Routed Dialog identifier from a URL pathname using the Unified Page Registry.
+ *
+ * @param pathname - URL pathname to parse (with or without locale prefix).
+ * @param [supportedLangs=languages] - Supported language codes recognized as locale prefixes.
+ *
+ * @returns Matching Routed Dialog identifier, or `null` when the path is not a Routed Dialog.
  *
  * @see {@link getPageByPath}
  *
@@ -176,11 +113,14 @@ export const DialogContext = createContext<DialogContextType | undefined>(undefi
  *
  * @example
  * ```ts
- * getActiveDialogFromPathname("/fr/about", ["en", "fr"]);
+ * getActiveDialogFromPathname("/fr/about/", ["en", "fr"]);
  * // returns "about"
  * ```
  */
-const getActiveDialogFromPathname = (pathname: string, supportedLangs: string[]): DialogType => {
+export const getActiveDialogFromPathname = (
+	pathname: string,
+	supportedLangs: string[] = languages,
+): DialogType => {
 	const page = getPageByPath(pathname, supportedLangs);
 
 	return page?.isDialog && VALID_DIALOGS.has(page.id) ?
@@ -192,19 +132,13 @@ const getActiveDialogFromPathname = (pathname: string, supportedLangs: string[])
  * Builds a normalized, trailing-slash-terminated URL pathname for a target locale.
  *
  * @remarks
- * Strips any existing supported locale prefix from `pathname`, normalizes `targetLang`
- * to its primary language subtag (e.g., `"en-US"` → `"en"`), and prefixes non-English
- * locales while keeping English routes at the root.
+ * Omits the `/en/` prefix for English routes per ADR-0004 and ensures every route ends with `/`.
  *
  * @param pathname - Current pathname (with or without an existing locale prefix).
- * @param targetLang - Target ISO language code or locale tag (e.g., `'en'`, `'fr'`, `'en-US'`).
+ * @param targetLang - Target ISO language code or locale tag (e.g., `"fr"`, `"en-US"`).
  * @param [supportedLangs=languages] - Supported language codes used to strip an existing prefix.
  *
- * @returns The localized pathname ending with a trailing slash.
- *
- * @default languages
- *
- * @see {@link languages}
+ * @returns Normalized localized pathname with a trailing slash.
  *
  * @category Utilities
  *
@@ -233,27 +167,37 @@ export const buildLocalizedPath = (
 	return normalizedLang === "en" ? normalizedBase : `/${normalizedLang}${normalizedBase}`;
 };
 
-/** Whitelisted URL query parameter keys preserved across Routed Dialog links and transitions. */
-const ALLOWED_DIALOG_QUERY_KEYS = new Set(["grid", "platform"]);
-
 /**
- * Normalizes and sanitizes a URL query string for canonical **Routed Dialog** hrefs.
+ * Single-source URL query sanitizer retaining only `platform` (and `grid` when `platform` is present).
  *
  * @remarks
- * Retains only canonical state parameters (`platform`, plus `grid` when `platform` is present),
- * strips non-whitelisted acquisition parameters (e.g., `utm_*`, `gclid`), and treats empty or
- * standalone `"?"` inputs as `""` so crawlable hrefs never end with a dangling `"?"` or leak
- * stripped query keys.
+ * When `options.captureAcquisition` is `true`, calls {@link captureAcquisitionParams}
+ * before stripping `utm_*` / `ref` parameters so ADR-0003 acquisition attribution is preserved.
  *
- * @param search - Raw URL query string (with or without a leading `?`).
+ * @param [search=""] - Raw query string (with or without leading `?`).
+ * @param [options] - Optional behavior flags.
+ * @param [options.captureAcquisition=false] - Capture inbound acquisition parameters prior to stripping.
  *
  * @returns Sanitized query string (`"?platform=..."`) or `""` when empty.
  *
- * @default ""
+ * @see {@link captureAcquisitionParams}
  *
  * @category Utilities
+ *
+ * @example
+ * ```ts
+ * sanitizeSearchParams("?platform=corvette&utm_source=reddit");
+ * // returns "?platform=corvette"
+ * ```
  */
-const normalizeSearchString = (search = ""): string => {
+export const sanitizeSearchParams = (
+	search: string = "",
+	options?: { captureAcquisition?: boolean },
+): string => {
+	if (options?.captureAcquisition) {
+		captureAcquisitionParams(search);
+	}
+
 	if (!search || search === "?") {
 		return "";
 	}
@@ -261,7 +205,7 @@ const normalizeSearchString = (search = ""): string => {
 	const params = new URLSearchParams(search);
 
 	for (const key of Array.from(params.keys())) {
-		if (!ALLOWED_DIALOG_QUERY_KEYS.has(key)) {
+		if (!ALLOWED_URL_QUERY_KEYS.has(key)) {
 			params.delete(key);
 		}
 	}
@@ -276,22 +220,18 @@ const normalizeSearchString = (search = ""): string => {
 };
 
 /**
- * Builds the canonical root-relative href for a **Routed Dialog**, including locale prefix,
- * trailing slash, and preserved URL query parameters.
+ * Builds the canonical root-relative href for a Routed Dialog with locale prefix, trailing slash,
+ * and sanitized query parameters.
  *
- * @remarks
- * Resolves the canonical `routePath` from the Unified Page Registry (`about`, `instructions`,
- * `changelog`, `userstats`, `privacy`, `translation`, `performance`), applies locale prefixing
- * via {@link buildLocalizedPath}, and appends sanitized query parameters (`?platform=...`).
+ * @param dialog - Target Routed Dialog identifier.
+ * @param targetLang - Active ISO language code or locale tag.
+ * @param [search=""] - Current URL query string to sanitize and preserve.
+ * @param [supportedLangs=languages] - Supported language codes used for locale stripping.
  *
- * @param dialog - Target **Routed Dialog** identifier.
- * @param targetLang - Active ISO language code or locale tag (e.g., `'en'`, `'es'`, `'pt-BR'`).
- * @param search - Optional URL query string to preserve (defaults to `""`).
- * @param supportedLangs - Supported language codes used for path normalization (defaults to {@link languages}).
- *
- * @returns Normalized root-relative href with trailing slash (e.g., `"/es/about/?platform=corvette"`).
+ * @returns Canonical root-relative href (e.g., `"/es/about/?platform=corvette"`).
  *
  * @see {@link buildLocalizedPath}
+ * @see {@link sanitizeSearchParams}
  * @see {@link getPageById}
  *
  * @category Utilities
@@ -305,49 +245,29 @@ const normalizeSearchString = (search = ""): string => {
 export const buildRoutedDialogHref = (
 	dialog: PageName,
 	targetLang: string,
-	search = "",
+	search: string = "",
 	supportedLangs: string[] = languages,
 ): string => {
 	const routePath = getPageById(dialog)?.routePath ?? `/${dialog}/`;
 	const localizedPath = buildLocalizedPath(routePath, targetLang, supportedLangs);
 
-	return `${localizedPath}${normalizeSearchString(search)}`;
+	return `${localizedPath}${sanitizeSearchParams(search)}`;
 };
 
 /**
- * Minimal mouse-event fields required to distinguish an unmodified primary left-click.
- *
- * @category Dialog
- */
-export type PlainLeftClickEvent = Pick<
-	React.MouseEvent<HTMLAnchorElement>,
-	"altKey" | "button" | "ctrlKey" | "defaultPrevented" | "metaKey" | "shiftKey"
->;
-
-/**
  * Determines whether a mouse click on an anchor element is an unmodified primary left-click
- * that should be handled via client-side SPA navigation rather than browser default behavior.
+ * eligible for client-side SPA navigation.
  *
- * @remarks
- * Preserves native browser behavior for middle-clicks (`button !== 0`), modifier clicks
- * (`Ctrl`, `Meta`/`Cmd`, `Shift`, `Alt`), and already-prevented events.
+ * @param event - Mouse click event dispatched on an anchor element.
  *
- * @param event - Mouse click event dispatched on an `<a>` trigger.
- *
- * @returns `true` when the event is an unmodified primary left-click; `false` otherwise.
- *
- * @see {@link PlainLeftClickEvent}
- * @see {@link useDialog}
+ * @returns `true` for unmodified primary left-clicks; `false` for middle/modifier clicks.
  *
  * @category Utilities
  *
  * @example
- * ```tsx
- * if (isPlainLeftClick(event)) {
- *   event.preventDefault();
- *   openDialog("instructions");
- * }
- * // returns true for unmodified left-click
+ * ```ts
+ * isPlainLeftClick({ altKey: false, button: 0, ctrlKey: false, defaultPrevented: false, metaKey: false, shiftKey: false });
+ * // returns true
  * ```
  */
 export const isPlainLeftClick = (event: PlainLeftClickEvent): boolean => {
@@ -362,168 +282,67 @@ export const isPlainLeftClick = (event: PlainLeftClickEvent): boolean => {
 };
 
 /**
- * Provider component for managing the state and routing of Routed Dialogs.
+ * Stateless hook for reading and navigating between localized Routed Dialog routes.
  *
  * @remarks
- * Synchronizes the currently active Routed Dialog with the browser's URL path,
- * manages persistent `localStorage` flags (`userVisited`, `tutorialFinished`),
- * and provides methods to open and close dialogs while preserving language and query parameters.
+ * Derives `activeDialog` from `useLocation().pathname`, reads optional section scroll
+ * targets from `location.state`, and navigates directly via `useNavigate()` without
+ * requiring a `DialogProvider` Context wrapper. Non-routed `ShareLinkDialog` state and
+ * onboarding flags live in `useUiStore`.
  *
- * @param props - Component properties.
+ * @returns Routing state and navigation helpers for Routed Dialogs.
  *
- * @returns The context provider with dialog state.
- *
- * @see {@link DialogProviderProps}
- * @see {@link useDialog}
- * @see {@link DialogContext}
- * @see {@link ../../context/DialogContext.test.tsx Unit Tests}
- *
- * @component
- *
- * @category Context
- *
- * @example
- * ```tsx
- * <DialogProvider>
- *   <App />
- * </DialogProvider>
- * // provides dialog context to descendants
- * ```
- */
-export const DialogProvider: React.FC<DialogProviderProps> = ({ children }) => {
-	const location = useLocation();
-	const navigate = useNavigate();
-	const { i18n } = useTranslation();
-
-	const [userVisited, setUserVisited] = useState(() => {
-		return safeGetItem("userVisited") === "true";
-	});
-
-	const [shareUrl, setShareUrl] = useState<string>("");
-	const [sectionToScrollTo, setSectionToScrollTo] = useState<string | undefined>(undefined);
-	const [tutorialFinished, setTutorialFinished] = useState(() => {
-		return safeGetItem("tutorialFinished") === "true";
-	});
-
-	const supportedLangs = React.useMemo(() => getSupportedLanguages(i18n), [i18n]);
-	const activeDialog = getActiveDialogFromPathname(location.pathname, supportedLangs);
-	const activeSearch = location.search || window.location.search;
-
-	const getDialogHref = React.useCallback(
-		(dialog: NonNullable<DialogType>) =>
-			buildRoutedDialogHref(dialog, i18n.language, activeSearch, supportedLangs),
-		[activeSearch, i18n.language, supportedLangs],
-	);
-
-	const openDialog = React.useCallback(
-		(
-			dialog: NonNullable<DialogType> | null,
-			data?: { section?: string; shareUrl?: string },
-		) => {
-			if (data?.shareUrl) {
-				React.startTransition(() => {
-					setShareUrl(data.shareUrl || "");
-				});
-			} else if (dialog) {
-				navigate(getDialogHref(dialog));
-			}
-
-			if (data?.section) {
-				setSectionToScrollTo(data.section);
-			} else {
-				setSectionToScrollTo(undefined);
-			}
-		},
-		[getDialogHref, navigate],
-	);
-
-	const closeDialog = React.useCallback(() => {
-		if (shareUrl) {
-			setShareUrl("");
-		} else if (activeDialog) {
-			const path = buildLocalizedPath("/", i18n.language, supportedLangs);
-			navigate(`${path}${normalizeSearchString(activeSearch)}`);
-		}
-
-		setSectionToScrollTo(undefined);
-	}, [activeDialog, activeSearch, i18n.language, navigate, shareUrl, supportedLangs]);
-
-	const markTutorialFinished = React.useCallback(() => {
-		if (!tutorialFinished) {
-			setTutorialFinished(true);
-			safeSetItem("tutorialFinished", "true");
-		}
-	}, [tutorialFinished]);
-
-	const markUserVisited = React.useCallback(() => {
-		if (!userVisited) {
-			setUserVisited(true);
-			safeSetItem("userVisited", "true");
-		}
-	}, [userVisited]);
-
-	const value = React.useMemo(
-		() => ({
-			activeDialog,
-			closeDialog,
-			getDialogHref,
-			markTutorialFinished,
-			markUserVisited,
-			openDialog,
-			sectionToScrollTo,
-			shareUrl,
-			tutorialFinished,
-			userVisited,
-		}),
-		[
-			activeDialog,
-			closeDialog,
-			getDialogHref,
-			markTutorialFinished,
-			markUserVisited,
-			openDialog,
-			sectionToScrollTo,
-			shareUrl,
-			tutorialFinished,
-			userVisited,
-		],
-	);
-
-	return React.createElement(DialogContext.Provider, { value }, children);
-};
-
-/**
- * Custom hook for accessing the {@link DialogContext}.
- *
- * @remarks
- * Reads the active {@link DialogContext} provided by {@link DialogProvider} and throws
- * if invoked outside a provider boundary.
- *
- * @returns The active dialog context value.
- *
- * @throws {Error} If called outside of a {@link DialogProvider}.
- *
- * @see {@link DialogContext}
- * @see {@link DialogProvider}
- * @see {@link DialogContextType}
+ * @see {@link UseDialogReturn}
+ * @see {@link buildRoutedDialogHref}
+ * @see {@link ./dialogUtils.test.tsx Tests}
  *
  * @hook
  *
  * @category Hooks
  *
- * @example Hook usage for dialog control
- * ```ts
- * const { openDialog } = useDialog();
- * openDialog("changelog");
- * // navigates to /changelog/
+ * @example
+ * ```tsx
+ * const { activeDialog, openDialog, closeDialog } = useDialog();
+ * // returns derived Routed Dialog state and navigation helpers
  * ```
  */
-export const useDialog = (): DialogContextType => {
-	const context = use(DialogContext);
+export const useDialog = (): UseDialogReturn => {
+	const location = useLocation();
+	const navigate = useNavigate();
+	const { i18n } = useTranslation();
 
-	if (context === undefined) {
-		throw new Error("useDialog must be used within a DialogProvider");
-	}
+	const supportedLangs = useMemo(() => getSupportedLanguages(i18n), [i18n]);
+	const activeDialog = getActiveDialogFromPathname(location.pathname, supportedLangs);
+	const activeSearch = location.search || window.location.search;
+	const locationState = location.state as DialogLocationState | null | undefined;
+	const sectionToScrollTo = locationState?.section;
 
-	return context;
+	const getDialogHref = useCallback(
+		(dialog: NonNullable<DialogType>) =>
+			buildRoutedDialogHref(dialog, i18n.language, activeSearch, supportedLangs),
+		[activeSearch, i18n.language, supportedLangs],
+	);
+
+	const openDialog = useCallback(
+		(dialog: NonNullable<DialogType>, data?: { section?: string }) => {
+			const href = getDialogHref(dialog);
+			navigate(href, data?.section ? { state: { section: data.section } } : undefined);
+		},
+		[getDialogHref, navigate],
+	);
+
+	const closeDialog = useCallback(() => {
+		if (activeDialog) {
+			const path = buildLocalizedPath("/", i18n.language, supportedLangs);
+			navigate(`${path}${sanitizeSearchParams(activeSearch)}`);
+		}
+	}, [activeDialog, activeSearch, i18n.language, navigate, supportedLangs]);
+
+	return {
+		activeDialog,
+		closeDialog,
+		getDialogHref,
+		openDialog,
+		sectionToScrollTo,
+	};
 };

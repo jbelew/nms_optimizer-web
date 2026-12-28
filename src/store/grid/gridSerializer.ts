@@ -1,19 +1,18 @@
-import type { RecommendedBuild, TechTree } from "@/hooks/useTechTree/useTechTree";
-import type { Grid } from "@/store/grid/gridStore";
-import { fetchTechTreeAsync } from "@/hooks/useTechTree/useTechTree";
+import type { TechTree } from "@/types/tech";
 import { assignModuleToCell, resetCellContent } from "@/store/grid/gridFactories";
 import { createGrid } from "@/store/grid/gridStore";
 import { Logger } from "@/utils/system/monitoring";
 import { getTechTreeMaps } from "@/utils/tech/techTreeUtils";
-import { isValidRecommendedBuild } from "@/utils/validation/dataValidation";
+
+import type { Grid } from "./gridTypes";
 
 /**
- * Current version of the grid serialization format.
+ * Current version prefix of the Shared Grid serialization format.
  */
 const SERIALIZATION_VERSION = "v1";
 
 /**
- * Character codes used in the grid serialization format.
+ * Character codes and delimiters used in the Shared Grid wire format.
  */
 const GRID_SERIALIZATION_CONSTANTS = {
 	DELIMITER_CHAR: "|",
@@ -23,24 +22,25 @@ const GRID_SERIALIZATION_CONSTANTS = {
 };
 
 /**
+ * Result returned by {@link deserialize} when decoding a Shared Grid token.
+ *
+ * @see {@link deserialize}
+ *
+ * @category State
+ */
+export interface DeserializedGrid {
+	/** Reconstructed 10×6 grid layout populated from the active TechTree. */
+	grid: Grid;
+	/** Technology Category color registry derived from the provided TechTree. */
+	techColors: Record<string, string>;
+}
+
+/**
  * Compresses a string using Run-Length Encoding (RLE).
  *
- * @remarks
- * Consecutive identical characters are replaced by the character followed by the count.
- * Used internally for compacting grid serialization tokens, reducing the length of
- * strings representing long runs of identical cell states or tech codes.
+ * @param input - Raw string to compress.
  *
- * @param input - The string to compress.
- *
- * @returns The compressed string.
- *
- * @category Utilities
- *
- * @example
- * ```ts
- * const compressed = compressRLE("AAAABBBCC");
- * // returns "A4B3C2"
- * ```
+ * @returns RLE-compressed string.
  */
 const compressRLE = (input: string): string => {
 	if (!input) return "";
@@ -65,25 +65,11 @@ const compressRLE = (input: string): string => {
 };
 
 /**
- * Decompresses a string that was compressed using Run-Length Encoding (RLE).
+ * Decompresses a Run-Length Encoded (RLE) string produced by {@link compressRLE}.
  *
- * @remarks
- * Restores the original string by expanding character-count pairs.
- * Inverse operation of {@link compressRLE}.
+ * @param input - Compressed string to expand.
  *
- * @param input - The compressed string to decompress.
- *
- * @returns The decompressed string.
- *
- * @see {@link compressRLE}
- *
- * @category Utilities
- *
- * @example
- * ```ts
- * const original = decompressRLE("A4B3C2");
- * // returns "AAAABBBCC"
- * ```
+ * @returns Expanded original string.
  */
 const decompressRLE = (input: string): string => {
 	if (!input) return "";
@@ -92,7 +78,7 @@ const decompressRLE = (input: string): string => {
 
 	while (i < input.length) {
 		const currentChar = input[i];
-		i++; // Move past the character
+		i++;
 		let countStr = "";
 
 		while (i < input.length && input[i] >= "0" && input[i] <= "9") {
@@ -108,40 +94,30 @@ const decompressRLE = (input: string): string => {
 };
 
 /**
- * Serializes the grid state into a URL-safe compressed string.
+ * Serializes a grid layout into a compact, URL-safe Shared Grid token.
  *
  * @remarks
- * The format consists of six pipe-separated parts:
- * 1. `gridString` - Map of cell states (`0`=inactive, `1`=active, `2`=supercharged).
- * 2. `compressedTech` - RLE-compressed characters representing tech keys.
- * 3. `compressedModule` - RLE-compressed characters representing module IDs.
- * 4. `compressedAdjBonus` - RLE-compressed adjacency bonus status flags.
- * 5. `techMap` - Mapping of characters to tech keys.
- * 6. `moduleMap` - Mapping of characters to module IDs.
+ * Format: `v1:<grid>|<techRle>|<moduleRle>|<adjBonusRle>|<techMap>|<moduleMap>`.
  *
- * This compact representation allows sharing complex grid layouts via URL hash or parameters.
+ * @param grid - Active grid state to encode.
  *
- * @param grid - The grid object to serialize.
+ * @returns Encoded Shared Grid token string.
  *
- * @returns An encoded string representing the grid state.
- *
- * @see {@link Grid}
- * @see {@link compressRLE}
  * @see {@link deserialize}
+ * @see {@link Grid}
  *
  * @category Utilities
  *
  * @example
  * ```ts
- * const sharedLink = serialize(currentGrid);
- * // returns "111000%7CA3B3%7CC2D2%7CT6F4%7Cpulse%3AA%2Cinfra%3AB%7CS1%3AC%2CS2%3AD"
+ * const token = serialize(currentGrid);
+ * // returns "v1:111000...|...|...|...|...|..."
  * ```
  */
 export const serialize = (grid: Grid): string => {
-	const techMap: { [key: string]: string } = {};
-	const moduleMap: { [key: string]: string } = {};
+	const techMap: Record<string, string> = {};
+	const moduleMap: Record<string, string> = {};
 
-	// Use a safer character range for encoding to avoid control chars and delimiters
 	let nextTechCode = GRID_SERIALIZATION_CONSTANTS.TECH_START_CODE;
 	let nextModuleCode = 0;
 
@@ -162,7 +138,6 @@ export const serialize = (grid: Grid): string => {
 			if (!cell.tech) return " ";
 			if (techMap[cell.tech]) return techMap[cell.tech];
 
-			// Skip '|' which is our primary delimiter
 			if (nextTechCode === GRID_SERIALIZATION_CONSTANTS.DELIMITER_CODE) nextTechCode++;
 			const code = String.fromCharCode(nextTechCode++);
 			techMap[cell.tech] = code;
@@ -183,10 +158,9 @@ export const serialize = (grid: Grid): string => {
 		.join("");
 
 	const adjBonusString = allCells
-		.map((cell) => ((cell.adjacency_bonus ?? 0) != 0 ? "T" : "F"))
+		.map((cell) => ((cell.adjacency_bonus ?? 0) !== 0 ? "T" : "F"))
 		.join("");
 
-	// Compress the other strings
 	const compressedTech = compressRLE(techString);
 	const compressedModule = compressRLE(moduleString);
 	const compressedAdjBonus = compressRLE(adjBonusString);
@@ -198,47 +172,48 @@ export const serialize = (grid: Grid): string => {
 		.map(([key, value]) => `${key}:${value}`)
 		.join(",");
 
-	// Format: version:gridString|compressedTech|compressedModule|compressedAdjBonus|techMap|moduleMap
 	const payload = `${gridString}|${compressedTech}|${compressedModule}|${compressedAdjBonus}|${techMapString}|${moduleMapString}`;
 
 	return `${SERIALIZATION_VERSION}:${payload}`;
 };
 
 /**
- * Deserializes a compressed string back into a functional grid state.
+ * Pure Shared Grid codec that decodes an encoded token against a pre-fetched `TechTree`.
  *
  * @remarks
- * Fetches current tech tree data to ensure the deserialized techs and modules
- * still exist and have up-to-date properties. Handles backward compatibility
- * with older shared links by validating against the latest API data.
+ * Performs no network requests and triggers no store mutations. Validates technologies
+ * and modules against `techTreeData`, maps legacy `remembrance`/`starseed` keys to
+ * `core_health`, and skips cells referencing removed technologies cleanly.
  *
- * @param serializedGrid - The encoded grid string to deserialize.
- * @param shipType - The ship type context for fetching tech tree data.
- * @param setTechColors - Callback to update the tech color registry.
+ * @param serializedGrid - Encoded Shared Grid token from the `grid` query parameter.
+ * @param techTreeData - Already-fetched and validated `TechTree` catalog for the target Platform Type.
  *
- * @returns A promise resolving to the restored {@link Grid} object, or `null` if deserialization fails.
+ * @returns Decoded {@link DeserializedGrid}, or `null` when the token or catalog is invalid.
  *
- * @see {@link Grid}
- * @see {@link decompressRLE}
  * @see {@link serialize}
- * @see {@link fetchTechTreeAsync}
+ * @see {@link DeserializedGrid}
  *
  * @category Utilities
  *
  * @example
  * ```ts
- * const restoredGrid = await deserialize(urlParam, "fighter", setColors);
- * // returns { width: 10, height: 6, cells: [...] }
+ * const decoded = deserialize(token, techTree);
+ * // returns { grid: { width: 10, height: 6, cells: [...] }, techColors: { ... } } | null
  * ```
  */
-export const deserialize = async (
+export const deserialize = (
 	serializedGrid: string,
-	shipType: string,
-	setTechColors: (colors: { [key: string]: string }) => void,
-): Promise<Grid | null> => {
+	techTreeData: TechTree,
+): DeserializedGrid | null => {
 	try {
 		if (!serializedGrid) {
 			Logger.warn("No serialized grid data found. Skipping deserialization.");
+
+			return null;
+		}
+
+		if (!techTreeData || Object.keys(techTreeData).length === 0) {
+			Logger.error("Tech tree data is empty. Fetch likely failed.");
 
 			return null;
 		}
@@ -261,7 +236,6 @@ export const deserialize = async (
 			return null;
 		}
 
-		// Handle versioning (Legacy strings have no 'vN:' prefix)
 		let payload = decoded;
 		const isVersioned = /^v\d+:/.test(decoded);
 		const version = isVersioned ? decoded.substring(0, decoded.indexOf(":")) : "v0";
@@ -273,7 +247,6 @@ export const deserialize = async (
 			Logger.info(`Deserializing legacy grid (${version})`);
 		}
 
-		// Format: gridString|compressedTech|compressedModule|compressedAdjBonus|techMap|moduleMap
 		const parts = payload.split(GRID_SERIALIZATION_CONSTANTS.DELIMITER_CHAR);
 
 		if (parts.length !== 6) {
@@ -312,7 +285,6 @@ export const deserialize = async (
 		const newGrid = createGrid(10, 6);
 		const expectedLength = newGrid.width * newGrid.height;
 
-		// Decompress the other strings
 		const decompressedTech = decompressRLE(compressedTech);
 		const decompressedModule = decompressRLE(compressedModule);
 		const decompressedAdjBonus = decompressRLE(compressedAdjBonus);
@@ -330,7 +302,6 @@ export const deserialize = async (
 			return null;
 		}
 
-		// --- Maps ---
 		const techMap = new Map<string, string>();
 
 		for (const entry of (techMapString || "").split(",")) {
@@ -338,7 +309,6 @@ export const deserialize = async (
 			const [key, value] = entry.split(":");
 
 			if (key && value) {
-				// Map legacy tech keys (remembrance, starseed) to the new consolidated core_health key
 				const migratedKey =
 					key === "remembrance" || key === "starseed" ? "core_health" : key;
 				techMap.set(value, migratedKey);
@@ -356,33 +326,8 @@ export const deserialize = async (
 			}
 		}
 
-		// --- Fetch Tech Tree Data (using cached promise) ---
-		const techTreeData: TechTree = await fetchTechTreeAsync(shipType);
-
-		// Check if tech tree data is empty (indicates a fetch failure)
-		if (Object.keys(techTreeData).length === 0) {
-			Logger.error("Tech tree data is empty. Fetch likely failed.");
-
-			return null;
-		}
-
-		if (techTreeData.recommended_builds && Array.isArray(techTreeData.recommended_builds)) {
-			techTreeData.recommended_builds = techTreeData.recommended_builds.filter(
-				(build: RecommendedBuild) => {
-					if (!isValidRecommendedBuild(build)) {
-						Logger.error("Invalid recommended build found in tech tree:", build);
-
-						return false;
-					}
-
-					return true;
-				},
-			);
-		}
-
 		const { modulesMap, techColors, validTechKeys } = getTechTreeMaps(techTreeData);
 
-		// Validate that all techs in serialized grid exist in current API data
 		const missingTechs = new Set<string>();
 
 		for (const techChar of techMap.values()) {
@@ -397,9 +342,6 @@ export const deserialize = async (
 			);
 		}
 
-		setTechColors(techColors);
-
-		// --- Grid Population Loop ---
 		let index = 0;
 		let skippedCellsCount = 0;
 
@@ -416,11 +358,9 @@ export const deserialize = async (
 				const moduleId = moduleChar === " " ? null : (moduleMap.get(moduleChar) ?? null);
 				const adjBonusChar = decompressedAdjBonus[index];
 
-				// Reset cell module properties while preserving active & supercharged
 				resetCellContent(cell);
 				cell.adjacency_bonus = adjBonusChar === "T" ? 1.0 : 0.0;
 
-				// Validate tech exists before assigning (handles API changes)
 				if (techName && !validTechKeys.has(techName)) {
 					Logger.warn(
 						`Cell [${r},${c}] references missing tech: ${techName}. Skipping cell content.`,
@@ -454,7 +394,7 @@ export const deserialize = async (
 			);
 		}
 
-		return newGrid;
+		return { grid: newGrid, techColors };
 	} catch (error: unknown) {
 		if (error instanceof Error) {
 			Logger.error("Error deserializing grid:", error);

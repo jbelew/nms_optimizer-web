@@ -84,11 +84,39 @@ export type Grid = {
 };
 
 /**
+ * Publicly visible state of the technology grid.
+ *
+ * @category State
+ */
+export interface GridState {
+	/** The name of the currently loaded build, if any. */
+	buildName: null | string;
+	/** The current 2D grid of cells. */
+	grid: Grid;
+	/** Whether the active layout of the grid is locked. */
+	gridFixed: boolean;
+	/** The default layout definition for the current ship type. */
+	initialGridDefinition:
+		undefined | { grid: Module[][]; gridFixed: boolean; superchargedFixed: boolean };
+	/** Whether the grid was populated from a shared URL. */
+	isSharedGrid: boolean;
+	/** The most recent optimization result from the server. */
+	result: ApiResponse | null;
+	/** Whether the locations of supercharged slots are locked. */
+	superchargedFixed: boolean;
+}
+
+/**
+ * Combined type for the grid store.
+ */
+export type GridStore = GridActions & GridComputed & GridState;
+
+/**
  * Actions available to modify the grid state.
  *
  * @category Actions
  */
-export interface GridActions {
+interface GridActions {
 	/** Activates all cells in the specified row when the grid layout is unlocked and contains no placed modules. */
 	activateRow: (rowIndex: number) => void;
 	/** Deactivates all cells in the specified row when the grid layout is unlocked and contains no placed modules. */
@@ -123,6 +151,8 @@ export interface GridActions {
 	 * ```
 	 */
 	registerCellTap: (rowIndex: number, columnIndex: number, timestamp: number) => void;
+	/** Atomically replaces the grid layout and resets metadata for a Platform Type switch. */
+	resetForPlatform: (newGrid: Grid) => void;
 	/** Resets the grid to its initial state or a blank grid. */
 	resetGrid: () => void;
 	/** Removes all modules of a specific technology from the grid. */
@@ -197,7 +227,7 @@ export interface GridActions {
  *
  * @category State
  */
-export interface GridComputed {
+interface GridComputed {
 	/** Set of technology keys currently placed in at least one grid cell. */
 	activeTechs: Set<string>;
 	/** Index of the first row where every cell is inactive, or -1. */
@@ -213,31 +243,3 @@ export interface GridComputed {
 	/** Count of cells where `supercharged === true`. */
 	totalSuperchargedCells: number;
 }
-
-/**
- * Publicly visible state of the technology grid.
- *
- * @category State
- */
-export interface GridState {
-	/** The name of the currently loaded build, if any. */
-	buildName: null | string;
-	/** The current 2D grid of cells. */
-	grid: Grid;
-	/** Whether the active layout of the grid is locked. */
-	gridFixed: boolean;
-	/** The default layout definition for the current ship type. */
-	initialGridDefinition:
-		undefined | { grid: Module[][]; gridFixed: boolean; superchargedFixed: boolean };
-	/** Whether the grid was populated from a shared URL. */
-	isSharedGrid: boolean;
-	/** The most recent optimization result from the server. */
-	result: ApiResponse | null;
-	/** Whether the locations of supercharged slots are locked. */
-	superchargedFixed: boolean;
-}
-
-/**
- * Combined type for the grid store.
- */
-export type GridStore = GridActions & GridComputed & GridState;

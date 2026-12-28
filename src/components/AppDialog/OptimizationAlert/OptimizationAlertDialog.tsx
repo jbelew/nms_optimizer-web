@@ -6,10 +6,11 @@ import { useShallow } from "zustand/react/shallow";
 
 import type { OptimizeWarningReason } from "@/store/ui/uiStore";
 import AppDialog from "@/components/AppDialog/Base/AppDialog";
-import { useOptimize } from "@/hooks/useOptimize/useOptimize";
 import { resolveActiveTechVariant } from "@/store/tech/techRules";
 import { useTechStore } from "@/store/tech/techStore";
+import { useUiStore } from "@/store/ui/uiStore";
 import { sendDeferredEvent } from "@/utils/analytics/tracking";
+import { optimizationSolver } from "@/utils/optimization/optimizationSolver";
 import { determineWindowDimensions } from "@/utils/optimization/windowDimensions";
 
 /**
@@ -17,7 +18,8 @@ import { determineWindowDimensions } from "@/utils/optimization/windowDimensions
  *
  * @remarks
  * All props are optional; when omitted, the dialog subscribes directly to
- * {@link useOptimize} for Pattern No Fit and Supercharged No Fit warning state and actions.
+ * {@link useUiStore} and dispatches actions via {@link optimizationSolver} for
+ * Pattern No Fit and Supercharged No Fit warning state and actions.
  */
 interface OptimizationAlertDialogProps {
 	/** Optional override for whether the alert dialog is currently visible. */
@@ -36,7 +38,7 @@ interface OptimizationAlertDialogProps {
  * A modal dialog that warns users on a Pattern No Fit or Supercharged No Fit optimization result and offers a Forced Solve.
  *
  * @remarks
- * Consumes {@link useOptimize} directly (with optional prop overrides for stories/tests),
+ * Consumes {@link useUiStore} and {@link optimizationSolver} directly (with optional prop overrides for stories/tests),
  * derives the required Solver Window dimensions from the failed Technology Category
  * and its active Module Selection count in {@link useTechStore}, renders ASD-STE100
  * warning copy tailored to the active {@link OptimizeWarningReason}, and provides the user with
@@ -49,7 +51,8 @@ interface OptimizationAlertDialogProps {
  * @see {@link ./OptimizationAlertDialog.stories.tsx Storybook}
  * @see {@link AppDialog}
  * @see {@link determineWindowDimensions}
- * @see {@link useOptimize}
+ * @see {@link optimizationSolver}
+ * @see {@link useUiStore}
  * @see {@link useTechStore}
  *
  * @component
@@ -70,12 +73,14 @@ const OptimizationAlertDialog: FC<OptimizationAlertDialogProps> = ({
 	warningReason: warningReasonProp,
 } = {}) => {
 	const { t } = useTranslation();
-	const {
-		clearPatternNoFitTech,
-		handleForceCurrentPnfOptimize,
-		patternNoFitTech,
-		warningReason: storeWarningReason,
-	} = useOptimize();
+	const { patternNoFitTech, storeWarningReason } = useUiStore(
+		useShallow((state) => ({
+			patternNoFitTech:
+				state.optimizeStatus.type === "warning" ? state.optimizeStatus.tech : null,
+			storeWarningReason:
+				state.optimizeStatus.type === "warning" ? state.optimizeStatus.reason : null,
+		})),
+	);
 
 	const technologyName = technologyNameProp !== undefined ? technologyNameProp : patternNoFitTech;
 	const warningReason =
@@ -83,8 +88,8 @@ const OptimizationAlertDialog: FC<OptimizationAlertDialogProps> = ({
 			(storeWarningReason ?? "pattern_no_fit")
 		);
 	const isOpen = isOpenProp !== undefined ? isOpenProp : Boolean(technologyName);
-	const onClose = onCloseProp ?? clearPatternNoFitTech;
-	const onForceOptimize = onForceOptimizeProp ?? handleForceCurrentPnfOptimize;
+	const onClose = onCloseProp ?? optimizationSolver.clearOptimizationWarning;
+	const onForceOptimize = onForceOptimizeProp ?? optimizationSolver.forceCurrentWarningOptimize;
 	const hasDismissedRef = useRef(false);
 
 	useEffect(() => {

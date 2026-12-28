@@ -1,7 +1,7 @@
 import { act } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import * as toastModule from "@/hooks/useToast/useToast";
+import * as toastModule from "@/components/Toast/toastStore";
 import { useUiStore } from "@/store/ui/uiStore";
 import * as trackingModule from "@/utils/analytics/tracking";
 

@@ -17,12 +17,12 @@ import { Button, Flex, Link, Text } from "@radix-ui/themes";
 import { Trans, useTranslation } from "react-i18next";
 
 import { useBreakpoint } from "@/hooks/useBreakpoint/useBreakpoint";
-import { useScrollGridIntoView } from "@/hooks/useScrollGridIntoView/useScrollGridIntoView";
 import { type TechTree } from "@/hooks/useTechTree/useTechTree";
 import { usePlatformStore } from "@/store/app/platformStore";
 import { sessionCoordinator } from "@/store/sessionCoordinator";
 import { type RecommendedBuild } from "@/types/tech";
 import { sendEvent } from "@/utils/analytics/tracking";
+import { scrollGridIntoView } from "@/utils/browser/scrollGridIntoView";
 import { useDialog } from "@/utils/system/dialogUtils";
 import { countBuildModules } from "@/utils/tech/techTreeUtils";
 
@@ -128,14 +128,13 @@ const PresetsCardContent: React.FC<PresetsCardContentProps> = ({ builds, techTre
 	const { t } = useTranslation();
 	const { openDialog } = useDialog();
 	const isAbove1024 = useBreakpoint("1024px");
-	const { scrollIntoView } = useScrollGridIntoView({ skipOnLargeScreens: false });
 	const selectedPlatform = usePlatformStore((state) => state.selectedPlatform);
 
 	const handleApply = useCallback(
 		(build: RecommendedBuild) => {
 			setTimeout(() => {
 				if (!isAbove1024 && build?.layout?.length) {
-					scrollIntoView();
+					scrollGridIntoView({ skipOnLargeScreens: false });
 				}
 
 				startTransition(() => {
@@ -153,7 +152,7 @@ const PresetsCardContent: React.FC<PresetsCardContentProps> = ({ builds, techTre
 				});
 			}, 0);
 		},
-		[isAbove1024, scrollIntoView, selectedPlatform, techTree],
+		[isAbove1024, selectedPlatform, techTree],
 	);
 
 	const handleOpenInstructions = useCallback(() => {

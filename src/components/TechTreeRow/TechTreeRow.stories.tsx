@@ -163,7 +163,9 @@ export const SolvedBoosted: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await expect(await canvas.findByText(/Hyperdrive/i)).toBeInTheDocument();
-		await expect(canvas.getByRole("button", { name: /\+25%/i })).toBeInTheDocument();
+		await expect(
+			canvas.getByRole("button", { name: /Boosted adjacency/i }),
+		).toBeInTheDocument();
 	},
 };
 
@@ -199,6 +201,8 @@ export const InsufficientSpace: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await expect(await canvas.findByText(/Hyperdrive/i)).toBeInTheDocument();
-		await expect(canvas.getByRole("button", { name: /-20%/i })).toBeInTheDocument();
+		await expect(
+			canvas.getByRole("button", { name: /Reduced adjacency/i }),
+		).toBeInTheDocument();
 	},
 };

@@ -20,7 +20,7 @@
 import React, { useEffect, useRef } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
-import { useToast } from "@/hooks/useToast/useToast";
+import { showToast } from "@/components/Toast/toastStore";
 import { isIosSafari, isStandalone, safeGetItem, safeSetItem } from "@/utils/browser/environment";
 
 /**
@@ -48,7 +48,7 @@ export const USER_VISIT_KEY = "userVisited";
  *
  * @returns Non-rendering component (side-effects only).
  *
- * @see {@link useToast}
+ * @see {@link showToast}
  * @see {@link ./InstallPrompt.test.tsx Unit Tests}
  * @see {@link ./InstallPrompt.stories.tsx Storybook}
  *
@@ -64,7 +64,6 @@ export const USER_VISIT_KEY = "userVisited";
  */
 export const InstallPrompt: React.FC = () => {
 	const { t } = useTranslation();
-	const { showToast } = useToast();
 
 	const wasVisitedRef = useRef(Boolean(safeGetItem(USER_VISIT_KEY)));
 
@@ -96,7 +95,7 @@ export const InstallPrompt: React.FC = () => {
 
 			safeSetItem(INSTALL_PROMPT_DISMISSED_KEY, "true");
 		}
-	}, [showToast, t]);
+	}, [t]);
 
 	return null;
 };

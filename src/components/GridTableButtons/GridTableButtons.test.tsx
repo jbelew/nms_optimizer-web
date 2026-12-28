@@ -1,17 +1,15 @@
 /// <reference types="@testing-library/jest-dom" />
 import React from "react";
-import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PageName } from "@/routeConfig";
 import type * as dialogUtilsModule from "@/utils/system/dialogUtils";
 import { useBreakpoint } from "@/hooks/useBreakpoint/useBreakpoint";
-import {
-	__resetScrollGridIntoViewRef,
-	useScrollGridIntoView,
-} from "@/hooks/useScrollGridIntoView/useScrollGridIntoView";
 import { sessionCoordinator } from "@/store/sessionCoordinator";
 import { useTechStore } from "@/store/tech/techStore";
+import { useUiStore } from "@/store/ui/uiStore";
+import { __resetScrollGridIntoViewRef, gridContainerRef } from "@/utils/browser/scrollGridIntoView";
 
 import GridTableButtons from "./GridTableButtons";
 
@@ -88,7 +86,7 @@ vi.mock("react-i18next", () => ({
 		t: (key: string) => (key === "buttons.resetGrid" ? "Reset Grid Button" : key),
 	}),
 }));
-vi.mock("@/components/ConditionalTooltip/ConditionalTooltip", () => ({
+vi.mock("@/components/Tooltip/ConditionalTooltip", () => ({
 	ConditionalTooltip: ({ children }: { children: React.ReactNode }) => children,
 }));
 vi.mock("@/hooks/useBreakpoint/useBreakpoint");
@@ -110,7 +108,15 @@ vi.mock("@/utils/analytics/tracking", () => ({
 	sendDeferredEvent: mockSendDeferredEvent,
 	sendEvent: mockSendEvent,
 }));
-vi.mock("@/hooks/useOptimize/useOptimize");
+vi.mock("@/utils/optimization/optimizationSolver", () => ({
+	optimizationSolver: {
+		cancelOptimization: vi.fn(),
+		clearOptimizationWarning: vi.fn(),
+		forceCurrentWarningOptimize: vi.fn(),
+		optimize: vi.fn(),
+	},
+	resolveAnalyticsTechName: (tech: string) => tech,
+}));
 vi.mock("@/store/grid/gridStore", () => ({
 	useGridStore: useGridStore,
 }));
@@ -297,7 +303,7 @@ describe("GridTableButtons", () => {
 		fireEvent.click(screen.getByLabelText("buttons.instructions"));
 
 		expect(openDialogMock).toHaveBeenCalledWith("instructions");
-		expect(markTutorialFinishedMock).toHaveBeenCalled();
+		expect(useUiStore.getState().tutorialFinished).toBe(true);
 	});
 
 	it("calls handleShowAboutPage on about button click", () => {
@@ -308,6 +314,7 @@ describe("GridTableButtons", () => {
 	});
 
 	it("calls handleShareClick and tracks GA event on share button click", () => {
+		useUiStore.setState({ shareUrl: "" });
 		const getShareUrlSpy = vi
 			.spyOn(sessionCoordinator, "getShareUrl")
 			.mockReturnValue("http://share.url");
@@ -315,7 +322,7 @@ describe("GridTableButtons", () => {
 		fireEvent.click(screen.getByLabelText("buttons.share"));
 
 		expect(getShareUrlSpy).toHaveBeenCalled();
-		expect(openDialogMock).toHaveBeenCalledWith(null, { shareUrl: "http://share.url" });
+		expect(useUiStore.getState().shareUrl).toBe("http://share.url");
 		expect(mockSendEvent).toHaveBeenCalledWith({
 			action: "share",
 			category: "ui",
@@ -355,7 +362,7 @@ describe("GridTableButtons", () => {
 		fireEvent.click(svg!);
 
 		expect(openDialogMock).toHaveBeenCalledWith("instructions");
-		expect(markTutorialFinishedMock).toHaveBeenCalled();
+		expect(useUiStore.getState().tutorialFinished).toBe(true);
 	});
 
 	it("triggers reset grid action handler when clicking its child SVG icon", async () => {
@@ -412,8 +419,7 @@ describe("GridTableButtons", () => {
 		mockElement.getBoundingClientRect = getBoundingClientRectMock;
 
 		// Set the shared grid container ref
-		const { result: scrollHook } = renderHook(() => useScrollGridIntoView());
-		scrollHook.current.gridContainerRef.current = mockElement;
+		gridContainerRef.current = mockElement;
 
 		renderComponent(false);
 		const resetButton = screen.getByLabelText("Reset Grid Button");

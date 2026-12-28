@@ -1,7 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { immer } from "zustand/middleware/immer";
-import { useShallow } from "zustand/react/shallow";
 
 import type { TechColor } from "@/types/tech";
 import { safeGetItem, safeRemoveItem, safeSetItem } from "@/utils/browser/environment";
@@ -35,8 +34,14 @@ export type OptimizeWarningReason = "pattern_no_fit" | "supercharged_no_fit";
  * @category Actions
  */
 export interface UiActions {
+	/** Clears the active grid-to-sidebar hover highlight if it matches `tech` (or unconditionally when omitted). */
+	clearHoveredGridTech: (tech?: string) => void;
+	/** Clears the active sidebar-to-grid hover highlight if it matches `tech` (or unconditionally when omitted). */
+	clearHoveredTech: (tech?: string) => void;
 	/** Close the module selection dialog and clear its state. */
 	closeModuleSelectionDialog: () => void;
+	/** Closes the non-routed Share Link dialog and clears its URL. */
+	closeShareDialog: () => void;
 	/** Increments the `gridFixedCount` counter. */
 	incrementGridFixedCount: () => void;
 	/** Increments the `moduleLockedCount` counter. */
@@ -47,8 +52,14 @@ export interface UiActions {
 	incrementSuperchargedFixedCount: () => void;
 	/** Increments the `superchargedLimitCount` counter. */
 	incrementSuperchargedLimitCount: () => void;
+	/** Marks the onboarding tutorial as completed and persists the flag. */
+	markTutorialFinished: () => void;
+	/** Marks the visitor as having visited before and persists the flag. */
+	markUserVisited: () => void;
 	/** Open the module selection dialog with specific tech data. */
 	openModuleSelectionDialog: (data: SelectedTechData) => void;
+	/** Opens the non-routed Share Link dialog with the provided encoded URL. */
+	openShareDialog: (shareUrl: string) => void;
 	/** Resets all session violation counters to zero. */
 	resetSession: () => void;
 	/** Sets the accessibility mode to a specific state. */
@@ -59,6 +70,10 @@ export interface UiActions {
 	setGridSectionHeight: (height: null | number) => void;
 	/** Sets the grid table total width. */
 	setGridTableWidth: (width: number | undefined) => void;
+	/** Sets or clears the hovered grid cell Technology Category key for grid-to-sidebar cross-highlighting. */
+	setHoveredGridTech: (tech: null | string) => void;
+	/** Sets or clears the hovered Technology Category key for sidebar-to-grid cross-highlighting. */
+	setHoveredTech: (tech: null | string) => void;
 	/** Sets or clears the active Pattern No Fit or Supercharged No Fit technology warning and reason. */
 	setPatternNoFitTech: (tech: null | string, reason?: OptimizeWarningReason) => void;
 	/** Updates the optimization progress percentage. */
@@ -168,6 +183,10 @@ interface UiState {
 	gridSectionHeight: null | number;
 	/** Current width of the grid table. */
 	gridTableWidth: number | undefined;
+	/** Currently hovered grid cell Technology Category key for grid-to-sidebar cross-highlighting. */
+	hoveredGridTech: null | string;
+	/** Currently hovered Technology Category key for sidebar-to-grid cross-highlighting. */
+	hoveredTech: null | string;
 	/** Whether the module selection dialog is visible. */
 	isModuleSelectionDialogOpen: boolean;
 	/** Whether the technology tree data is currently loading. */
@@ -180,12 +199,20 @@ interface UiState {
 	rowLimitCount: number;
 	/** Tech data for the currently-open module selection dialog. */
 	selectedTechData: null | SelectedTechData;
+	/** Monotonic revision counter incremented on Session Reset or Platform Type switch to cancel stale work. */
+	sessionRevision: number;
 	/** Incremental counter used to trigger re-renders in components observing shake. */
 	shakeCount: number;
+	/** Ephemeral share URL backing the non-routed Share Link dialog. */
+	shareUrl: string;
 	/** Count of attempts to modify supercharged cells while the supercharged layout is locked. */
 	superchargedFixedCount: number;
 	/** Count of attempts to exceed the supercharged cell limit. */
 	superchargedLimitCount: number;
+	/** Whether the user has completed the initial instructions tutorial. */
+	tutorialFinished: boolean;
+	/** Whether the user has visited the workspace previously. */
+	userVisited: boolean;
 }
 
 /**
@@ -222,11 +249,32 @@ export const useUiStore = create<UiStore>()(
 			(set) => ({
 				a11yMode: false,
 				appearance: "dark",
+				clearHoveredGridTech: (tech) =>
+					set((state) => {
+						if (
+							state.hoveredGridTech !== null
+							&& (tech === undefined || state.hoveredGridTech === tech)
+						) {
+							state.hoveredGridTech = null;
+						}
+					}),
+				clearHoveredTech: (tech) =>
+					set((state) => {
+						if (
+							state.hoveredTech !== null
+							&& (tech === undefined || state.hoveredTech === tech)
+						) {
+							state.hoveredTech = null;
+						}
+					}),
 				closeModuleSelectionDialog: () =>
 					set({ isModuleSelectionDialogOpen: false, selectedTechData: null }),
+				closeShareDialog: () => set({ shareUrl: "" }),
 				gridFixedCount: 0,
 				gridSectionHeight: null,
 				gridTableWidth: undefined,
+				hoveredGridTech: null,
+				hoveredTech: null,
 				incrementGridFixedCount: () =>
 					set((state) => ({ gridFixedCount: state.gridFixedCount + 1 })),
 				incrementModuleLockedCount: () =>
@@ -239,26 +287,57 @@ export const useUiStore = create<UiStore>()(
 					set((state) => ({ superchargedLimitCount: state.superchargedLimitCount + 1 })),
 				isModuleSelectionDialogOpen: false,
 				isTechTreeLoading: true,
+				markTutorialFinished: () => {
+					safeSetItem("tutorialFinished", "true");
+					set({ tutorialFinished: true });
+				},
+				markUserVisited: () => {
+					safeSetItem("userVisited", "true");
+					set({ userVisited: true });
+				},
 				moduleLockedCount: 0,
 				openModuleSelectionDialog: (data) =>
-					set({ isModuleSelectionDialogOpen: true, selectedTechData: data }),
+					set({
+						hoveredGridTech: null,
+						hoveredTech: null,
+						isModuleSelectionDialogOpen: true,
+						selectedTechData: data,
+					}),
+				openShareDialog: (shareUrl) =>
+					set({ hoveredGridTech: null, hoveredTech: null, shareUrl }),
 				optimizeStatus: { type: "idle" },
 				resetSession: () => {
 					lastShakeTime = 0;
-					set({
+					set((state) => ({
 						gridFixedCount: 0,
+						hoveredGridTech: null,
+						hoveredTech: null,
 						moduleLockedCount: 0,
 						rowLimitCount: 0,
+						sessionRevision: state.sessionRevision + 1,
 						superchargedFixedCount: 0,
 						superchargedLimitCount: 0,
-					});
+					}));
 				},
 				rowLimitCount: 0,
 				selectedTechData: null,
+				sessionRevision: 0,
 				setA11yMode: (a11yMode) => set({ a11yMode }),
 				setAppearance: (appearance) => set({ appearance }),
 				setGridSectionHeight: (gridSectionHeight) => set({ gridSectionHeight }),
 				setGridTableWidth: (gridTableWidth) => set({ gridTableWidth }),
+				setHoveredGridTech: (tech) =>
+					set((state) => {
+						if (state.hoveredGridTech !== tech) {
+							state.hoveredGridTech = tech;
+						}
+					}),
+				setHoveredTech: (tech) =>
+					set((state) => {
+						if (state.hoveredTech !== tech) {
+							state.hoveredTech = tech;
+						}
+					}),
 				setPatternNoFitTech: (tech, reason = "pattern_no_fit") =>
 					set((state) => ({
 						optimizeStatus:
@@ -281,6 +360,8 @@ export const useUiStore = create<UiStore>()(
 					})),
 				setSolving: (solving) =>
 					set((state) => ({
+						hoveredGridTech: solving ? null : state.hoveredGridTech,
+						hoveredTech: solving ? null : state.hoveredTech,
 						optimizeStatus:
 							solving ? { progress: 0, type: "solving" }
 							: state.optimizeStatus.type === "solving" ? { type: "idle" }
@@ -288,6 +369,7 @@ export const useUiStore = create<UiStore>()(
 					})),
 				setTechTreeLoading: (isTechTreeLoading) => set({ isTechTreeLoading }),
 				shakeCount: 0,
+				shareUrl: "",
 				superchargedFixedCount: 0,
 				superchargedLimitCount: 0,
 				toggleA11yMode: () => set((state) => ({ a11yMode: !state.a11yMode })),
@@ -303,6 +385,8 @@ export const useUiStore = create<UiStore>()(
 						set((state) => ({ shakeCount: state.shakeCount + 1 }));
 					}
 				},
+				tutorialFinished: safeGetItem("tutorialFinished") === "true",
+				userVisited: safeGetItem("userVisited") === "true",
 			}),
 			{
 				name: "nms-optimizer-ui-state", // Renamed to reflect consolidated state
@@ -337,321 +421,14 @@ export const useUiStore = create<UiStore>()(
 	),
 );
 
-/**
- * Shape of the backward-compatible ModuleSelectionDialogState interface.
- *
- * @category State
- */
-export interface ModuleSelectionDialogState {
-	closeDialog: () => void;
-	isOpen: boolean;
-	openDialog: (data: SelectedTechData) => void;
-	selectedTechData: null | SelectedTechData;
-}
-
-/**
- * Shape of the backward-compatible OptimizeState interface.
- */
-export interface OptimizeState {
-	/** Sets or clears the active Pattern No Fit or Supercharged No Fit technology warning and reason. */
-	setPatternNoFitTech: (tech: null | string, reason?: OptimizeWarningReason) => void;
-	/** Updates the optimization progress percentage. */
-	setProgressPercent: (percent: number) => void;
-	/** Updates the error visibility and metadata. */
-	setShowError: (show: boolean, severity?: OptimizeErrorType, details?: Error | null) => void;
-	/** Updates the "solving" status. */
-	setSolving: (solving: boolean) => void;
-	/** Current optimization engine status. */
-	status: OptimizeStatus;
-}
-
-/**
- * Shape of the backward-compatible ShakeState interface.
- *
- * @category State
- */
-export interface ShakeState {
-	shakeCount: number;
-	triggerShake: () => void;
-}
-
-/**
- * Shape of the backward-compatible A11yState interface.
- *
- * @category State
- */
-interface A11yState {
-	a11yMode: boolean;
-	setA11yMode: (a11yMode: boolean) => void;
-	toggleA11yMode: () => void;
-}
-
-/**
- * Shape of the backward-compatible TechTreeLoadingState interface.
- *
- * @category State
- */
-interface TechTreeLoadingState {
-	isLoading: boolean;
-	setLoading: (isLoading: boolean) => void;
-}
-
-/**
- * Shape of the backward-compatible ThemeState interface.
- *
- * @category State
- */
-interface ThemeState {
-	appearance: ThemeAppearance;
-	setAppearance: (appearance: ThemeAppearance) => void;
-	toggleAppearance: () => void;
-}
-
-// --- Backward-Compatible Custom Hook Facades ---
-
-/**
- * Backward-compatible custom hook for triggering UI shake.
- */
-export const useShakeStore = Object.assign(
-	<T = ShakeState>(selector?: (state: ShakeState) => T): T => {
-		return useUiStore(
-			useShallow((s) => {
-				const subState: ShakeState = {
-					shakeCount: s.shakeCount,
-					triggerShake: s.triggerShake,
-				};
-
-				return selector ? selector(subState) : (subState as unknown as T);
-			}),
-		);
-	},
-	{
-		getState: (): ShakeState => {
-			const s = useUiStore.getState();
-
-			return {
-				shakeCount: s.shakeCount,
-				triggerShake: s.triggerShake,
-			};
-		},
-		setState: (updates: Partial<ShakeState>) => {
-			useUiStore.setState(updates);
-		},
-		subscribe: (listener: (state: ShakeState) => void) => {
-			return useUiStore.subscribe((s) => {
-				listener({
-					shakeCount: s.shakeCount,
-					triggerShake: s.triggerShake,
-				});
-			});
-		},
-	},
-);
-
-/**
- * Backward-compatible custom hook for the application's theme management.
- */
-export const useThemeStore = Object.assign(
-	<T = ThemeState>(selector?: (state: ThemeState) => T): T => {
-		return useUiStore(
-			useShallow((s) => {
-				const subState: ThemeState = {
-					appearance: s.appearance,
-					setAppearance: s.setAppearance,
-					toggleAppearance: s.toggleAppearance,
-				};
-
-				return selector ? selector(subState) : (subState as unknown as T);
-			}),
-		);
-	},
-	{
-		getState: (): ThemeState => {
-			const s = useUiStore.getState();
-
-			return {
-				appearance: s.appearance,
-				setAppearance: s.setAppearance,
-				toggleAppearance: s.toggleAppearance,
-			};
-		},
-		setState: (updates: Partial<ThemeState>) => {
-			useUiStore.setState(updates);
-		},
-	},
-);
-
-/**
- * Backward-compatible custom hook for tracking technology tree fetch loading status.
- */
-export const useTechTreeLoadingStore = Object.assign(
-	<T = TechTreeLoadingState>(selector?: (state: TechTreeLoadingState) => T): T => {
-		return useUiStore(
-			useShallow((s) => {
-				const subState: TechTreeLoadingState = {
-					isLoading: s.isTechTreeLoading,
-					setLoading: s.setTechTreeLoading,
-				};
-
-				return selector ? selector(subState) : (subState as unknown as T);
-			}),
-		);
-	},
-	{
-		getState: (): TechTreeLoadingState => {
-			const s = useUiStore.getState();
-
-			return {
-				isLoading: s.isTechTreeLoading,
-				setLoading: s.setTechTreeLoading,
-			};
-		},
-		setState: (updates: Partial<TechTreeLoadingState>) => {
-			const mappedUpdates: Partial<UiStore> = {};
-			if ("isLoading" in updates) mappedUpdates.isTechTreeLoading = updates.isLoading;
-			if ("setLoading" in updates) mappedUpdates.setTechTreeLoading = updates.setLoading;
-			useUiStore.setState(mappedUpdates);
-		},
-	},
-);
-
-/**
- * Backward-compatible custom hook managing the single, shared module selection dialog.
- */
-export const useModuleSelectionDialogStore = Object.assign(
-	<T = ModuleSelectionDialogState>(selector?: (state: ModuleSelectionDialogState) => T): T => {
-		return useUiStore(
-			useShallow((s) => {
-				const subState: ModuleSelectionDialogState = {
-					closeDialog: s.closeModuleSelectionDialog,
-					isOpen: s.isModuleSelectionDialogOpen,
-					openDialog: s.openModuleSelectionDialog,
-					selectedTechData: s.selectedTechData,
-				};
-
-				return selector ? selector(subState) : (subState as unknown as T);
-			}),
-		);
-	},
-	{
-		getState: (): ModuleSelectionDialogState => {
-			const s = useUiStore.getState();
-
-			return {
-				closeDialog: s.closeModuleSelectionDialog,
-				isOpen: s.isModuleSelectionDialogOpen,
-				openDialog: s.openModuleSelectionDialog,
-				selectedTechData: s.selectedTechData,
-			};
-		},
-		setState: (updates: Partial<ModuleSelectionDialogState>) => {
-			const mappedUpdates: Partial<UiStore> = {};
-			if ("isOpen" in updates) mappedUpdates.isModuleSelectionDialogOpen = updates.isOpen;
-			if ("openDialog" in updates)
-				mappedUpdates.openModuleSelectionDialog = updates.openDialog;
-			if ("closeDialog" in updates)
-				mappedUpdates.closeModuleSelectionDialog = updates.closeDialog;
-			if ("selectedTechData" in updates)
-				mappedUpdates.selectedTechData = updates.selectedTechData;
-			useUiStore.setState(mappedUpdates);
-		},
-	},
-);
-
-/**
- * Backward-compatible custom hook for managing accessibility settings.
- */
-export const useA11yStore = Object.assign(
-	<T = A11yState>(selector?: (state: A11yState) => T): T => {
-		return useUiStore(
-			useShallow((s) => {
-				const subState: A11yState = {
-					a11yMode: s.a11yMode,
-					setA11yMode: s.setA11yMode,
-					toggleA11yMode: s.toggleA11yMode,
-				};
-
-				return selector ? selector(subState) : (subState as unknown as T);
-			}),
-		);
-	},
-	{
-		getState: (): A11yState => {
-			const s = useUiStore.getState();
-
-			return {
-				a11yMode: s.a11yMode,
-				setA11yMode: s.setA11yMode,
-				toggleA11yMode: s.toggleA11yMode,
-			};
-		},
-		setState: (updates: Partial<A11yState>) => {
-			useUiStore.setState(updates);
-		},
-	},
-);
-
-/**
- * Backward-compatible custom hook for tracking the status and errors of optimization solves.
- */
-export const useOptimizeStore = Object.assign(
-	<T = OptimizeState>(selector?: (state: OptimizeState) => T): T => {
-		return useUiStore(
-			useShallow((s) => {
-				const subState: OptimizeState = {
-					setPatternNoFitTech: s.setPatternNoFitTech,
-					setProgressPercent: s.setProgressPercent,
-					setShowError: s.setShowError,
-					setSolving: s.setSolving,
-					status: s.optimizeStatus,
-				};
-
-				return selector ? selector(subState) : (subState as unknown as T);
-			}),
-		);
-	},
-	{
-		getState: (): OptimizeState => {
-			const s = useUiStore.getState();
-
-			return {
-				setPatternNoFitTech: s.setPatternNoFitTech,
-				setProgressPercent: s.setProgressPercent,
-				setShowError: s.setShowError,
-				setSolving: s.setSolving,
-				status: s.optimizeStatus,
-			};
-		},
-		setState: (updates: Partial<OptimizeState>) => {
-			const mappedUpdates: Partial<UiStore> = {};
-			if ("status" in updates) mappedUpdates.optimizeStatus = updates.status;
-			if ("setSolving" in updates) mappedUpdates.setSolving = updates.setSolving;
-			if ("setProgressPercent" in updates)
-				mappedUpdates.setProgressPercent = updates.setProgressPercent;
-			if ("setShowError" in updates) mappedUpdates.setShowError = updates.setShowError;
-			if ("setPatternNoFitTech" in updates)
-				mappedUpdates.setPatternNoFitTech = updates.setPatternNoFitTech;
-
-			useUiStore.setState(mappedUpdates);
-		},
-	},
-);
-
 // Always expose for E2E if the flag is set
 if (typeof window !== "undefined") {
 	const w = window as typeof window & {
 		__E2E_EXPOSE__?: boolean;
-		useA11yStore?: typeof useA11yStore;
-		useModuleSelectionStore?: unknown;
-		useOptimizeStore?: typeof useOptimizeStore;
-		useShakeStore?: typeof useShakeStore;
 		useUiStore?: typeof useUiStore;
 	};
 
 	if (import.meta.env.VITE_E2E_TESTING || w.__E2E_EXPOSE__) {
 		w["useUiStore"] = useUiStore;
-		w["useShakeStore"] = useShakeStore;
-		w["useA11yStore"] = useA11yStore;
-		w["useOptimizeStore"] = useOptimizeStore;
 	}
 }

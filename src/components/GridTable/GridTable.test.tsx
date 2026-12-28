@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 
 import type * as dialogUtilsModule from "@/utils/system/dialogUtils";
+import { useUiStore } from "@/store/ui/uiStore";
 
 import { GridTable } from "./GridTable";
 
@@ -76,16 +77,11 @@ vi.mock("@/store/grid/gridStore", () => ({
 }));
 
 vi.mock("@/store/ui/uiStore", () => ({
-	useOptimizeStore: vi.fn((selector) => {
+	useUiStore: vi.fn((selector) => {
 		const mockState = {
-			status: { type: "idle" as const },
-		};
-
-		return selector(mockState);
-	}),
-	useTechTreeLoadingStore: vi.fn((selector) => {
-		const mockState = {
-			isLoading: false,
+			hoveredTech: null,
+			isTechTreeLoading: false,
+			optimizeStatus: { type: "idle" as const },
 		};
 
 		return selector(mockState);
@@ -179,6 +175,21 @@ describe("GridTable", () => {
 
 		const grid = container.querySelector(".gridTable");
 		expect(grid).not.toHaveClass("opacity-25");
+		expect(grid).not.toHaveAttribute("data-tech-highlight");
+	});
+
+	test("should set data-tech-highlight when hoveredTech is non-null", () => {
+		vi.mocked(useUiStore).mockImplementationOnce((selector) =>
+			selector({
+				hoveredTech: "pulse",
+				isTechTreeLoading: false,
+				optimizeStatus: { type: "idle" as const },
+			} as unknown as Parameters<typeof selector>[0]),
+		);
+
+		const { container } = render(<GridTable solving={false} />);
+		const grid = container.querySelector(".gridTable");
+		expect(grid).toHaveAttribute("data-tech-highlight", "true");
 	});
 
 	test("should forward ref to grid container", () => {

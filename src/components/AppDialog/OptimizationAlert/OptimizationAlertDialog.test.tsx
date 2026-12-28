@@ -3,7 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { vi } from "vitest";
 
 import { useTechStore } from "@/store/tech/techStore";
-import { useOptimizeStore } from "@/store/ui/uiStore";
+import { useUiStore } from "@/store/ui/uiStore";
 import * as trackingModule from "@/utils/analytics/tracking";
 
 import OptimizationAlertDialog from "./OptimizationAlertDialog";
@@ -113,8 +113,8 @@ describe("OptimizationAlertDialog", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		mockOnForceOptimize.mockResolvedValue(undefined);
-		useOptimizeStore.setState({
-			status: { type: "idle" },
+		useUiStore.setState({
+			optimizeStatus: { type: "idle" },
 		});
 		useTechStore.setState({
 			activeGroups: {},
@@ -485,7 +485,7 @@ describe("OptimizationAlertDialog", () => {
 	});
 
 	test("renders ASD-STE100 Supercharged No Fit copy with Solver Window dimensions when warning reason is supercharged_no_fit", async () => {
-		useOptimizeStore.getState().setPatternNoFitTech("pulse", "supercharged_no_fit");
+		useUiStore.getState().setPatternNoFitTech("pulse", "supercharged_no_fit");
 		useTechStore.setState({
 			activeGroups: { pulse: "normal" },
 			checkedModules: {
@@ -526,7 +526,7 @@ describe("OptimizationAlertDialog", () => {
 	});
 
 	test("falls back to generic Supercharged No Fit warning text when Solver Window dimensions are unavailable", async () => {
-		useOptimizeStore.getState().setPatternNoFitTech("unknown-tech", "supercharged_no_fit");
+		useUiStore.getState().setPatternNoFitTech("unknown-tech", "supercharged_no_fit");
 
 		render(<OptimizationAlertDialog />);
 
