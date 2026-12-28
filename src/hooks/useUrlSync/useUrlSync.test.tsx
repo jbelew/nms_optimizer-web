@@ -297,7 +297,7 @@ describe("useUrlSync", () => {
 
 			renderHook(() => useUrlSync());
 
-			expect(replaceStateSpy).toHaveBeenCalledWith({}, "", "/test/");
+			expect(replaceStateSpy).toHaveBeenCalledWith(window.history.state, "", "/test/");
 			replaceStateSpy.mockRestore();
 		});
 
@@ -315,8 +315,76 @@ describe("useUrlSync", () => {
 
 			renderHook(() => useUrlSync());
 
-			expect(replaceStateSpy).toHaveBeenCalledWith({}, "", "/test/?platform=sentinel");
+			expect(replaceStateSpy).toHaveBeenCalledWith(
+				window.history.state,
+				"",
+				"/test/?platform=sentinel",
+			);
 			replaceStateSpy.mockRestore();
+		});
+
+		it("should preserve window.history.state when stripping unknown keys and ignore non-canonical encodings on valid params", () => {
+			const deserializeSpy = vi
+				.spyOn(sessionCoordinator, "deserializeSharedGrid")
+				.mockResolvedValue();
+			const routerState = { idx: 2, key: "abc123", usr: { section: "section-4" } };
+			window.history.replaceState(
+				routerState,
+				"",
+				"/instructions/?platform=test-platform&utm=1",
+			);
+			const replaceStateSpy = vi
+				.spyOn(window.history, "replaceState")
+				.mockImplementation(() => {});
+
+			try {
+				vi.mocked(useLocation).mockReturnValue({
+					hash: "",
+					key: "abc123",
+					pathname: "/instructions/",
+					search: "?platform=test-platform&utm=1",
+					state: { section: "section-4" },
+				} as Location);
+
+				const { unmount } = renderHook(() => useUrlSync());
+
+				expect(replaceStateSpy).toHaveBeenCalledWith(
+					routerState,
+					"",
+					"/instructions/?platform=test-platform",
+				);
+
+				unmount();
+				replaceStateSpy.mockRestore();
+
+				window.history.replaceState(
+					routerState,
+					"",
+					"/test/?platform=test-platform&grid=v1:standard|a%20b",
+				);
+				const nonCanonicalSpy = vi
+					.spyOn(window.history, "replaceState")
+					.mockImplementation(() => {});
+
+				try {
+					vi.mocked(useLocation).mockReturnValue({
+						hash: "",
+						key: "abc123",
+						pathname: "/test/",
+						search: "?platform=test-platform&grid=v1:standard|a%20b",
+						state: null,
+					} as Location);
+
+					renderHook(() => useUrlSync());
+
+					expect(nonCanonicalSpy).not.toHaveBeenCalled();
+				} finally {
+					nonCanonicalSpy.mockRestore();
+				}
+			} finally {
+				replaceStateSpy.mockRestore();
+				deserializeSpy.mockRestore();
+			}
 		});
 	});
 
@@ -384,6 +452,30 @@ describe("useUrlSync", () => {
 			renderHook(() => useUrlSync());
 
 			expect(mockNavigate).toHaveBeenCalledWith("/about/", { replace: true });
+		});
+
+		it("should preserve location.state when normalizing trailing slash or platform parameter", () => {
+			useUiStore.setState({ userVisited: false });
+			vi.mocked(useDialog).mockReturnValue({
+				activeDialog: "instructions",
+				closeDialog: vi.fn(),
+				getDialogHref: vi.fn(),
+				openDialog: vi.fn(),
+				sectionToScrollTo: "section-4",
+			});
+			window.history.replaceState({}, "", "/instructions");
+			vi.mocked(useLocation).mockReturnValue({
+				pathname: "/instructions",
+				search: "",
+				state: { section: "section-4" },
+			} as Location);
+
+			renderHook(() => useUrlSync());
+
+			expect(mockNavigate).toHaveBeenCalledWith("/instructions/", {
+				replace: true,
+				state: { section: "section-4" },
+			});
 		});
 
 		it("should NOT add trailing slash for files with extensions", () => {

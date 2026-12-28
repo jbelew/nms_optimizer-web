@@ -192,8 +192,15 @@ export function createOptimizationSolver(deps: OptimizationSolverDeps = {}) {
 		};
 
 		unsubscribeRevision = useUiStore.subscribe((state) => {
-			if (state.sessionRevision !== startSessionRevision) {
-				Logger.info(`Cancelling active optimization for ${tech} due to session change`);
+			const isFatalError =
+				state.optimizeStatus.type === "error" && state.optimizeStatus.severity === "fatal";
+
+			if (state.sessionRevision !== startSessionRevision || isFatalError) {
+				Logger.info(
+					isFatalError ?
+						`Cancelling active optimization for ${tech} due to fatal error`
+					:	`Cancelling active optimization for ${tech} due to session change`,
+				);
 				finishSolve();
 			}
 		});

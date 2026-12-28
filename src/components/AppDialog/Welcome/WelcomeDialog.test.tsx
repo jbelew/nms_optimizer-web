@@ -173,6 +173,7 @@ describe("WelcomeDialog", () => {
 		);
 
 		const link = screen.getByRole("link", { name: "see the complete instructions" });
+		expect(link).toHaveAttribute("data-accent-color", "");
 		expect(link).toHaveAttribute("href", "/instructions/?platform=corvette");
 		expect(link).not.toHaveAttribute("aria-label");
 		await userEvent.click(link);

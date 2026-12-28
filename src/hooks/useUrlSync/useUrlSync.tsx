@@ -14,10 +14,14 @@ import { Logger } from "@/utils/system/monitoring";
  */
 const sanitizeUrlSearchParams = (pathname: string, search: string): string => {
 	const searchSuffix = sanitizeSearchParams(search, { captureAcquisition: true });
+	const rawParams = new URLSearchParams(search);
+	const sanitizedParams = new URLSearchParams(searchSuffix);
+	const hasRemovedKey =
+		search === "?" || Array.from(rawParams.keys()).some((key) => !sanitizedParams.has(key));
 
-	if (searchSuffix !== search && (search !== "" || searchSuffix !== "")) {
+	if (hasRemovedKey) {
 		const newUrl = `${pathname}${searchSuffix}`;
-		window.history.replaceState({}, "", newUrl);
+		window.history.replaceState(window.history.state, "", newUrl);
 	}
 
 	return searchSuffix;
@@ -68,6 +72,7 @@ export const useUrlSync = () => {
 	const { activeDialog } = useDialog();
 	const userVisited = useUiStore((state) => state.userVisited);
 
+	const locationState = location?.state;
 	const pathname = location?.pathname ?? window.location.pathname;
 	const search = location?.search ?? window.location.search;
 
@@ -210,9 +215,12 @@ export const useUrlSync = () => {
 		}
 
 		if (changed) {
-			navigate(url.pathname + url.search, { replace: true });
+			navigate(
+				url.pathname + url.search,
+				locationState != null ? { replace: true, state: locationState } : { replace: true },
+			);
 		}
-	}, [activeDialog, pathname, selectedPlatform, navigate, userVisited]);
+	}, [activeDialog, locationState, pathname, selectedPlatform, navigate, userVisited]);
 
 	/**
 	 * Generates a full URL including the current Platform Type and serialized Shared Grid state.

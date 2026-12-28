@@ -154,6 +154,7 @@ const WelcomeDialog: React.FC<WelcomeDialogProps> = ({ isOpen, onClose }) => {
 						1: (
 							<RoutedDialogLink
 								className="rt-Text rt-reset rt-Link rt-r-weight-medium rt-underline-always"
+								data-accent-color=""
 								dialog="instructions"
 								onActivate={handleViewInstructions}
 							>

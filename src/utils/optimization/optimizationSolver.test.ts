@@ -274,4 +274,35 @@ describe("optimizationSolver", () => {
 		});
 		expect(useTechStore.getState().bonusStatus.pulse).toBeUndefined();
 	});
+
+	it("cancels in-flight solve on fatal error and preserves fatal status against late socket events", async () => {
+		const solver = makeSolver();
+		await solver.optimize("pulse");
+		expect(useUiStore.getState().optimizeStatus.type).toBe("solving");
+
+		const fatalError = new Error("Server Error");
+		useUiStore.getState().setShowError(true, "fatal", fatalError);
+
+		expect(connections[0].disconnect).toHaveBeenCalledTimes(1);
+		expect(useUiStore.getState().optimizeStatus).toEqual({
+			details: fatalError,
+			severity: "fatal",
+			type: "error",
+		});
+
+		// Late warning or transport error events must not overwrite fatal status
+		connections[0].trigger("optimization_result", {
+			grid: null,
+			max_bonus: 100,
+			solve_method: "Pattern No Fit",
+			solved_bonus: 100,
+		});
+		connections[0].trigger("connect_error", new Error("late error"));
+
+		expect(useUiStore.getState().optimizeStatus).toEqual({
+			details: fatalError,
+			severity: "fatal",
+			type: "error",
+		});
+	});
 });
