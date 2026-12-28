@@ -76,7 +76,7 @@ const TechTreeSectionHeader: React.FC<{ section: string }> = ({ section }) => {
 			{imagePath && (
 				<img
 					alt={section}
-					className="mt-[1px] mr-[1px] ml-1 opacity-35 sm:mt-[3px]"
+					className="mt-px mr-px ml-1 opacity-35 sm:mt-0.75"
 					height="24"
 					src={imagePath}
 					srcSet={`${imagePath.replace(".webp", "@2x.webp")} 2x`}

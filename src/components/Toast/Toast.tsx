@@ -106,7 +106,7 @@ export const NmsToast = ({
 			<ToastDescription asChild>
 				<Text
 					as="div"
-					className="Toast__description text-sm font-normal sm:text-base"
+					className="Toast__description text-sm font-normal"
 				>
 					{description}
 				</Text>

@@ -1,7 +1,7 @@
 @font-face {
-	font-family: "Roboto Flex";
-	src: url("/assets/fonts/roboto-flex.woff2") format("woff2");
-	font-weight: 100 1000;
+	font-family: "Raleway";
+	src: url("/assets/fonts/raleway.woff2") format("woff2");
+	font-weight: 100 900;
 	font-style: normal;
 	font-display: swap;
 }
