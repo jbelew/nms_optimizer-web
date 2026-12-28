@@ -43,8 +43,8 @@ interface BonusStatusIconProps {
 	moduleCount?: number;
 	/** Unique identifier for the Technology Category. */
 	tech: string;
-	/** The actual bonus score achieved in the most recent solve. */
-	techSolvedBonus: number;
+	/** The actual bonus score achieved in the most recent solve, or `undefined` when hydrated from legacy `localStorage`. */
+	techSolvedBonus?: number;
 }
 
 /**
@@ -99,7 +99,7 @@ function renderIcon(
  * @param props - Component properties.
  * @param [props.moduleCount] - Total count of modules in the active Technology Variant.
  * @param props.tech - Unique identifier for the Technology Category.
- * @param props.techSolvedBonus - The actual bonus achieved in the most recent solve.
+ * @param [props.techSolvedBonus] - The actual bonus achieved in the most recent solve, or `undefined` when hydrated from legacy `localStorage`.
  *
  * @returns The rendered status icon wrapped in a tooltip/popover, or `null`.
  *
@@ -124,7 +124,11 @@ export const BonusStatusIcon: React.FC<BonusStatusIconProps> = ({
 	const { t } = useTranslation();
 	const status = useTechStore((state) => state.bonusStatus[tech] ?? null);
 
-	if ((typeof moduleCount === "number" && moduleCount <= 1) || techSolvedBonus <= 0 || !status) {
+	if (
+		(typeof moduleCount === "number" && moduleCount <= 1)
+		|| (typeof techSolvedBonus === "number" && techSolvedBonus <= 0)
+		|| !status
+	) {
 		return null;
 	}
 
@@ -235,7 +239,7 @@ export const TechTreeRow = React.memo(({ tech, techColor, techImage }: TechTreeR
 			activeGroupType: state.activeGroups?.[tech] || "normal",
 			checkedModulesCount: state.checkedModules?.[tech]?.length ?? 0,
 			techGroup: state.techGroups?.[tech],
-			techSolvedBonus: state.solvedBonus?.[tech] ?? 0,
+			techSolvedBonus: state.solvedBonus?.[tech],
 		})),
 	);
 

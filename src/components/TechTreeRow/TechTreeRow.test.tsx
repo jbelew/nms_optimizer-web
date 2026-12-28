@@ -476,4 +476,67 @@ describe("TechTreeRow", () => {
 			screen.getByRole("button", { name: "techTree.tooltips.validSolve" }),
 		).toBeInTheDocument();
 	});
+
+	it("should render BonusStatusIcon for multi-module tech group when bonusStatus is hydrated from legacy localStorage without solvedBonus", () => {
+		setupMocks(true);
+		const mockValidStatus: BonusStatusData = { icon: "check", percent: 0 };
+		mockUseTechStore.mockImplementation((selector?: (state: TechStore) => unknown) => {
+			const state: Partial<TechStore> = {
+				bonusStatus: { testTech: mockValidStatus },
+				checkedModules: { testTech: ["module1", "module2"] },
+				maxBonus: {},
+				solvedBonus: {},
+				techGroups: {
+					testTech: [
+						{
+							color: "blue",
+							image: null,
+							key: "testTech",
+							label: "Test Tech Group",
+							module_count: 2,
+							modules: [
+								{
+									active: false,
+									adjacency: "",
+									adjacency_bonus: 0,
+									bonus: 0,
+									id: "module1",
+									image: "",
+									label: "Module 1",
+									sc_eligible: false,
+									supercharged: false,
+									tech: "testTech",
+									type: "",
+									value: 0,
+								},
+								{
+									active: false,
+									adjacency: "",
+									adjacency_bonus: 0,
+									bonus: 0,
+									id: "module2",
+									image: "",
+									label: "Module 2",
+									sc_eligible: false,
+									supercharged: false,
+									tech: "testTech",
+									type: "",
+									value: 0,
+								},
+							],
+							type: "normal",
+						},
+					],
+				},
+			};
+
+			return selector ? selector(state as TechStore) : (state as TechStore);
+		});
+
+		renderWithProviders(<TechTreeRow {...defaultProps} />);
+
+		expect(
+			screen.getByRole("button", { name: "techTree.tooltips.validSolve" }),
+		).toBeInTheDocument();
+	});
 });

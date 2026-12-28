@@ -64,7 +64,7 @@ describe("BonusStatusIcon Component", () => {
 	});
 
 	const renderComponent = (
-		techSolvedBonus: number,
+		techSolvedBonus: number | undefined,
 		status: BonusStatusData | null = null,
 		moduleCount?: number,
 	) => {
@@ -148,6 +148,14 @@ describe("BonusStatusIcon Component", () => {
 		it("should render an icon when techSolvedBonus is positive and status exists", () => {
 			const status: BonusStatusData = { icon: "check", percent: 0 };
 			const { container } = renderComponent(10, status);
+			expect(container.querySelector("svg")).not.toBeNull();
+		});
+
+		it("should render an icon when techSolvedBonus is undefined and hydrated status exists", () => {
+			const status: BonusStatusData = { icon: "lightning", percent: 15 };
+			const { container } = renderComponent(undefined, status, 3);
+			const button = container.querySelector("button");
+			expect(button).toHaveAttribute("aria-label", "techTree.tooltips.boostedSolve");
 			expect(container.querySelector("svg")).not.toBeNull();
 		});
 	});

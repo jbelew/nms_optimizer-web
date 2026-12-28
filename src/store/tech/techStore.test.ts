@@ -1121,5 +1121,48 @@ describe("TechStore", () => {
 				unsubscribe();
 			}
 		});
+
+		it("persists and rehydrates bonusStatus, checkedModules, and solvedBonus", async () => {
+			const storageKey = "nms-optimizer-tech-state";
+			localStorage.removeItem(storageKey);
+
+			try {
+				useTechStore.setState({
+					bonusStatus: { pulse: { icon: "lightning", percent: 12 } },
+					checkedModules: { pulse: ["PE", "A"] },
+					solvedBonus: { pulse: 112 },
+				});
+
+				const partialized = useTechStore.persist
+					.getOptions()
+					.partialize?.(useTechStore.getState());
+				expect(partialized).toEqual({
+					bonusStatus: { pulse: { icon: "lightning", percent: 12 } },
+					checkedModules: { pulse: ["PE", "A"] },
+					solvedBonus: { pulse: 112 },
+				});
+
+				localStorage.setItem(
+					storageKey,
+					JSON.stringify({ state: partialized, version: 0 }),
+				);
+
+				useTechStore.setState({
+					bonusStatus: {},
+					checkedModules: {},
+					solvedBonus: {},
+				});
+
+				await useTechStore.persist.rehydrate();
+
+				expect(useTechStore.getState().bonusStatus).toEqual({
+					pulse: { icon: "lightning", percent: 12 },
+				});
+				expect(useTechStore.getState().checkedModules).toEqual({ pulse: ["PE", "A"] });
+				expect(useTechStore.getState().solvedBonus).toEqual({ pulse: 112 });
+			} finally {
+				localStorage.removeItem(storageKey);
+			}
+		});
 	});
 });

@@ -484,6 +484,7 @@ export const useTechStore = create<TechStore>()(
 			partialize: (state) => ({
 				bonusStatus: state.bonusStatus,
 				checkedModules: state.checkedModules,
+				solvedBonus: state.solvedBonus,
 			}),
 			storage: debouncedStorage,
 		},
