@@ -133,15 +133,25 @@ const stripLabel = (label: string | undefined): string => {
 };
 
 /**
- * Determines the short Module Rank Order badge identifier (`S1`–`S3`, `F1`–`F3`, `R1`–`R3`, `C1`–`C3`, `1`–`3`)
+ * Semantic classification and display text for a Module Rank Order badge.
+ */
+interface ModuleRankBadge {
+	/** Semantic Module Group category controlling color hierarchy. */
+	kind: "cosmetic" | "forbidden" | "reactor" | "salvaged" | "upgrade";
+	/** Short badge code rendered inside the cell (`S1`–`S3`, `F1`–`F3`, `R1`–`R3`, `C1`–`C3`, `1`–`3`). */
+	label: string;
+}
+
+/**
+ * Determines the short Module Rank Order badge (`S1`–`S3`, `F1`–`F3`, `R1`–`R3`, `C1`–`C3`, `1`–`3`)
  * from a technology module's display label based on its tier (Theta, Tau, Sigma).
  *
  * @param label - The display label of the technology module.
  *
- * @returns The Module Rank Order badge code, or an empty string if not applicable.
+ * @returns The structured Module Rank Order badge, or `null` if not applicable.
  */
-const getModuleRankBadge = (label: string | undefined): string => {
-	if (!label) return "";
+const resolveModuleRankBadge = (label: string | undefined): ModuleRankBadge | null => {
+	if (!label) return null;
 
 	const lowerLabel = label.toLowerCase();
 
@@ -150,11 +160,11 @@ const getModuleRankBadge = (label: string | undefined): string => {
 	else if (TIER_TAU_REGEX.test(lowerLabel)) tier = "2";
 	else if (TIER_SIGMA_REGEX.test(lowerLabel)) tier = "3";
 
-	if (!tier) return "";
+	if (!tier) return null;
 
-	if (lowerLabel.includes("salvaged")) return `S${tier}`;
-	if (lowerLabel.includes("forbidden")) return `F${tier}`;
-	if (lowerLabel.includes("reactor")) return `R${tier}`;
+	if (lowerLabel.includes("salvaged")) return { kind: "salvaged", label: `S${tier}` };
+	if (lowerLabel.includes("forbidden")) return { kind: "forbidden", label: `F${tier}` };
+	if (lowerLabel.includes("reactor")) return { kind: "reactor", label: `R${tier}` };
 
 	const isBooster =
 		lowerLabel.includes("booster")
@@ -171,10 +181,10 @@ const getModuleRankBadge = (label: string | undefined): string => {
 		|| lowerLabel.includes("defense cannon")
 		|| lowerLabel.includes("deadeye");
 
-	if (isBooster) return `C${tier}`;
-	if (lowerLabel.includes("upgrade")) return tier;
+	if (isBooster) return { kind: "cosmetic", label: `C${tier}` };
+	if (lowerLabel.includes("upgrade")) return { kind: "upgrade", label: tier };
 
-	return "";
+	return null;
 };
 
 /**
@@ -267,7 +277,7 @@ const ModuleContent: React.FC<{ cell: Cell; rowIndex: number }> = ({ cell, rowIn
 	const base2x = base1x.replace(WEBP_REGEX, "@2x.webp");
 	const url1x = `${base1x}?v=${__APP_VERSION__}`;
 	const url2x = `${base2x}?v=${__APP_VERSION__}`;
-	const moduleRankBadge = getModuleRankBadge(cell.label);
+	const moduleRankBadge = resolveModuleRankBadge(cell.label);
 
 	return (
 		<>
@@ -283,11 +293,14 @@ const ModuleContent: React.FC<{ cell: Cell; rowIndex: number }> = ({ cell, rowIn
 			/>
 			{moduleRankBadge ?
 				<span
-					className={`gridCell__label mt-1 text-xl sm:text-3xl lg:text-4xl ${
-						moduleRankBadge.length > 1 ? "gridCell__label--corvette" : "gridCell__label"
-					}`}
+					aria-hidden="true"
+					className={
+						moduleRankBadge.kind === "upgrade" ?
+							"gridCell__label"
+						:	`gridCell__label gridCell__label--${moduleRankBadge.kind}`
+					}
 				>
-					{moduleRankBadge}
+					{moduleRankBadge.label}
 				</span>
 			:	null}
 		</>

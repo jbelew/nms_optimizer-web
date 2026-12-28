@@ -236,6 +236,11 @@ body.a11y-font .heading-styled {
 	text-transform: none;
 }
 
+body.a11y-font .gridCell__label {
+	font-family: var(--default-font-family);
+	top: 0;
+}
+
 @media (width >= 640px) {
 	.heading-styled {
 		text-shadow: 0 1px 2px rgb(0 0 0 / 0.1);

@@ -35,18 +35,26 @@
 	}
 
 	&__label {
-		color: var(--gray-12);
+		color: #edeef0;
 		font-family: Acumin, sans-serif;
+		font-size: clamp(0.875rem, calc(var(--grid-cell-size) * 0.56), 2.25rem);
+		font-variant-numeric: tabular-nums;
+		font-weight: 600;
+		line-height: 1;
 		position: relative;
 		text-shadow:
-			-1px -1px 2px rgb(0 0 0 / 50%),
-			1px -1px 2px rgb(0 0 0 / 50%),
-			-1px 1px 2px rgb(0 0 0 / 50%),
-			1px 1px 2px rgb(0 0 0 / 50%),
+			0 1px 2px rgb(0 0 0 / 85%),
 			0 0 4px rgb(0 0 0 / 75%);
+		top: 0.104em;
 		z-index: 1;
 
-		&--corvette {
+		&--reactor,
+		&--salvaged,
+		&--forbidden {
+			color: var(--accent-12);
+		}
+
+		&--cosmetic {
 			color: var(--accent-11);
 		}
 	}

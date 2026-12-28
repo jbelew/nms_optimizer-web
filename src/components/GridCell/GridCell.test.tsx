@@ -209,9 +209,23 @@ describe("GridCell", () => {
 
 			const badge = screen.getByText(expectedBadge);
 			expect(badge).toBeInTheDocument();
+			expect(badge).toHaveAttribute("aria-hidden", "true");
+			expect(
+				badge.className
+					.trim()
+					.split(/\s+/)
+					.filter((c) => c === "gridCell__label"),
+			).toHaveLength(1);
+
+			const prefixKindMap: Record<string, string> = {
+				C: "cosmetic",
+				F: "forbidden",
+				R: "reactor",
+				S: "salvaged",
+			};
 
 			if (expectedBadge.length > 1) {
-				expect(badge).toHaveClass("gridCell__label--corvette");
+				expect(badge).toHaveClass(`gridCell__label--${prefixKindMap[expectedBadge[0]]}`);
 			}
 		});
 
