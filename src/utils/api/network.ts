@@ -5,6 +5,8 @@
  * This module provides high-level functions for interacting with the backend API,
  * including custom error classes, timeout management, and global error handling.
  *
+ * @see {@link ./network.test.ts Unit Tests}
+ *
  * @category Utilities
  */
 

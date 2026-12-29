@@ -3,8 +3,9 @@ import type { Module } from "@/types/tech";
 import type { Cell, Grid } from "./gridTypes";
 
 /**
- * Factory function to create a default, empty grid cell.
+ * Factory function to create a default cell for a Default Grid Layout.
  *
+ * @remarks
  * Initialized with default values for adjacency, image, and module.
  *
  * @param [supercharged=false] - Initial supercharged state.
@@ -42,7 +43,8 @@ export const createEmptyCell = (supercharged = false, active = false): Cell => (
 /**
  * Factory function to create a blank grid of specified dimensions.
  *
- * Initializes a `Grid` object with a 2D array of empty cells.
+ * @remarks
+ * Initializes a `Grid` object with a 2D array of empty cells created via {@link createEmptyCell}.
  *
  * @param width - Number of columns.
  * @param height - Number of rows.
@@ -114,6 +116,10 @@ export const assignModuleToCell = (
 /**
  * Maps raw module data to the `Cell` structure used by the grid.
  *
+ * @remarks
+ * Creates an empty cell honoring the module's `supercharged` and `active` flags before
+ * delegating metadata assignment to {@link assignModuleToCell}.
+ *
  * @param moduleData - The raw module metadata.
  *
  * @returns A populated `Cell` object.
@@ -144,6 +150,7 @@ export const createCellFromModuleData = (moduleData: Module): Cell => {
 /**
  * Resets a cell's module-specific content while preserving its structural state.
  *
+ * @remarks
  * Structural state includes whether the cell is `active` and whether it is `supercharged`.
  *
  * @param cell - The cell object to modify in-place. **Will be mutated.**

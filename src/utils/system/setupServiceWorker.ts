@@ -300,6 +300,10 @@ export async function evictStaleServiceWorkers(): Promise<boolean> {
 /**
  * Determines whether the application tab is currently hidden or idle.
  *
+ * @remarks
+ * Combines `document.visibilityState` with the elapsed time since the last recorded user interaction
+ * to gate Silent Background Activation safely.
+ *
  * @returns True if the tab is hidden or inactive for longer than the idle threshold.
  *
  * @category Utilities
@@ -320,6 +324,9 @@ export function isAppHiddenOrIdle(): boolean {
 
 /**
  * Sets the last user activity timestamp for testing purposes.
+ *
+ * @remarks
+ * Exposes the module-scoped activity clock so unit tests can simulate idle timeouts deterministically.
  *
  * @param timestamp - The unix timestamp in milliseconds.
  *

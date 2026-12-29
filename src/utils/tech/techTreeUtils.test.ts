@@ -7,10 +7,10 @@ import { countBuildModules, getTechTreeMaps } from "./techTreeUtils";
 describe("techTreeUtils", () => {
 	describe("countBuildModules", () => {
 		test("should return 0 when layout is empty or undefined", () => {
-			const emptyBuild = {
+			const emptyBuild: RecommendedBuild = {
 				layout: [],
 				title: "Empty",
-			} as unknown as RecommendedBuild;
+			};
 
 			expect(countBuildModules(emptyBuild)).toBe(0);
 		});

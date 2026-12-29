@@ -70,11 +70,11 @@ export interface UseBuildFileManagerReturn {
 	handleFileSelect: (event: ChangeEvent<HTMLInputElement>) => Promise<void>;
 	/** Programmatically opens the native file picker for `.nms` Build Files. */
 	handleLoadBuild: () => void;
-	/** Initiates the save workflow by opening the shared build-naming dialog. */
+	/** Initiates the save workflow by opening the reusable build-naming dialog. */
 	handleSaveBuild: () => void;
 	/** Whether a `.nms` Build File is currently being parsed and restored across any caller. */
 	isLoadPending: boolean;
-	/** Whether the shared build-naming dialog is currently open. */
+	/** Whether the reusable build-naming dialog is currently open. */
 	isSaveBuildDialogOpen: boolean;
 	/** Whether a `.nms` Build File is currently being serialized and saved across any caller. */
 	isSavePending: boolean;

@@ -1,6 +1,14 @@
 import { expect, test } from "@playwright/test";
 
+import { escapeRegex, getEnLabel } from "./helpers/locale-helpers";
 import { waitForStore, waitForTechTree } from "./helpers/store-helpers";
+
+const applyBuildPattern = new RegExp(escapeRegex(getEnLabel("techTree.recommendedBuilds.applyBuild")), "i");
+const recommendedBuildsPattern = new RegExp(
+	escapeRegex(getEnLabel("techTree.recommendedBuilds.header")),
+	"i",
+);
+const resetBuildPattern = new RegExp(escapeRegex(getEnLabel("buttons.resetGrid")), "i");
 
 test.describe("Recommended Builds Presets Card", () => {
 	test.beforeEach(async ({ page }) => {
@@ -25,7 +33,7 @@ test.describe("Recommended Builds Presets Card", () => {
 		await waitForTechTree(page);
 
 		// Verify presets card heading is visible
-		const cardHeading = page.getByRole("heading", { name: /Recommended Builds/i });
+		const cardHeading = page.getByRole("heading", { name: recommendedBuildsPattern });
 		await expect(cardHeading).toBeVisible();
 
 		// Initial state: populated cells should be identifiable by having an <img> tag
@@ -33,7 +41,7 @@ test.describe("Recommended Builds Presets Card", () => {
 		const initialPopulatedCells = await populatedLocator.count();
 
 		// Find and click the "Apply Build" button
-		const applyBuildButton = page.getByRole("button", { name: /Apply Build/i }).first();
+		const applyBuildButton = page.getByRole("button", { name: applyBuildPattern }).first();
 		await expect(applyBuildButton).toBeVisible();
 		await applyBuildButton.click();
 
@@ -56,7 +64,7 @@ test.describe("Recommended Builds Presets Card", () => {
 		expect(countAfterReload).toBe(countAfterApply);
 
 		// Reset Build
-		const resetGridButton = page.getByRole("button", { name: /Reset Build/i });
+		const resetGridButton = page.getByRole("button", { name: resetBuildPattern });
 		await resetGridButton.click();
 
 		// Verify grid is cleared back to initial state
@@ -70,10 +78,10 @@ test.describe("Recommended Builds Presets Card", () => {
 		await waitForTechTree(page);
 
 		// Verify presets card heading and apply button on mobile
-		const cardHeading = page.getByRole("heading", { name: /Recommended Builds/i });
+		const cardHeading = page.getByRole("heading", { name: recommendedBuildsPattern });
 		await expect(cardHeading).toBeVisible();
 
-		const applyBuildButton = page.getByRole("button", { name: /Apply Build/i }).first();
+		const applyBuildButton = page.getByRole("button", { name: applyBuildPattern }).first();
 		await expect(applyBuildButton).toBeVisible();
 	});
 });

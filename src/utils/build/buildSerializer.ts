@@ -15,7 +15,7 @@ export interface SaveBuildParams {
 	buildName: string;
 	/** The serialized grid state parameters. */
 	gridState: SaveBuildGridState;
-	/** The ship type identifier. */
+	/** The Platform Type identifier. */
 	shipType: string;
 	/** The serialized tech state parameters. */
 	techState: SaveBuildTechState;
@@ -31,7 +31,7 @@ interface SaveBuildGridState {
 	grid: Grid;
 	/** Whether the active layout of the grid is locked. */
 	gridFixed: boolean;
-	/** The default layout definition for the current ship type. */
+	/** The default layout definition for the current Platform Type. */
 	initialGridDefinition?: GridState["initialGridDefinition"];
 	/** Whether the grid was populated from a shared URL. */
 	isSharedGrid: boolean;
@@ -138,14 +138,14 @@ export const buildSerializer = {
 	 *
 	 * @remarks
 	 * This function parses the provided JSON text, validates that it conforms to the `BuildFile` schema,
-	 * performs a checksum integrity verification, and validates ship type compatibility.
+	 * performs a checksum integrity verification, and validates Platform Type compatibility.
 	 *
 	 * @param text - The JSON text content of the build file.
-	 * @param validShipTypes - Array of supported ship type identifiers.
+	 * @param validShipTypes - Array of supported Platform Type identifiers.
 	 *
 	 * @returns A promise resolving to the parsed and validated BuildFile object.
 	 *
-	 * @throws {Error} If text is empty or invalid JSON, structure is invalid, checksum fails, or ship type is unsupported.
+	 * @throws {Error} If text is empty or invalid JSON, structure is invalid, checksum fails, or Platform Type is unsupported.
 	 *
 	 * @see {@link isValidBuildFile}
 	 * @see {@link ./buildSerializer.test.ts Unit Tests}

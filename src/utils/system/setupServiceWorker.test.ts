@@ -1,5 +1,6 @@
 import type { RegisterSWOptions } from "virtual:pwa-register"; // Import the type
 
+import { fromPartial } from "@total-typescript/shoehorn";
 import * as pwaMockModule from "virtual:pwa-register";
 import { vi } from "vitest";
 
@@ -349,11 +350,11 @@ describe("setupServiceWorkerRegistration", () => {
 		await vi.runAllTimersAsync();
 
 		const mockWaitingWorker = {} as ServiceWorker;
-		const mockRegistration = {
+		const mockRegistration = fromPartial<ServiceWorkerRegistration>({
 			installing: null,
 			update: vi.fn().mockResolvedValue(undefined),
 			waiting: mockWaitingWorker,
-		} as unknown as ServiceWorkerRegistration;
+		});
 
 		onRegisteredCallback!(mockRegistration);
 
@@ -414,10 +415,10 @@ describe("setupServiceWorkerRegistration", () => {
 
 		expect(onRegisteredCallback).toBeDefined();
 
-		const mockRegistration = {
+		const mockRegistration = fromPartial<ServiceWorkerRegistration>({
 			installing: null,
 			update: vi.fn().mockResolvedValue(undefined),
-		} as unknown as ServiceWorkerRegistration;
+		});
 
 		onRegisteredCallback!(mockRegistration);
 
@@ -459,10 +460,10 @@ describe("setupServiceWorkerRegistration", () => {
 		vi.advanceTimersByTime(2000);
 		await vi.runAllTimersAsync();
 
-		const mockRegistration = {
+		const mockRegistration = fromPartial<ServiceWorkerRegistration>({
 			installing: null,
 			update: vi.fn().mockResolvedValue(undefined),
-		} as unknown as ServiceWorkerRegistration;
+		});
 
 		onRegisteredCallback!(mockRegistration);
 
@@ -592,10 +593,10 @@ describe("activateLatestServiceWorker", () => {
 
 	it("should immediately invoke updateSW when no newer worker is installing on server", async () => {
 		const mockUpdate = vi.fn().mockResolvedValue(undefined);
-		const mockReg = {
+		const mockReg = fromPartial<ServiceWorkerRegistration>({
 			installing: null,
 			update: mockUpdate,
-		} as unknown as ServiceWorkerRegistration;
+		});
 		const mockUpdateSW = vi.fn().mockResolvedValue(undefined);
 
 		const promise = activateLatestServiceWorker(mockUpdateSW, mockReg);
@@ -608,21 +609,21 @@ describe("activateLatestServiceWorker", () => {
 
 	it("should wait for installing worker to reach installed state before calling updateSW", async () => {
 		let stateChangeCallback: (() => void) | undefined;
-		const mockWorker = {
+		const mockWorker = fromPartial<ServiceWorker>({
 			addEventListener: vi.fn((event: string, cb: () => void) => {
 				if (event === "statechange") {
 					stateChangeCallback = cb;
 				}
 			}),
 			state: "installing",
-		} as unknown as ServiceWorker;
+		});
 
-		const mockReg = {
+		const mockReg = fromPartial<ServiceWorkerRegistration>({
 			installing: mockWorker,
 			update: vi.fn().mockImplementation(async () => {
 				// Simulates network update finding a newer worker
 			}),
-		} as unknown as ServiceWorkerRegistration;
+		});
 
 		const mockUpdateSW = vi.fn().mockResolvedValue(undefined);
 
@@ -645,15 +646,15 @@ describe("activateLatestServiceWorker", () => {
 	});
 
 	it("should fall back to calling updateSW if installing worker takes longer than timeout", async () => {
-		const mockWorker = {
+		const mockWorker = fromPartial<ServiceWorker>({
 			addEventListener: vi.fn(),
 			state: "installing",
-		} as unknown as ServiceWorker;
+		});
 
-		const mockReg = {
+		const mockReg = fromPartial<ServiceWorkerRegistration>({
 			installing: mockWorker,
 			update: vi.fn().mockResolvedValue(undefined),
-		} as unknown as ServiceWorkerRegistration;
+		});
 
 		const mockUpdateSW = vi.fn().mockResolvedValue(undefined);
 
@@ -668,15 +669,15 @@ describe("activateLatestServiceWorker", () => {
 	});
 
 	it("should resolve immediately if installing worker is already in installed state upon inspection", async () => {
-		const mockWorker = {
+		const mockWorker = fromPartial<ServiceWorker>({
 			addEventListener: vi.fn(),
 			state: "installed",
-		} as unknown as ServiceWorker;
+		});
 
-		const mockReg = {
+		const mockReg = fromPartial<ServiceWorkerRegistration>({
 			installing: mockWorker,
 			update: vi.fn().mockResolvedValue(undefined),
-		} as unknown as ServiceWorkerRegistration;
+		});
 
 		const mockUpdateSW = vi.fn().mockResolvedValue(undefined);
 
@@ -686,10 +687,10 @@ describe("activateLatestServiceWorker", () => {
 	});
 
 	it("should fall back to calling updateSW if registration.update hangs past timeout", async () => {
-		const mockReg = {
+		const mockReg = fromPartial<ServiceWorkerRegistration>({
 			installing: null,
 			update: vi.fn().mockImplementation(() => new Promise(() => {})), // never resolves
-		} as unknown as ServiceWorkerRegistration;
+		});
 
 		const mockUpdateSW = vi.fn().mockResolvedValue(undefined);
 
@@ -703,10 +704,10 @@ describe("activateLatestServiceWorker", () => {
 	});
 
 	it("should safely fall back to updateSW if registration.update throws an error", async () => {
-		const mockReg = {
+		const mockReg = fromPartial<ServiceWorkerRegistration>({
 			installing: null,
 			update: vi.fn().mockRejectedValue(new Error("Network failed")),
-		} as unknown as ServiceWorkerRegistration;
+		});
 
 		const mockUpdateSW = vi.fn().mockResolvedValue(undefined);
 
@@ -739,7 +740,7 @@ describe("activateLatestServiceWorker", () => {
 
 	it("should wait for waiting worker to reach activated state when waiting worker exists", async () => {
 		let stateChangeCallback: (() => void) | undefined;
-		const mockWaitingWorker = {
+		const mockWaitingWorker = fromPartial<ServiceWorker>({
 			addEventListener: vi.fn((event: string, cb: () => void) => {
 				if (event === "statechange") {
 					stateChangeCallback = cb;
@@ -747,13 +748,13 @@ describe("activateLatestServiceWorker", () => {
 			}),
 			removeEventListener: vi.fn(),
 			state: "installed",
-		} as unknown as ServiceWorker;
+		});
 
-		const mockReg = {
+		const mockReg = fromPartial<ServiceWorkerRegistration>({
 			installing: null,
 			update: vi.fn().mockResolvedValue(undefined),
 			waiting: mockWaitingWorker,
-		} as unknown as ServiceWorkerRegistration;
+		});
 
 		const mockUpdateSW = vi.fn().mockResolvedValue(undefined);
 
@@ -776,17 +777,17 @@ describe("activateLatestServiceWorker", () => {
 	});
 
 	it("should resolve immediately if waiting worker is already in activated state", async () => {
-		const mockWaitingWorker = {
+		const mockWaitingWorker = fromPartial<ServiceWorker>({
 			addEventListener: vi.fn(),
 			removeEventListener: vi.fn(),
 			state: "activated",
-		} as unknown as ServiceWorker;
+		});
 
-		const mockReg = {
+		const mockReg = fromPartial<ServiceWorkerRegistration>({
 			installing: null,
 			update: vi.fn().mockResolvedValue(undefined),
 			waiting: mockWaitingWorker,
-		} as unknown as ServiceWorkerRegistration;
+		});
 
 		const mockUpdateSW = vi.fn().mockResolvedValue(undefined);
 
@@ -798,7 +799,7 @@ describe("activateLatestServiceWorker", () => {
 
 	it("should resolve when waiting worker transitions to redundant state", async () => {
 		let stateChangeCallback: (() => void) | undefined;
-		const mockWaitingWorker = {
+		const mockWaitingWorker = fromPartial<ServiceWorker>({
 			addEventListener: vi.fn((event: string, cb: () => void) => {
 				if (event === "statechange") {
 					stateChangeCallback = cb;
@@ -806,13 +807,13 @@ describe("activateLatestServiceWorker", () => {
 			}),
 			removeEventListener: vi.fn(),
 			state: "installed",
-		} as unknown as ServiceWorker;
+		});
 
-		const mockReg = {
+		const mockReg = fromPartial<ServiceWorkerRegistration>({
 			installing: null,
 			update: vi.fn().mockResolvedValue(undefined),
 			waiting: mockWaitingWorker,
-		} as unknown as ServiceWorkerRegistration;
+		});
 
 		const mockUpdateSW = vi.fn().mockResolvedValue(undefined);
 
@@ -839,17 +840,17 @@ describe("activateLatestServiceWorker", () => {
 	});
 
 	it("should resolve after timeout and clean up event listener if waiting worker does not activate", async () => {
-		const mockWaitingWorker = {
+		const mockWaitingWorker = fromPartial<ServiceWorker>({
 			addEventListener: vi.fn(),
 			removeEventListener: vi.fn(),
 			state: "installed",
-		} as unknown as ServiceWorker;
+		});
 
-		const mockReg = {
+		const mockReg = fromPartial<ServiceWorkerRegistration>({
 			installing: null,
 			update: vi.fn().mockResolvedValue(undefined),
 			waiting: mockWaitingWorker,
-		} as unknown as ServiceWorkerRegistration;
+		});
 
 		const mockUpdateSW = vi.fn().mockResolvedValue(undefined);
 
@@ -875,18 +876,18 @@ describe("activateLatestServiceWorker", () => {
 			writable: true,
 		});
 
-		const mockWaitingWorker = {
+		const mockWaitingWorker = fromPartial<ServiceWorker>({
 			addEventListener: vi.fn(),
 			postMessage: vi.fn(),
 			removeEventListener: vi.fn(),
 			state: "activated",
-		} as unknown as ServiceWorker;
+		});
 
-		const mockReg = {
+		const mockReg = fromPartial<ServiceWorkerRegistration>({
 			installing: null,
 			update: vi.fn().mockResolvedValue(undefined),
 			waiting: mockWaitingWorker,
-		} as unknown as ServiceWorkerRegistration;
+		});
 
 		try {
 			await activateLatestServiceWorker(undefined, mockReg);
@@ -927,8 +928,8 @@ describe("evictStaleServiceWorkers", () => {
 	it("should unregister all active service worker registrations and purge CacheStorage", async () => {
 		const mockUnregister1 = vi.fn().mockResolvedValue(true);
 		const mockUnregister2 = vi.fn().mockResolvedValue(true);
-		const mockReg1 = { unregister: mockUnregister1 } as unknown as ServiceWorkerRegistration;
-		const mockReg2 = { unregister: mockUnregister2 } as unknown as ServiceWorkerRegistration;
+		const mockReg1 = fromPartial<ServiceWorkerRegistration>({ unregister: mockUnregister1 });
+		const mockReg2 = fromPartial<ServiceWorkerRegistration>({ unregister: mockUnregister2 });
 
 		const mockGetRegistrations = vi.fn().mockResolvedValue([mockReg1, mockReg2]);
 		Object.defineProperty(window.navigator, "serviceWorker", {

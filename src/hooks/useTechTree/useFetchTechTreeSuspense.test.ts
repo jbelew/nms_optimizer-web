@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
+import { fromPartial } from "@total-typescript/shoehorn";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useGridStore } from "@/store/grid/gridStore";
@@ -130,23 +131,27 @@ describe("useFetchTechTreeSuspense", () => {
 		});
 
 		// Mock getState at module level
-		(useGridStore as unknown as { getState: () => MockGridStoreState }).getState = () => ({
-			hasModulesInGrid: hasGridModules,
-			setGridFromInitialDefinition: mockSetGridFromInitialDefinition,
-			setInitialGridDefinition: mockSetInitialGridDefinition,
+		Object.assign(useGridStore, {
+			getState: () => ({
+				hasModulesInGrid: hasGridModules,
+				setGridFromInitialDefinition: mockSetGridFromInitialDefinition,
+				setInitialGridDefinition: mockSetInitialGridDefinition,
+			}),
 		});
 
 		// Mock getState for useTechStore to support setActiveGroups
-		(useTechStore as unknown as { getState: () => MockTechStoreState }).getState = () => ({
-			activeGroups: {},
-			getModuleSelection: mockGetModuleSelection,
-			initializeTechTree: mockInitializeTechTree,
-			setActiveGroup: mockSetActiveGroup,
-			setActiveGroups: mockSetActiveGroups,
-			setTechColors: mockSetTechColors,
-			setTechGroups: mockSetTechGroups,
-			techColors: {},
-			techGroups: {},
+		Object.assign(useTechStore, {
+			getState: () => ({
+				activeGroups: {},
+				getModuleSelection: mockGetModuleSelection,
+				initializeTechTree: mockInitializeTechTree,
+				setActiveGroup: mockSetActiveGroup,
+				setActiveGroups: mockSetActiveGroups,
+				setTechColors: mockSetTechColors,
+				setTechGroups: mockSetTechGroups,
+				techColors: {},
+				techGroups: {},
+			}),
 		});
 
 		// Mock useUiStore
@@ -160,16 +165,11 @@ describe("useFetchTechTreeSuspense", () => {
 		});
 
 		// Mock getState for useUiStore
-		(
-			useUiStore as unknown as {
-				getState: () => {
-					isTechTreeLoading: boolean;
-					setTechTreeLoading: typeof mockSetLoading;
-				};
-			}
-		).getState = () => ({
-			isTechTreeLoading: false,
-			setTechTreeLoading: mockSetLoading,
+		Object.assign(useUiStore, {
+			getState: () => ({
+				isTechTreeLoading: false,
+				setTechTreeLoading: mockSetLoading,
+			}),
 		});
 
 		return {
@@ -513,9 +513,9 @@ describe("useFetchTechTreeSuspense", () => {
 					modules: [],
 				} as TechTreeItem,
 				// Invalid item without proper key
-				{
+				fromPartial<TechTreeItem>({
 					label: "Invalid",
-				} as unknown as TechTreeItem,
+				}),
 			],
 		};
 

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fromPartial } from "@total-typescript/shoehorn";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { GridStore } from "@/store/grid/gridStore";
@@ -135,13 +136,13 @@ const setupMocks = (
 	});
 
 	mockUseUiStore.mockImplementation((selector?: (state: UiStore) => unknown) => {
-		const state = {
+		const state = fromPartial<UiStore>({
 			clearHoveredTech: mockClearHoveredTech,
 			hoveredGridTech,
 			openModuleSelectionDialog: mockOpenDialog,
 			optimizeStatus: solving ? { progress: 0, type: "solving" } : { type: "idle" },
 			setHoveredTech: mockSetHoveredTech,
-		} as unknown as UiStore;
+		});
 
 		return selector ? selector(state) : state;
 	});

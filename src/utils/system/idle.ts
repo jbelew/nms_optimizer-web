@@ -9,6 +9,8 @@
  * @param options - Configuration options.
  * @param options.timeout - Maximum time to wait before forcing execution.
  *
+ * @see {@link ./idle.test.ts Unit Tests}
+ *
  * @category Utilities
  *
  * @example

@@ -118,7 +118,9 @@ describe("useUrlSync", () => {
 			typeof selector === "function" ?
 				selector(gridStoreState)
 			:	gridStoreState) as typeof useGridStore);
-		(useGridStore as unknown as { getState: Mock }).getState = vi.fn(() => gridStoreState);
+		Object.assign(useGridStore, {
+			getState: vi.fn(() => gridStoreState),
+		});
 
 		const defaultCatalog: PlatformCatalog = {
 			"test-platform": { label: "Test Platform", type: "Starship" },
@@ -149,9 +151,9 @@ describe("useUrlSync", () => {
 					selector(platformStoreState)
 				:	platformStoreState;
 		}) as typeof usePlatformStore);
-		(usePlatformStore as unknown as { getState: Mock }).getState = vi.fn(
-			() => platformStoreState,
-		);
+		Object.assign(usePlatformStore, {
+			getState: vi.fn(() => platformStoreState),
+		});
 
 		vi.mocked(usePlatformsSuspense).mockReturnValue(defaultCatalog);
 	});

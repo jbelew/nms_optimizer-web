@@ -25,6 +25,7 @@ const GRID_SERIALIZATION_CONSTANTS = {
  * Result returned by {@link deserialize} when decoding a Shared Grid token.
  *
  * @see {@link deserialize}
+ * @see {@link ./gridSerializer.test.ts Unit Tests}
  *
  * @category State
  */

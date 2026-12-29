@@ -72,7 +72,7 @@ const debouncedStorage = {
  * @category State
  */
 export interface TechStore {
-	/** The currently active group identifier for each technology. */
+	/** The currently active Technology Variant identifier for each technology. */
 	activeGroups: { [key: string]: string };
 	/** Mapping of technology keys to their calculated status data. */
 	bonusStatus: Record<string, BonusStatusData>;
@@ -84,7 +84,7 @@ export interface TechStore {
 	 * Resets all technologies to their default module selections.
 	 *
 	 * @remarks
-	 * Automatically respects the active group variant for each technology
+	 * Automatically respects the active Technology Variant for each technology
 	 * to fetch the correct default checked module states.
 	 *
 	 * @returns {void} Updates the store state in place.
@@ -133,7 +133,7 @@ export interface TechStore {
 		activeGroups: { [key: string]: string },
 		initialCheckedModules: { [key: string]: string[] },
 	) => void;
-	/** Whether all currently checked modules match the default checked modules for each technology's active group variant. */
+	/** Whether all currently checked modules match the default checked modules for each technology's active Technology Variant. */
 	isDefaultModuleSelection: boolean;
 	/**
 	 * Mapping of technology keys to their theoretical maximum bonus.
@@ -174,16 +174,16 @@ export interface TechStore {
 		techState: Record<string, unknown>;
 	}) => void;
 	/**
-	 * Sets the active group variant for a technology.
+	 * Sets the active Technology Variant for a technology.
 	 *
 	 * @param {string} tech - The technology key.
-	 * @param {string} groupType - The identifier for the new active group (e.g., `'normal'`, `'proc'`).
+	 * @param {string} groupType - The identifier for the new Technology Variant (e.g., `'normal'`, `'proc'`).
 	 */
 	setActiveGroup: (tech: string, groupType: string) => void;
 	/**
-	 * Batch updates the active group variants for multiple technologies.
+	 * Batch updates the active Technology Variants for multiple technologies.
 	 *
-	 * @param {Record<string, string>} groups - Mapping of tech keys to their new active group identifiers.
+	 * @param {Record<string, string>} groups - Mapping of tech keys to their new Technology Variant identifiers.
 	 */
 	setActiveGroups: (groups: { [key: string]: string }) => void;
 	/**
@@ -491,7 +491,8 @@ export const useTechStore = create<TechStore>()(
 	),
 );
 
-if (typeof window !== "undefined") {
+// Expose for dev debugging and E2E testing
+if (typeof window !== "undefined" && (import.meta.env.DEV || import.meta.env.VITE_E2E_TESTING)) {
 	const w = window as typeof window & {
 		useTechStore?: typeof useTechStore;
 	};

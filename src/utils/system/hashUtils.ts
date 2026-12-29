@@ -6,6 +6,7 @@
  * It ensures data integrity and supports checksum verification across the application.
  *
  * @see {@link computeSHA256}
+ * @see {@link ./hashUtils.test.ts Unit Tests}
  *
  * @category Utilities
  */

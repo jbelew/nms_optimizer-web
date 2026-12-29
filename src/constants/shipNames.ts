@@ -243,7 +243,7 @@ export const SHIP_NAME_PREFIXES_COMPOUND = [
 /**
  * Single-word suffixes that work after simple prefixes
  * and as standalone nouns after "of the" phrases
- * Expanded to work across all ship types
+ * Expanded to work across the full Platform Catalog
  */
 export const SHIP_NAME_SUFFIXES = [
 	// --- Abstract & Grandeur ---

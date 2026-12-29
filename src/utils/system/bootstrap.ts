@@ -12,6 +12,8 @@ import { Logger } from "@/utils/system/monitoring";
  * Called once during application bootstrap, before the React tree is mounted,
  * to ensure local storage keys and shared-grid state are consistent.
  *
+ * @see {@link ./bootstrap.test.ts Unit Tests}
+ *
  * @category Utilities
  *
  * @example

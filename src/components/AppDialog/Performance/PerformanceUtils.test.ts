@@ -1,3 +1,4 @@
+import { fromAny } from "@total-typescript/shoehorn";
 import { describe, expect, it } from "vitest";
 
 import type { ChartDataPoint, PerformanceMetric } from "./PerformanceUtils";
@@ -268,13 +269,7 @@ describe("getPerformanceSummary", () => {
 	it("returns null for undefined data", () => {
 		expect(
 			getPerformanceSummary(
-				transformPerformanceData(
-					undefined as unknown as PerformanceMetric[],
-					"en-US",
-					0,
-					1,
-					0,
-				).chartData,
+				transformPerformanceData(fromAny(undefined), "en-US", 0, 1, 0).chartData,
 			),
 		).toBeNull();
 	});

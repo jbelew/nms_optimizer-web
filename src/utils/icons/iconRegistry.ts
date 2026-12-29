@@ -6,6 +6,8 @@
  * application. It includes a registry for Radix UI icons to optimize bundle size
  * and integrates with the Unified Page Registry for dialog-specific icons and styles.
  *
+ * @see {@link ./iconRegistry.test.ts Unit Tests}
+ *
  * @category Utilities
  */
 

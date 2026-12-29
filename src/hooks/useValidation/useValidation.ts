@@ -21,6 +21,8 @@ interface UseDebouncedValidationOptions {
  *
  * @returns State containing the current error and a handler for input changes.
  *
+ * @see {@link ./useValidation.test.ts Unit Tests}
+ *
  * @hook
  *
  * @category Hooks

@@ -385,7 +385,7 @@ export const getFormatter = (
  * "land" on the current raw value shown in summary cards.
  *
  * @param data - The sequence of numeric values.
- * @param period - The window size (e.g., 5).
+ * @param period - The rolling sample count (e.g., 5).
  * @param [anchorEnd=false] - Whether to force the last point to match the raw data.
  *
  * @returns The smoothed timeseries.
@@ -444,7 +444,7 @@ export const calculateSMA = (
  * @param raw - The raw array of metric records from the API.
  * @param locale - The user locale for date formatting.
  * @param maxPoints - Maximum number of points rendered on the X-axis.
- * @param [smaPeriod=3] - The window size for SMA smoothing.
+ * @param [smaPeriod=3] - The rolling sample count for SMA smoothing.
  * @param [rangeDays] - Optional lookback range in days used to slice the chart view.
  *
  * @returns Transformed chart points, range-independent summary, and active metric names.

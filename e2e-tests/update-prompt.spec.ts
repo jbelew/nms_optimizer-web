@@ -1,6 +1,11 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
+import { escapeRegex, getEnLabel } from "./helpers/locale-helpers";
+
+const laterPattern = new RegExp(escapeRegex(getEnLabel("dialogs.updatePrompt.later")), "i");
+const updateAvailablePattern = new RegExp(escapeRegex(getEnLabel("dialogs.titles.updatePrompt")), "i");
+
 /**
  * Triggers the application update flow by dispatching `new-version-available`.
  *
@@ -44,17 +49,17 @@ test.describe("UpdatePrompt Lifecycle", () => {
 	}) => {
 		await triggerUpdatePrompt(page);
 
-		const dialog = page.getByRole("dialog", { name: /update available/i });
+		const dialog = page.getByRole("dialog", { name: updateAvailablePattern });
 		await expect(dialog).toBeVisible({ timeout: 10000 });
 	});
 
 	test("should dismiss update prompt when user clicks later", async ({ page }) => {
 		await triggerUpdatePrompt(page);
 
-		const dialog = page.getByRole("dialog", { name: /update available/i });
+		const dialog = page.getByRole("dialog", { name: updateAvailablePattern });
 		await expect(dialog).toBeVisible({ timeout: 10000 });
 
-		const laterButton = page.getByRole("button", { name: /later/i });
+		const laterButton = page.getByRole("button", { name: laterPattern });
 		await laterButton.click();
 
 		await expect(dialog).not.toBeVisible();

@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import type { TechTreeItem } from "@/hooks/useTechTree/useTechTree";
@@ -42,18 +43,18 @@ describe("TechStore - Ship Type Switching", () => {
 	});
 
 	it("should clear techGroups and checkedModules when switching ship types", () => {
-		const mockModule = {
+		const mockModule = fromPartial<TechTreeItem["modules"][0]>({
 			bonus: 10,
 			checked: true,
 			id: "module1",
 			label: "Module 1",
-		} as unknown as TechTreeItem["modules"][0];
-		const mockTechGroup = {
-			color: "#FF0000",
+		});
+		const mockTechGroup = fromPartial<TechTreeItem>({
+			color: "red",
 			key: "tech1",
 			modules: [mockModule],
 			type: "normal",
-		} as unknown as TechTreeItem;
+		});
 
 		const mockTechGroups = {
 			tech1: [mockTechGroup],
@@ -78,18 +79,18 @@ describe("TechStore - Ship Type Switching", () => {
 
 	it("should not carry over selections from ship 1 to ship 2", () => {
 		// Ship 1: Set selections
-		const ship1Module = {
+		const ship1Module = fromPartial<TechTreeItem["modules"][0]>({
 			bonus: 10,
 			checked: true,
 			id: "ship1module",
 			label: "Module",
-		} as unknown as TechTreeItem["modules"][0];
-		const ship1TechGroup = {
-			color: "#FF0000",
+		});
+		const ship1TechGroup = fromPartial<TechTreeItem>({
+			color: "red",
 			key: "ship1tech",
 			modules: [ship1Module],
 			type: "normal",
-		} as unknown as TechTreeItem;
+		});
 
 		sessionCoordinator.hydrateTechTree({ Cat1: [ship1TechGroup] });
 		useTechStore.getState().setCheckedModules("ship1tech", () => ["ship1module"]);
@@ -99,18 +100,18 @@ describe("TechStore - Ship Type Switching", () => {
 		sessionCoordinator.switchPlatform("standard", newGrid);
 
 		// Load Ship 2 tech groups
-		const ship2Module = {
+		const ship2Module = fromPartial<TechTreeItem["modules"][0]>({
 			bonus: 5,
 			checked: false,
 			id: "ship2module",
 			label: "Module",
-		} as unknown as TechTreeItem["modules"][0];
-		const ship2TechGroup = {
-			color: "#0000FF",
+		});
+		const ship2TechGroup = fromPartial<TechTreeItem>({
+			color: "blue",
 			key: "ship2tech",
 			modules: [ship2Module],
 			type: "normal",
-		} as unknown as TechTreeItem;
+		});
 
 		sessionCoordinator.hydrateTechTree({ Cat2: [ship2TechGroup] });
 
@@ -173,13 +174,13 @@ describe("TechStore - Ship Type Switching", () => {
 
 	it("should handle multiple sequential ship switches without leaking state", () => {
 		// Ship 1
-		const ship1Module = { checked: true, id: "mod1" } as unknown as TechTreeItem["modules"][0];
-		const ship1TechGroup = {
-			color: "#FF0000",
+		const ship1Module = fromPartial<TechTreeItem["modules"][0]>({ checked: true, id: "mod1" });
+		const ship1TechGroup = fromPartial<TechTreeItem>({
+			color: "red",
 			key: "tech1",
 			modules: [ship1Module],
 			type: "normal",
-		} as unknown as TechTreeItem;
+		});
 		sessionCoordinator.hydrateTechTree({ Cat1: [ship1TechGroup] });
 		useTechStore.getState().setCheckedModules("tech1", () => ["mod1"]);
 
@@ -187,13 +188,13 @@ describe("TechStore - Ship Type Switching", () => {
 		let newGrid = createGrid(10, 6);
 		sessionCoordinator.switchPlatform("standard", newGrid);
 
-		const ship2Module = { checked: false, id: "mod2" } as unknown as TechTreeItem["modules"][0];
-		const ship2TechGroup = {
-			color: "#0000FF",
+		const ship2Module = fromPartial<TechTreeItem["modules"][0]>({ checked: false, id: "mod2" });
+		const ship2TechGroup = fromPartial<TechTreeItem>({
+			color: "blue",
 			key: "tech2",
 			modules: [ship2Module],
 			type: "normal",
-		} as unknown as TechTreeItem;
+		});
 		sessionCoordinator.hydrateTechTree({ Cat2: [ship2TechGroup] });
 		useTechStore.getState().setCheckedModules("tech2", () => ["mod2"]);
 
@@ -201,13 +202,13 @@ describe("TechStore - Ship Type Switching", () => {
 		newGrid = createGrid(10, 6);
 		sessionCoordinator.switchPlatform("standard", newGrid);
 
-		const ship3Module = { checked: true, id: "mod3" } as unknown as TechTreeItem["modules"][0];
-		const ship3TechGroup = {
-			color: "#00FF00",
+		const ship3Module = fromPartial<TechTreeItem["modules"][0]>({ checked: true, id: "mod3" });
+		const ship3TechGroup = fromPartial<TechTreeItem>({
+			color: "green",
 			key: "tech3",
 			modules: [ship3Module],
 			type: "normal",
-		} as unknown as TechTreeItem;
+		});
 		sessionCoordinator.hydrateTechTree({ Cat3: [ship3TechGroup] });
 
 		// Ship 3 should only have its default selections, not Ship 1 or Ship 2

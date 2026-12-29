@@ -62,7 +62,7 @@ export interface UiActions {
 	openShareDialog: (shareUrl: string) => void;
 	/** Resets all session violation counters to zero. */
 	resetSession: () => void;
-	/** Sets the accessibility mode to a specific state. */
+	/** Sets Focus Mode to a specific state. */
 	setA11yMode: (a11yMode: boolean) => void;
 	/** Sets the theme appearance. */
 	setAppearance: (appearance: ThemeAppearance) => void;
@@ -84,7 +84,7 @@ export interface UiActions {
 	setSolving: (solving: boolean) => void;
 	/** Sets the tech tree loading state. */
 	setTechTreeLoading: (isLoading: boolean) => void;
-	/** Toggles the accessibility mode between `true` and `false`. */
+	/** Toggles Focus Mode between `true` and `false`. */
 	toggleA11yMode: () => void;
 	/** Toggles the theme appearance between light and dark. */
 	toggleAppearance: () => void;
@@ -176,7 +176,7 @@ type ThemeAppearance = "dark" | "light";
  * @category State
  */
 interface UiState {
-	/** Whether accessibility mode is currently enabled. */
+	/** Whether Focus Mode is currently enabled. */
 	a11yMode: boolean;
 	/** Current theme appearance. */
 	appearance: ThemeAppearance;
@@ -242,7 +242,7 @@ function setHoverField(state: UiState, field: HoverField, tech: null | string): 
  * @remarks
  * This store manages:
  * 1. Theme management (persisted)
- * 2. Form/validation error shake feedback
+ * 2. Form and Slot Restriction shake feedback
  * 3. Tech tree loading state
  * 4. Shared module selection dialog state
  * 5. Layout dimensions (height/width)
@@ -436,7 +436,7 @@ if (typeof window !== "undefined") {
 		useUiStore?: typeof useUiStore;
 	};
 
-	if (import.meta.env.VITE_E2E_TESTING || w.__E2E_EXPOSE__) {
+	if (import.meta.env.DEV || import.meta.env.VITE_E2E_TESTING || w.__E2E_EXPOSE__) {
 		w["useUiStore"] = useUiStore;
 	}
 }

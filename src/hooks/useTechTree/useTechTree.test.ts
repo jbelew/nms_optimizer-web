@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as apiCallModule from "@/utils/api/network";
@@ -334,13 +335,13 @@ describe("useTechTree utilities", () => {
 		});
 
 		it("should preserve grid_definition if present", async () => {
-			const mockData: TechTree = {
+			const mockData = fromPartial<TechTree>({
 				grid_definition: {
-					grid: [] as never[][],
+					grid: [],
 					gridFixed: true,
 					superchargedFixed: false,
 				},
-			} as unknown as TechTree;
+			});
 
 			const mockApiCall = vi.fn().mockResolvedValue(mockData);
 

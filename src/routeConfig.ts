@@ -55,6 +55,9 @@ type LanguageCode = (typeof languages)[number];
 /**
  * Retrieves the application build date string defined at compile time.
  *
+ * @remarks
+ * Reads the Vite-injected `__BUILD_DATE__` compile-time constant so callers do not reference the global directly.
+ *
  * @returns The ISO date string of the build.
  *
  * @category Utilities

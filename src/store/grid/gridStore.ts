@@ -600,8 +600,8 @@ export const useGridStore = create<GridStore>()(
 	),
 );
 
-// Always expose for E2E if the flag is set, using a method that survives minification
-if (typeof window !== "undefined" && import.meta.env.VITE_E2E_TESTING) {
+// Expose for dev debugging and E2E testing, using a method that survives minification
+if (typeof window !== "undefined" && (import.meta.env.DEV || import.meta.env.VITE_E2E_TESTING)) {
 	const w = window as Record<string, unknown> & typeof window;
 
 	w["useGridStore"] = useGridStore;

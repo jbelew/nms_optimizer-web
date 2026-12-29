@@ -3,9 +3,10 @@
  *
  * @remarks
  * This module provides functions to create randomized, flavor-rich names
- * for ship builds, incorporating ship types and NMS-style prefixes/suffixes.
+ * for builds across the Platform Catalog using NMS-style prefixes/suffixes.
  *
  * @see {@link generateBuildNameWithType}
+ * @see {@link ./buildNameGenerator.test.ts Unit Tests}
  *
  * @category Utilities
  */
@@ -18,7 +19,7 @@ import {
 import { sanitizeFilename } from "@/utils/validation/dataValidation";
 
 /**
- * Mapping of internal ship type identifiers to user-friendly display names.
+ * Mapping of internal Platform Type identifiers to user-friendly display names.
  *
  * @category Utilities
  */
@@ -43,13 +44,13 @@ const SHIP_TYPE_NAMES: Record<string, string> = {
 };
 
 /**
- * Returns a user-friendly display name for a given ship type identifier.
+ * Returns a user-friendly display name for a given Platform Type identifier.
  *
  * @remarks
- * Translates technical ship type keys (e.g., `'living'`) into their
+ * Translates technical Platform Type keys (e.g., `'living'`) into their
  * readable equivalents (e.g., `'Living'`).
  *
- * @param shipType - The internal ship type identifier. **Must not be null.**
+ * @param shipType - The internal Platform Type identifier. **Must not be null.**
  *
  * @returns The localized display name, or the input `shipType` if no mapping exists.
  *
@@ -67,14 +68,14 @@ const getShipTypeName = (shipType: string): string => {
 };
 
 /**
- * Generates a random, NMS-themed build name prefixed with the ship type.
+ * Generates a random, NMS-themed build name prefixed with the Platform Type.
  *
  * @remarks
  * The generated name follows the pattern: `{ShipType} - {Prefix} {Suffix}`.
  * The output is automatically sanitized to be safe for use as a filename
  * using {@link sanitizeFilename}.
  *
- * @param shipType - The ship type identifier used as a prefix.
+ * @param shipType - The Platform Type identifier used as a prefix.
  *
  * @returns A sanitized, randomly generated build name.
  *

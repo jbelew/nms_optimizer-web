@@ -1,6 +1,11 @@
+import fs from "fs";
+import os from "os";
+import path from "path";
+
 import { describe, expect, it, vi } from "bun:test";
 
 import {
+	DEFAULT_SITEMAP_PATH,
 	generateSitemap,
 	getFileLastMod,
 	getLocalizedSourceFiles,
@@ -163,6 +168,23 @@ describe("generate-sitemap.mjs", () => {
 				(m) => m[1],
 			);
 			expect(aboutHreflangs).toEqual(["en", "es", "fr", "de", "pt", "it", "x-default"]);
+		});
+
+		it("defaults output to dist/sitemap.xml and writes to a custom outputPath when write is true", async () => {
+			expect(DEFAULT_SITEMAP_PATH.endsWith(path.join("dist", "sitemap.xml"))).toBe(true);
+
+			const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "nms-sitemap-test-"));
+			const outputPath = path.join(tempDir, "nested", "sitemap.xml");
+
+			try {
+				const xml = await generateSitemap({ outputPath, write: true });
+				const written = fs.readFileSync(outputPath, "utf8");
+
+				expect(written).toBe(xml);
+				expect(written).toContain("<urlset");
+			} finally {
+				fs.rmSync(tempDir, { force: true, recursive: true });
+			}
 		});
 	});
 });

@@ -15,6 +15,7 @@
 import { execFileSync, spawn } from "child_process";
 import fs from "fs";
 import http from "http";
+import net from "net";
 import path from "path";
 import { fileURLToPath } from "url";
 
@@ -67,6 +68,83 @@ export function analyzeBundle(targetDistDir = DEFAULT_DIST_DIR) {
 			};
 		})
 		.sort((a, b) => b.size - a.size);
+}
+
+/**
+ * Verifies that binding and connecting to an ephemeral loopback TCP port are permitted
+ * in the current environment.
+ *
+ * @remarks
+ * Runs before the production build inside `captureSnapshot()` so sandboxed or restricted
+ * environments fail fast in milliseconds instead of waiting through a full build and preview timeout.
+ *
+ * @param {{ connect?: typeof net.connect; createServer?: typeof net.createServer; host?: string }} [options] - Optional overrides for testing.
+ * @returns {Promise<void>} Resolves when loopback bind and connect both succeed.
+ * @throws {Error} When loopback port binding or connecting fails.
+ *
+ * @category Utilities
+ *
+ * @example
+ * ```js
+ * await assertLoopbackBindAvailable();
+ * ```
+ */
+export function assertLoopbackBindAvailable({
+	connect = net.connect,
+	createServer = net.createServer,
+	host = "127.0.0.1",
+} = {}) {
+	return new Promise((resolve, reject) => {
+		let settled = false;
+		const server = createServer((conn) => conn.destroy());
+
+		const fail = (err) => {
+			if (settled) {
+				return;
+			}
+
+			settled = true;
+			const detail = err?.code || err?.message || "unknown error";
+
+			reject(
+				new Error(
+					`Loopback networking on ${host} is unavailable (${detail}). Run outside the sandbox or pass --bundle-only.`,
+				),
+			);
+		};
+
+		server.once("error", fail);
+
+		server.listen(0, host, () => {
+			const address = server.address();
+			const port = typeof address === "object" && address !== null ? address.port : 0;
+
+			if (!port) {
+				server.close(() => fail(new Error("could not determine ephemeral port")));
+
+				return;
+			}
+
+			const socket = connect({ host, port });
+
+			socket.once("connect", () => {
+				socket.destroy();
+				server.close((closeErr) => {
+					if (closeErr) {
+						fail(closeErr);
+					} else if (!settled) {
+						settled = true;
+						resolve();
+					}
+				});
+			});
+
+			socket.once("error", (err) => {
+				socket.destroy();
+				server.close(() => fail(err));
+			});
+		});
+	});
 }
 
 /**
@@ -456,6 +534,10 @@ export function summarizeBundle(bundles) {
  * @throws {Error} When `dist/build` contains no built assets.
  */
 async function captureSnapshot({ bundleOnly = false, skipBuild = false } = {}) {
+	if (!bundleOnly) {
+		await assertLoopbackBindAvailable();
+	}
+
 	if (!skipBuild) {
 		runProductionBuild();
 	}
@@ -687,24 +769,6 @@ function getGitShortSha(ref = "HEAD") {
 }
 
 /**
- * Checks whether `public/sitemap.xml` currently has uncommitted modifications.
- *
- * @returns {boolean} True if `public/sitemap.xml` is clean in git.
- */
-function isSitemapClean() {
-	try {
-		const out = execFileSync("git", ["status", "--porcelain", "public/sitemap.xml"], {
-			cwd: REPO_ROOT,
-			encoding: "utf8",
-		}).trim();
-
-		return out.length === 0;
-	} catch {
-		return false;
-	}
-}
-
-/**
  * CLI entrypoint.
  *
  * @returns {Promise<void>} Resolves when command completes.
@@ -871,7 +935,7 @@ function printSingleBundleReport() {
 
 	if (vendorChunk && vendorChunk.size > 60) {
 		console.log(`  ⚠️  vendor chunk (${formatSize(vendorChunk.size)}) is still quite large`);
-		console.log(`      Run: npm dedupe && npm ls --depth=1\n`);
+		console.log(`      Run: bun run build:analyze\n`);
 	}
 
 	console.log(`  ✅ Console logs properly dropped (verified in production build)\n`);
@@ -933,28 +997,16 @@ async function runLighthouseSuite() {
 }
 
 /**
- * Runs `bun run build` and restores `public/sitemap.xml` if it was clean prior to building.
+ * Runs `bun run build` with a sanitized environment.
  *
  * @returns {void} No return value.
  */
 function runProductionBuild() {
-	const restoreSitemap = isSitemapClean();
 	execFileSync("bun", ["run", "build"], {
 		cwd: REPO_ROOT,
 		env: createCleanLighthouseEnv(),
 		stdio: "inherit",
 	});
-
-	if (restoreSitemap) {
-		try {
-			execFileSync("git", ["checkout", "--", "public/sitemap.xml"], {
-				cwd: REPO_ROOT,
-				stdio: "ignore",
-			});
-		} catch {
-			// Ignore if sitemap is untracked
-		}
-	}
 }
 
 /**

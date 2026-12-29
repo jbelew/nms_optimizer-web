@@ -54,10 +54,10 @@ interface Window {
 	/** Lifecycle coordinator instance governing application lifecycle phases. */
 	lifecycleCoordinator?: import("./utils/system/lifecycleCoordinator").LifecycleCoordinator;
 
-	/** Direct access to the `GridStore` for E2E testing. */
+	/** Direct access to the `GridStore` for development debugging and E2E testing. */
 	useGridStore: import("./store/grid/gridStore").useGridStore;
-	/** Direct access to the `TechStore` for E2E testing. */
+	/** Direct access to the `TechStore` for development debugging and E2E testing. */
 	useTechStore: import("./store/tech/techStore").useTechStore;
-	/** Direct access to the `UiStore` for E2E testing. */
+	/** Direct access to the `UiStore` for development debugging and E2E testing. */
 	useUiStore?: typeof import("./store/ui/uiStore").useUiStore;
 }

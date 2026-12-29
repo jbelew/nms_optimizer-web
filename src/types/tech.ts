@@ -93,9 +93,9 @@ export interface TechTree {
 		| TechTreeItem[]
 		| undefined
 		| { grid: Module[][]; gridFixed?: boolean; superchargedFixed?: boolean };
-	/** Optional grid layout and constraints defined for the ship type. */
+	/** Optional grid layout and constraints defined for the Platform Type. */
 	grid_definition?: { grid: Module[][]; gridFixed: boolean; superchargedFixed: boolean };
-	/** List of recommended builds for this ship type. */
+	/** List of recommended builds for this Platform Type. */
 	recommended_builds?: RecommendedBuild[];
 }
 

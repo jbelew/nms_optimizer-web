@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { escapeRegex, getEnLabel } from "./helpers/locale-helpers";
 import {
 	resetGrid,
 	waitForOptimization,
@@ -16,8 +17,9 @@ test.describe("End-to-End Optimization Flow", () => {
 			},
 		);
 
-		// Suppress welcome dialog
+		// Suppress welcome dialog and iOS install prompt toast
 		await page.addInitScript(() => {
+			localStorage.setItem("installPromptDismissed", "true");
 			localStorage.setItem("user-visited", "true");
 		});
 
@@ -32,7 +34,7 @@ test.describe("End-to-End Optimization Flow", () => {
 	});
 
 	test("should run a full optimization flow for Infra-Knife Accelerator", async ({ page }) => {
-		const techName = "Infra-Knife Accelerator";
+		const techName = getEnLabel("technologies.starship.infra");
 
 		// 1. Open the Module Selection Dialog
 		// We use a more flexible locator to handle potential translation/casing variations
@@ -40,6 +42,9 @@ test.describe("End-to-End Optimization Flow", () => {
 			`button[aria-label*="${techName}"][aria-label*="Selection"]`,
 		);
 		await expect(moduleSelectionButton).toBeVisible();
+		await moduleSelectionButton.scrollIntoViewIfNeeded();
+		await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+		await moduleSelectionButton.scrollIntoViewIfNeeded();
 		await moduleSelectionButton.click();
 
 		// 2. Verify dialog is open (allow headroom for WebKit 2x software compositing + trace capture)
@@ -49,7 +54,7 @@ test.describe("End-to-End Optimization Flow", () => {
 
 		// 3. Select modules
 		// "Q-Resonator" is a standard upgrade for Infra-Knife Accelerator
-		const upgradeLabel = "Q-Resonator";
+		const upgradeLabel = getEnLabel("modules.starship.q-resonator");
 		const upgradeCheckbox = dialog.getByLabel(upgradeLabel);
 		await expect(upgradeCheckbox).toBeVisible();
 
@@ -62,7 +67,9 @@ test.describe("End-to-End Optimization Flow", () => {
 		}
 
 		// 4. Click Optimize inside the dialog
-		const optimizeDialogButton = dialog.getByRole("button", { name: /Optimize/i });
+		const optimizeDialogButton = dialog.getByRole("button", {
+			name: new RegExp(escapeRegex(getEnLabel("moduleSelection.optimizeButton")), "i"),
+		});
 		await expect(optimizeDialogButton).toBeEnabled();
 		await optimizeDialogButton.click();
 
@@ -84,9 +91,10 @@ test.describe("End-to-End Optimization Flow", () => {
 		});
 		expect(moduleCount).toBeGreaterThan(0);
 
-		// 8. Verify the "Optimal adjacency" icon appears in the technology row
-		// Using a regex to be resilient to minor translation changes
-		const optimalAdjacencyIcon = page.getByLabel(/Optimal adjacency/);
+		// 8. Verify the Solve Quality icon appears in the technology row
+		const optimalAdjacencyIcon = page.getByLabel(
+			new RegExp(escapeRegex(getEnLabel("techTree.tooltips.validSolve"))),
+		);
 		await expect(optimalAdjacencyIcon).toBeVisible();
 
 		// 9. Verify that we can reset the optimization results for this tech

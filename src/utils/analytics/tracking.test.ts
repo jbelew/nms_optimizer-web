@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { onCLS, onFCP, onINP, onLCP, onTTFB } from "web-vitals/attribution";
 
@@ -856,29 +857,34 @@ describe("Analytics Tracking", () => {
 			const inpOpts = inpCall?.[1];
 			expect(inpOpts?.generateTarget).toBeTypeOf("function");
 
-			const gridCellButton = {
-				classList: ["grid-cell"],
-				id: "grid-cell-5-9",
+			const gridCellButton = fromPartial<Node>({
 				nodeName: "DIV",
 				nodeType: 1,
 				parentNode: { nodeType: 9 },
-			} as unknown as Node;
+			});
+			Object.assign(gridCellButton, { classList: ["grid-cell"], id: "grid-cell-5-9" });
 			expect(inpOpts?.generateTarget?.(gridCellButton)).toBe("#grid-cell");
 
-			const semanticButton = {
-				classList: ["rt-Button"],
-				id: "pulse",
+			const semanticButton = fromPartial<Node>({
 				nodeName: "BUTTON",
 				nodeType: 1,
 				parentNode: { nodeType: 9 },
-			} as unknown as Node;
+			});
+			Object.assign(semanticButton, { classList: ["rt-Button"], id: "pulse" });
 			expect(inpOpts?.generateTarget?.(semanticButton)).toBe("#pulse");
 
-			const radixTrigger = {
-				classList: ["rt-Button", "p-2!"],
-				id: "radix-_r_c_",
+			const radixTrigger = fromPartial<Node>({
 				nodeName: "BUTTON",
 				nodeType: 1,
+				parentNode: {
+					nodeName: "DIV",
+					nodeType: 1,
+					parentNode: { nodeType: 9 },
+				},
+			});
+			Object.assign(radixTrigger, {
+				classList: ["rt-Button", "p-2!"],
+				id: "radix-_r_c_",
 				parentNode: {
 					classList: ["ShipSelection"],
 					id: "",
@@ -886,7 +892,7 @@ describe("Analytics Tracking", () => {
 					nodeType: 1,
 					parentNode: { nodeType: 9 },
 				},
-			} as unknown as Node;
+			});
 			expect(inpOpts?.generateTarget?.(radixTrigger)).toBe(
 				"div.ShipSelection>button.p-2!.rt-Button",
 			);

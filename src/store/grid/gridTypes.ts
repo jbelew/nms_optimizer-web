@@ -95,7 +95,7 @@ export interface GridState {
 	grid: Grid;
 	/** Whether the active layout of the grid is locked. */
 	gridFixed: boolean;
-	/** The default layout definition for the current ship type. */
+	/** The default layout definition for the current Platform Type. */
 	initialGridDefinition:
 		undefined | { grid: Module[][]; gridFixed: boolean; superchargedFixed: boolean };
 	/** Whether the grid was populated from a shared URL. */

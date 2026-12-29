@@ -190,6 +190,9 @@ export const isIosSafari = (): boolean => {
 /**
  * Safely retrieves an item from `localStorage`.
  *
+ * @remarks
+ * Guards against SSR environments and storage quota or privacy-mode exceptions by returning `null`.
+ *
  * @param key - The key to retrieve. **Must not be empty.**
  *
  * @returns The stored string value, or `null` if not found or access is blocked.
@@ -220,6 +223,9 @@ export const safeGetItem = (key: string): null | string => {
 
 /**
  * Safely stores an item in `localStorage`.
+ *
+ * @remarks
+ * Returns `false` instead of throwing when storage is unavailable or quota is exceeded.
  *
  * @param key - The key to set. **Must not be empty.**
  * @param value - The string value to store.
@@ -254,6 +260,9 @@ export const safeSetItem = (key: string, value: string): boolean => {
 /**
  * Safely removes an item from `localStorage`.
  *
+ * @remarks
+ * Swallows storage access errors and reports success as a boolean so cleanup paths remain resilient.
+ *
  * @param key - The key to remove. **Must not be empty.**
  *
  * @returns `true` if the item was successfully removed, otherwise `false`.
@@ -285,6 +294,9 @@ export const safeRemoveItem = (key: string): boolean => {
 
 /**
  * Safely clears all items from `localStorage`.
+ *
+ * @remarks
+ * Guards against unavailable or restricted storage and logs failures without throwing.
  *
  * @returns `true` if the storage was successfully cleared, otherwise `false`.
  *

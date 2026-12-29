@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
 
+import { escapeRegex, getEnLabel } from "./helpers/locale-helpers";
+
+const refreshNowPattern = new RegExp(escapeRegex(getEnLabel("dialogs.updatePrompt.refreshNow")), "i");
+const updateAvailablePattern = new RegExp(escapeRegex(getEnLabel("dialogs.titles.updatePrompt")), "i");
+
 /**
  * PWA Upgrade and Self-Healing E2E Test Suite
  *
@@ -75,18 +80,19 @@ test.describe("PWA Upgrade & Self-Healing Lifecycle", () => {
 			window.dispatchEvent(
 				new CustomEvent("new-version-available", {
 					detail: async () => {
-						await (
-							window as unknown as { __onUpdateTriggered?: () => Promise<void> }
-						).__onUpdateTriggered?.();
+						const win = window as typeof window & {
+							__onUpdateTriggered?: () => Promise<void>;
+						};
+						await win.__onUpdateTriggered?.();
 					},
-				})
+				}),
 			);
 		});
 
-		const dialog = page.getByRole("dialog", { name: /update available/i });
+		const dialog = page.getByRole("dialog", { name: updateAvailablePattern });
 		await expect(dialog).toBeVisible({ timeout: 10000 });
 
-		const refreshButton = page.getByRole("button", { name: /refresh now/i });
+		const refreshButton = page.getByRole("button", { name: refreshNowPattern });
 		await expect(refreshButton).toBeVisible();
 		await refreshButton.click();
 

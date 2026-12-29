@@ -44,8 +44,8 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
 	args: {
 		isOpen: true,
-		onCancel: () => console.log("Cancelled"),
-		onConfirm: (name: string) => console.log("Build saved as:", name),
+		onCancel: () => {},
+		onConfirm: () => {},
 	},
 	parameters: {
 		docs: {

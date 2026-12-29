@@ -1,5 +1,6 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
+import { fromPartial } from "@total-typescript/shoehorn";
 import { vi } from "vitest";
 
 import type * as dialogUtilsModule from "@/utils/system/dialogUtils";
@@ -181,11 +182,13 @@ describe("GridTable", () => {
 
 	test("should set data-tech-highlight when hoveredTech is non-null", () => {
 		vi.mocked(useUiStore).mockImplementationOnce((selector) =>
-			selector({
-				hoveredTech: "pulse",
-				isTechTreeLoading: false,
-				optimizeStatus: { type: "idle" as const },
-			} as unknown as Parameters<typeof selector>[0]),
+			selector(
+				fromPartial({
+					hoveredTech: "pulse",
+					isTechTreeLoading: false,
+					optimizeStatus: { type: "idle" as const },
+				}),
+			),
 		);
 
 		const { container } = render(<GridTable solving={false} />);

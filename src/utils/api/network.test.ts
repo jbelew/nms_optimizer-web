@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useUiStore } from "@/store/ui/uiStore";
@@ -145,9 +146,11 @@ describe("Network Utilities", () => {
 			vi.mocked(global.fetch).mockResolvedValue(mockResponse);
 
 			const setShowErrorMock = vi.fn();
-			vi.mocked(useUiStore.getState).mockReturnValue({
-				setShowError: setShowErrorMock,
-			} as unknown as ReturnType<typeof useUiStore.getState>);
+			vi.mocked(useUiStore.getState).mockReturnValue(
+				fromPartial<ReturnType<typeof useUiStore.getState>>({
+					setShowError: setShowErrorMock,
+				}),
+			);
 
 			await expect(apiCall("https://example.com/api")).rejects.toThrow(HttpError);
 			expect(setShowErrorMock).toHaveBeenCalledWith(true, "fatal", expect.any(Error));
@@ -158,9 +161,11 @@ describe("Network Utilities", () => {
 			vi.mocked(global.fetch).mockResolvedValue(mockResponse);
 
 			const setShowErrorMock = vi.fn();
-			vi.mocked(useUiStore.getState).mockReturnValue({
-				setShowError: setShowErrorMock,
-			} as unknown as ReturnType<typeof useUiStore.getState>);
+			vi.mocked(useUiStore.getState).mockReturnValue(
+				fromPartial<ReturnType<typeof useUiStore.getState>>({
+					setShowError: setShowErrorMock,
+				}),
+			);
 
 			await expect(
 				apiCall("https://example.com/api", { skipGlobalError: true }),

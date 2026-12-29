@@ -15,6 +15,7 @@ import { Provider as ToastProviderRadix } from "@radix-ui/react-toast";
 import { Provider as TooltipProvider } from "@radix-ui/react-tooltip";
 import { Theme } from "@radix-ui/themes";
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fromAny } from "@total-typescript/shoehorn";
 import { I18nextProvider } from "react-i18next";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -159,12 +160,14 @@ describe("Routed Dialogs & Page Registry Integration", () => {
 				it.each(routedDialogs)(
 					"aligns document title, heading, and dialog title for $id",
 					(dialog) => {
-						const t = ((key: string, options?: { defaultValue?: string }) => {
-							return i18n.t(key, {
-								defaultValue: options?.defaultValue || key,
-								lng: lang,
-							});
-						}) as unknown as TFunction<"translation", undefined>;
+						const t: TFunction<"translation", undefined> = fromAny(
+							(key: string, options?: { defaultValue?: string }) => {
+								return i18n.t(key, {
+									defaultValue: options?.defaultValue || key,
+									lng: lang,
+								});
+							},
+						);
 
 						const appName = t("appName", { defaultValue: "NMS Optimizer" });
 						const localizedPath =

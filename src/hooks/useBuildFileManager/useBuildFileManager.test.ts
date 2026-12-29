@@ -1,5 +1,6 @@
 import type { ChangeEvent } from "react";
 import { act, renderHook } from "@testing-library/react";
+import { fromPartial } from "@total-typescript/shoehorn";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { usePlatformStore } from "@/store/app/platformStore";
@@ -65,10 +66,10 @@ const createFileChangeEvent = (
 	files: File[],
 	initialValue = "C:\\fakepath\\test.nms",
 ): ChangeEvent<HTMLInputElement> => {
-	const target = {
+	const target = fromPartial<HTMLInputElement>({
 		files,
 		value: initialValue,
-	} as unknown as HTMLInputElement;
+	});
 
 	return { target } as ChangeEvent<HTMLInputElement>;
 };
@@ -503,9 +504,9 @@ describe("useBuildFileManager", () => {
 			await act(async () => {
 				await capturedConsumer?.({
 					files: [
-						{
+						fromPartial<FileSystemFileHandle>({
 							getFile: vi.fn(async () => nmsFile),
-						} as unknown as FileSystemFileHandle,
+						}),
 					],
 				});
 			});
@@ -551,9 +552,9 @@ describe("useBuildFileManager", () => {
 			await act(async () => {
 				await capturedConsumer?.({
 					files: [
-						{
+						fromPartial<FileSystemFileHandle>({
 							getFile: vi.fn(async () => brokenFile),
-						} as unknown as FileSystemFileHandle,
+						}),
 					],
 				});
 			});

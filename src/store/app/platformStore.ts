@@ -142,6 +142,9 @@ export const getPlatformFromUrl = (): null | string => {
 /**
  * Safely extracts the persisted Platform Type identifier from `localStorage`.
  *
+ * @remarks
+ * Wraps {@link safeGetItem} so storage access errors in private browsing or SSR return `null`.
+ *
  * @returns The Platform Type identifier from `localStorage`, or `null` if absent.
  *
  * @see {@link PLATFORM_STORAGE_KEY}
@@ -341,6 +344,9 @@ export function fetchPlatforms(): Promise<PlatformCatalog> {
 
 /**
  * Clears the cached {@link fetchPlatforms} Promise for isolated test runs.
+ *
+ * @remarks
+ * Mutates only the module-local catalog promise map so subsequent calls re-fetch from the API.
  *
  * @returns Side-effects only.
  *

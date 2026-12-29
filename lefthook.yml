@@ -140,6 +140,11 @@ pre-push:
             glob: "{vitest.setup.ts,vitest.config.ts,tsconfig.json,package.json,bun.lock}"
             run: bun run test:unit
 
+          - name: test-storybook
+            tags: [test]
+            glob: "{public/assets/locales/**/*.json,src/**/*.stories.tsx,src/components/**/*.tsx}"
+            run: bun run test:storybook
+
 commit-msg:
   commands:
     commitlint:

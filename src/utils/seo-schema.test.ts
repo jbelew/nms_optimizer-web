@@ -1,4 +1,5 @@
 import type { TFunction } from "i18next";
+import { fromAny } from "@total-typescript/shoehorn";
 import i18next from "i18next";
 import { describe, expect, it, vi } from "vitest";
 
@@ -8,19 +9,21 @@ import { SUPPORTED_LANGUAGES } from "../../shared/config.js";
 import { getLocalizedSchema } from "../../shared/seo-schema.js";
 
 describe("seo-schema.js", () => {
-	const mockT = vi.fn((key: string, options?: { defaultValue?: string }) => {
-		const translations: Record<string, string> = {
-			appName: "NMS Optimizer",
-			"seo.aboutDescription": "Discover how NMS Optimizer uses advanced algorithms.",
-			"seo.aboutPageTitle": "About the Optimization Algorithms",
-			"seo.appDescription": "Optimize technology layouts.",
-			"seo.genre": "Game Tool",
-			"seo.nav.about": "About",
-			"seo.nav.home": "Home",
-		};
+	const mockT: TFunction<"translation", undefined> = fromAny(
+		vi.fn((key: string, options?: { defaultValue?: string }) => {
+			const translations: Record<string, string> = {
+				appName: "NMS Optimizer",
+				"seo.aboutDescription": "Discover how NMS Optimizer uses advanced algorithms.",
+				"seo.aboutPageTitle": "About the Optimization Algorithms",
+				"seo.appDescription": "Optimize technology layouts.",
+				"seo.genre": "Game Tool",
+				"seo.nav.about": "About",
+				"seo.nav.home": "Home",
+			};
 
-		return translations[key] || options?.defaultValue || key;
-	}) as unknown as TFunction<"translation", undefined>;
+			return translations[key] || options?.defaultValue || key;
+		}),
+	);
 
 	it("generates correct schema for English root", () => {
 		const lang = "en";

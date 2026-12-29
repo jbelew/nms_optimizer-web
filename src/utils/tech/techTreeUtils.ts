@@ -3,9 +3,15 @@ import type { Module, RecommendedBuild, TechTree, TechTreeItem } from "@/types/t
 /**
  * Calculates the total number of non-empty modules defined in a recommended build layout.
  *
+ * @remarks
+ * Flattens the 2D `layout` matrix and counts slots containing a truthy `module` identifier,
+ * returning `0` when `layout` is absent.
+ *
  * @param build - The recommended build containing a 2D layout.
  *
  * @returns The count of modules in the layout.
+ *
+ * @see {@link ./techTreeUtils.test.ts Unit Tests}
  *
  * @category Utilities
  *
@@ -40,9 +46,15 @@ export interface TechTreeMaps {
 /**
  * Processes the TechTree to extract useful flat maps for fast lookups.
  *
+ * @remarks
+ * Returns empty maps and sets when `techTree` is `null` so downstream consumers can safely
+ * query without extra null checks.
+ *
  * @param techTree - The hierarchical technology tree data.
  *
  * @returns Flat maps for modules, colors, and valid keys.
+ *
+ * @see {@link ./techTreeUtils.test.ts Unit Tests}
  *
  * @example
  * ```ts

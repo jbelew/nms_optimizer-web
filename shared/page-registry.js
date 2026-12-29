@@ -182,6 +182,9 @@ export const SSG_DIALOG_IDS = Object.values(PAGE_REGISTRY)
 /**
  * Retrieves a page definition by its unique identifier.
  *
+ * @remarks
+ * Performs a direct lookup against {@link PAGE_REGISTRY} without falling back to `"home"`.
+ *
  * @param {string} id - The page identifier (e.g., "about", "home").
  *
  * @returns {PageDefinition | undefined} The matching page definition or undefined if not found.
@@ -349,6 +352,9 @@ export const isIndexableRoute = (pathname = "", supportedLanguages = SUPPORTED_L
 /**
  * Returns all declared page definitions as an array.
  *
+ * @remarks
+ * Exposes {@link PAGE_REGISTRY} values for iteration in build scripts, routing, and verification tools.
+ *
  * @returns {PageDefinition[]} Array of all page definitions.
  *
  * @category Utilities
@@ -397,6 +403,9 @@ export const getPageContentLanguages = (page, supportedLanguages = SUPPORTED_LAN
 
 /**
  * Returns all routed modal dialog definitions as an array.
+ *
+ * @remarks
+ * Filters {@link PAGE_REGISTRY} to entries with `isDialog === true`, including client-only dialogs.
  *
  * @returns {PageDefinition[]} Array of routed modal dialog definitions.
  *

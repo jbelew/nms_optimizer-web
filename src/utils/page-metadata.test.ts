@@ -1,4 +1,5 @@
 import type { TFunction } from "i18next";
+import { fromAny } from "@total-typescript/shoehorn";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -346,9 +347,11 @@ describe("page-metadata.js", () => {
 		const createMockT = (lang: string): TFunction<"translation", undefined> => {
 			const dict = translations[lang] || translations.en;
 
-			return vi.fn((key: string, options?: { defaultValue?: string }) => {
-				return dict[key] || options?.defaultValue || key;
-			}) as unknown as TFunction<"translation", undefined>;
+			return fromAny(
+				vi.fn((key: string, options?: { defaultValue?: string }) => {
+					return dict[key] || options?.defaultValue || key;
+				}),
+			);
 		};
 
 		const routes = [
@@ -463,9 +466,11 @@ describe("page-metadata.js", () => {
 					appName: "NMS Optimizer",
 					"seo.aboutPageTitle": "About the Optimization Algorithms | NMS Optimizer",
 				};
-				const t = vi.fn((key: string, options?: { defaultValue?: string }) => {
-					return customDict[key] || options?.defaultValue || key;
-				}) as unknown as TFunction<"translation", undefined>;
+				const t: TFunction<"translation", undefined> = fromAny(
+					vi.fn((key: string, options?: { defaultValue?: string }) => {
+						return customDict[key] || options?.defaultValue || key;
+					}),
+				);
 
 				const meta = getPageMetadata({
 					lang: "en",

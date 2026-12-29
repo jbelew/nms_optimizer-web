@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { fromAny } from "@total-typescript/shoehorn";
 import { Window } from "happy-dom";
 import { describe, expect, it } from "vitest";
 
@@ -70,10 +71,12 @@ const renderStaticHtmlAtUrl = (
 	win.document.write(html);
 	win.document.close();
 
+	const globals: StaticErrorWindowGlobals = fromAny(win);
+
 	return {
 		cleanup: () => win.happyDOM.close(),
 		document: win.document,
-		globals: win as unknown as StaticErrorWindowGlobals,
+		globals,
 	};
 };
 

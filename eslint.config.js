@@ -1,4 +1,7 @@
 // For more info, see https://github.com/storybookjs/eslint-plugin-storybook#configuration-flat-config-format
+import fs from "fs";
+import path from "path";
+
 import js from "@eslint/js";
 import prettierConfig from "eslint-config-prettier";
 import importX from "eslint-plugin-import-x";
@@ -10,6 +13,70 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import storybook from "eslint-plugin-storybook";
 import globals from "globals";
 import tseslint from "typescript-eslint";
+
+/**
+ * Escapes special regular-expression metacharacters in a literal string.
+ *
+ * @param {string} value - Literal text to escape.
+ * @returns {string} Escaped regex source string.
+ */
+function escapeRegExp(value) {
+	return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Parses `GLOSSARY.md` into canonical-term masking and avoided-term replacement lookup structures.
+ */
+const glossaryPath = path.resolve(import.meta.dirname, "GLOSSARY.md");
+const glossaryText = fs.readFileSync(glossaryPath, "utf8");
+const glossaryCanonicalTerms = [];
+const glossaryAvoidedToCanonical = new Map();
+let currentCanonicalTerm = "";
+
+for (const line of glossaryText.split(/\r?\n/)) {
+	const canonicalMatch = line.match(/^\*\*([^*]+)\*\*:\s*$/);
+
+	if (canonicalMatch) {
+		currentCanonicalTerm = canonicalMatch[1].trim();
+		glossaryCanonicalTerms.push(currentCanonicalTerm);
+		continue;
+	}
+
+	const avoidMatch = line.match(/^_Avoid_:\s*(.+)$/);
+
+	if (avoidMatch && currentCanonicalTerm) {
+		for (const rawTerm of avoidMatch[1].split(",")) {
+			const term = rawTerm.trim();
+
+			if (term) {
+				glossaryAvoidedToCanonical.set(term.toLowerCase(), {
+					canonical: currentCanonicalTerm,
+					term,
+				});
+			}
+		}
+	}
+}
+
+const canonicalTermSet = new Set(glossaryCanonicalTerms.map((term) => term.toLowerCase()));
+
+for (const key of canonicalTermSet) {
+	glossaryAvoidedToCanonical.delete(key);
+}
+
+const sortedCanonicalTerms = [...glossaryCanonicalTerms].sort((a, b) => b.length - a.length);
+const sortedAvoidedTerms = [...glossaryAvoidedToCanonical.values()]
+	.map((entry) => entry.term)
+	.sort((a, b) => b.length - a.length);
+
+const glossaryCanonicalRegex =
+	sortedCanonicalTerms.length > 0 ?
+		new RegExp(`\\b(?:${sortedCanonicalTerms.map(escapeRegExp).join("|")})\\b`, "gi")
+	:	null;
+const glossaryAvoidedRegex =
+	sortedAvoidedTerms.length > 0 ?
+		new RegExp(`\\b(?:${sortedAvoidedTerms.map(escapeRegExp).join("|")})\\b`, "gi")
+	:	null;
 
 /**
  * Industry-standard blank line rules
@@ -66,6 +133,53 @@ const shared = {
 		"react-refresh": reactRefresh,
 		repo: {
 			rules: {
+				"no-avoided-glossary-terms": {
+					create(context) {
+						return {
+							Program() {
+								if (!glossaryAvoidedRegex) {
+									return;
+								}
+
+								for (const comment of context.sourceCode.getAllComments()) {
+									if (comment.type !== "Block" || !comment.value.startsWith("*")) {
+										continue;
+									}
+
+									let sanitized = comment.value
+										.replace(/```[\s\S]*?```/g, "")
+										.replace(/`[^`]+`/g, "")
+										.replace(/\{@link\s+[^}]+\}/g, "");
+
+									if (glossaryCanonicalRegex) {
+										sanitized = sanitized.replace(glossaryCanonicalRegex, " ");
+									}
+
+									const reported = new Set();
+
+									for (const match of sanitized.matchAll(glossaryAvoidedRegex)) {
+										const matched = match[0];
+										const key = matched.toLowerCase();
+
+										if (reported.has(key)) {
+											continue;
+										}
+
+										reported.add(key);
+										const entry = glossaryAvoidedToCanonical.get(key);
+
+										if (entry) {
+											context.report({
+												loc: comment.loc,
+												message: `Avoid Glossary anti-term "${matched}" in JSDoc; use canonical term "${entry.canonical}" (see GLOSSARY.md).`,
+											});
+										}
+									}
+								}
+							},
+						};
+					},
+				},
 				"no-jsdoc-import-links": {
 					create(context) {
 						return {
@@ -81,6 +195,98 @@ const shared = {
 												"Use `{@link SymbolName}` (with `import type { SymbolName }` if needed) instead of inline `{@link import(...)}` paths in JSDoc comments.",
 										});
 									}
+								}
+							},
+						};
+					},
+				},
+				"require-jsdoc-remarks": {
+					create(context) {
+						const checkExportNode = (exportNode, reportNode) => {
+							const leadingComments = context.sourceCode.getCommentsBefore(exportNode);
+							const jsdocComments = leadingComments.filter(
+								(comment) =>
+									comment.type === "Block" && comment.value.startsWith("*"),
+							);
+							const docComment = jsdocComments[jsdocComments.length - 1];
+
+							if (!docComment) {
+								return;
+							}
+
+							if (!/@remarks\b/.test(docComment.value)) {
+								context.report({
+									loc: docComment.loc ?? reportNode.loc,
+									message:
+										"Exported functions, hooks, and components must include a `@remarks` block in JSDoc.",
+								});
+							}
+						};
+
+						return {
+							"ExportDefaultDeclaration > FunctionDeclaration"(node) {
+								checkExportNode(node.parent, node);
+							},
+							"ExportNamedDeclaration > FunctionDeclaration"(node) {
+								checkExportNode(node.parent, node);
+							},
+							"ExportNamedDeclaration > VariableDeclaration > VariableDeclarator[init.type='ArrowFunctionExpression']"(
+								node,
+							) {
+								checkExportNode(node.parent.parent, node);
+							},
+							"ExportNamedDeclaration > VariableDeclaration > VariableDeclarator[init.type='FunctionExpression']"(
+								node,
+							) {
+								checkExportNode(node.parent.parent, node);
+							},
+						};
+					},
+				},
+				"require-sibling-test-see": {
+					create(context) {
+						return {
+							Program(node) {
+								const filename = context.filename;
+
+								if (
+									!/\.(ts|tsx)$/.test(filename)
+									|| /\.(test|stories|d)\.(ts|tsx)$/.test(filename)
+									|| filename.endsWith("test-jsdoc.ts")
+								) {
+									return;
+								}
+
+								const base = filename.replace(/\.(ts|tsx)$/, "");
+								const candidateTs = `${base}.test.ts`;
+								const candidateTsx = `${base}.test.tsx`;
+								const siblingPath =
+									fs.existsSync(candidateTs) ? candidateTs
+									: fs.existsSync(candidateTsx) ? candidateTsx
+									: null;
+
+								if (!siblingPath) {
+									return;
+								}
+
+								const testFileName = path.basename(siblingPath);
+								const seePattern = new RegExp(
+									`@see[^\\r\\n]*${escapeRegExp(testFileName)}`,
+								);
+								const hasSeeLink = context.sourceCode
+									.getAllComments()
+									.some(
+										(comment) =>
+											comment.type === "Block"
+											&& comment.value.startsWith("*")
+											&& seePattern.test(comment.value),
+									);
+
+								if (!hasSeeLink) {
+									context.report({
+										message: `Sibling test file \`${testFileName}\` exists; document it with \`@see {@link ./${testFileName} Unit Tests}\` in JSDoc.`,
+										node,
+									});
 								}
 							},
 						};
@@ -205,6 +411,7 @@ const jsdocRules = {
 			],
 		},
 	],
+	"repo/require-jsdoc-remarks": "warn",
 };
 
 export default tseslint.config(
@@ -270,7 +477,7 @@ export default tseslint.config(
 		},
 	},
 	{
-		files: ["scripts/**/*.test.{js,mjs,cjs,ts}", "src/**/*.test.{ts,tsx}"],
+		files: ["scripts/**/*.test.{js,mjs,cjs,ts}"],
 		rules: {
 			"no-restricted-syntax": [
 				"error",
@@ -322,6 +529,7 @@ export default tseslint.config(
 					],
 				},
 			],
+			"repo/no-avoided-glossary-terms": "warn",
 			"repo/no-jsdoc-import-links": "error",
 		},
 	},
@@ -338,6 +546,18 @@ export default tseslint.config(
 			...jsdocRules,
 			// Disallow stray console.log in production source
 			"no-console": ["warn", { allow: ["warn", "error"] }],
+			"no-restricted-imports": [
+				"error",
+				{
+					paths: [
+						{
+							message:
+								"Do not import @total-typescript/shoehorn in production source; it is for test files only.",
+							name: "@total-typescript/shoehorn",
+						},
+					],
+				},
+			],
 			"no-restricted-syntax": [
 				"error",
 				{
@@ -353,7 +573,9 @@ export default tseslint.config(
 						"JSXElement:has(.openingElement > JSXAttribute[name.name='className'][value.value=/\\bsr-only\\b/]:not([value.value=/\\bwhitespace-pre\\b/])):not(:has(.children JSXOpeningElement > JSXAttribute[name.name='className'][value.value=/\\bsr-only\\b/])) > JSXText[value=/^(?: [^\\r\\n]*|[^\\r\\n]* )$/], JSXElement:has(.openingElement > JSXAttribute[name.name='className'][value.value=/\\bsr-only\\b/]:not([value.value=/\\bwhitespace-pre\\b/])):not(:has(.children JSXOpeningElement > JSXAttribute[name.name='className'][value.value=/\\bsr-only\\b/])) > JSXExpressionContainer > Literal[value=/^ | $/]",
 				},
 			],
+			"repo/no-avoided-glossary-terms": "warn",
 			"repo/no-jsdoc-import-links": "warn",
+			"repo/require-sibling-test-see": "warn",
 		},
 	},
 	{
@@ -396,8 +618,26 @@ export default tseslint.config(
 				"error",
 				{
 					message:
+						"Use `vi.mocked(fn)` instead of casting mocked functions with `as` before calling `.mock*`.",
+					selector:
+						"CallExpression[callee.property.name=/^(mockImplementation|mockImplementationOnce|mockReturnValue|mockReturnValueOnce|mockResolvedValue|mockResolvedValueOnce|mockRejectedValue|mockRejectedValueOnce)$/] > MemberExpression.callee > TSAsExpression.object",
+				},
+				{
+					message:
+						"Avoid calling console.log/info/debug/trace in test files to prevent noisy parallel runs and RPC teardown issues.",
+					selector:
+						"CallExpression[callee.object.name='console'][callee.property.name=/^(log|info|debug|trace)$/]",
+				},
+				{
+					message:
 						"Use `vi.mocked(fn)` or a typed `vi.fn<...>()` instead of casting with `as Mock` or `as unknown as Mock`.",
 					selector: "TSAsExpression[typeAnnotation.typeName.name='Mock']",
+				},
+				{
+					message:
+						"Avoid double-casting with `as unknown as` in tests; use `vi.mocked()`, `vi.spyOn()`, real DOM nodes, or `fromPartial()`/`fromAny()` from `@total-typescript/shoehorn`.",
+					selector:
+						"TSAsExpression > TSAsExpression[typeAnnotation.type='TSUnknownKeyword']",
 				},
 			],
 			"react-refresh/only-export-components": "off",

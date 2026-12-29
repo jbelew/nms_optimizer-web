@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import {
+	assertLoopbackBindAvailable,
 	createCleanLighthouseEnv,
 	extractLighthouseMetrics,
 	formatComparisonMarkdown,
@@ -245,6 +246,99 @@ describe("performance-check.mjs", () => {
 			expect(isBaselineFresh("dddd0000", branchContext)).toBe(false);
 			expect(isBaselineFresh("dddd0000", branchContext, { forceUse: true })).toBe(true);
 			expect(isBaselineFresh(undefined, branchContext, { forceUse: true })).toBe(false);
+		});
+	});
+
+	describe("assertLoopbackBindAvailable", () => {
+		it("resolves when the temporary server listens, accepts a loopback connect, and closes cleanly", async () => {
+			let closed = false;
+			let destroyed = false;
+			const createServer = () => ({
+				address: () => ({ port: 54321 }),
+				close: (cb) => {
+					closed = true;
+					cb();
+				},
+				listen: (_port, _host, cb) => {
+					cb();
+				},
+				once: () => {},
+			});
+			const connect = () => ({
+				destroy: () => {
+					destroyed = true;
+				},
+				once: (event, handler) => {
+					if (event === "connect") {
+						handler();
+					}
+				},
+			});
+
+			await expect(
+				assertLoopbackBindAvailable({ connect, createServer }),
+			).resolves.toBeUndefined();
+			expect(destroyed).toBe(true);
+			expect(closed).toBe(true);
+		});
+
+		it("rejects with an actionable message when loopback binding fails", async () => {
+			const createServer = () => {
+				let errorHandler;
+
+				return {
+					address: () => null,
+					close: (cb) => cb(),
+					listen: () => {
+						const err = new Error("listen EPERM");
+						err.code = "EPERM";
+						errorHandler?.(err);
+					},
+					once: (event, handler) => {
+						if (event === "error") {
+							errorHandler = handler;
+						}
+					},
+				};
+			};
+
+			await expect(assertLoopbackBindAvailable({ createServer })).rejects.toThrow(
+				"Loopback networking on 127.0.0.1 is unavailable (EPERM). Run outside the sandbox or pass --bundle-only.",
+			);
+		});
+
+		it("rejects with an actionable message and closes the server when loopback connect fails", async () => {
+			let closed = false;
+			let destroyed = false;
+			const createServer = () => ({
+				address: () => ({ port: 54321 }),
+				close: (cb) => {
+					closed = true;
+					cb();
+				},
+				listen: (_port, _host, cb) => {
+					cb();
+				},
+				once: () => {},
+			});
+			const connect = () => ({
+				destroy: () => {
+					destroyed = true;
+				},
+				once: (event, handler) => {
+					if (event === "error") {
+						const err = new Error("connect ECONNREFUSED");
+						err.code = "ECONNREFUSED";
+						handler(err);
+					}
+				},
+			});
+
+			await expect(assertLoopbackBindAvailable({ connect, createServer })).rejects.toThrow(
+				"Loopback networking on 127.0.0.1 is unavailable (ECONNREFUSED). Run outside the sandbox or pass --bundle-only.",
+			);
+			expect(destroyed).toBe(true);
+			expect(closed).toBe(true);
 		});
 	});
 });

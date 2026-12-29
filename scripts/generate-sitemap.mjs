@@ -14,6 +14,9 @@ const __dirname = path.dirname(__filename);
 const today = new Date().toISOString().split("T")[0];
 const baseUrl = `https://${TARGET_HOST}`;
 
+/** Default output path for the generated XML sitemap. */
+export const DEFAULT_SITEMAP_PATH = path.join(__dirname, "..", "dist", "sitemap.xml");
+
 /** Mapping of route names to their source files for lastmod calculation */
 const PAGE_TO_FILE_MAPPING = {
 	about: "public/assets/locales/en/about.md",
@@ -184,13 +187,18 @@ export const getLocalizedSourceFiles = (pageKey, lang, defaultPath) => {
 };
 
 /**
- * Generates the complete XML sitemap content and optionally writes it to public/sitemap.xml.
+ * Generates the complete XML sitemap content and optionally writes it to `dist/sitemap.xml`.
+ *
+ * @remarks
+ * Creates the parent output directory recursively when `write` is enabled so standalone
+ * invocations succeed even before `dist/` exists.
  *
  * @param {Object} [options] - Options.
+ * @param {string} [options.outputPath=DEFAULT_SITEMAP_PATH] - Destination file path when writing to disk.
  * @param {boolean} [options.write=true] - Whether to write the generated sitemap to disk.
  * @returns {Promise<string>} The generated XML sitemap.
  */
-export async function generateSitemap({ write = true } = {}) {
+export async function generateSitemap({ outputPath = DEFAULT_SITEMAP_PATH, write = true } = {}) {
 	const i18nInstance = await initI18n();
 	const t = i18nInstance.getFixedT("en", "translation");
 	const pageImages = getPageImages(t, baseUrl);
@@ -273,7 +281,8 @@ ${urlEntries.join("\n")}
 </urlset>`;
 
 	if (write) {
-		fs.writeFileSync(path.join(__dirname, "..", "public", "sitemap.xml"), sitemap);
+		fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+		fs.writeFileSync(outputPath, sitemap);
 		console.log("Sitemap generated successfully!");
 	}
 

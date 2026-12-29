@@ -41,8 +41,7 @@ describe("Data Validation Utilities", () => {
 		});
 
 		it("should return false if required properties are missing", () => {
-			const invalidFile = { ...validBuildFile };
-			delete (invalidFile as unknown as Record<string, unknown>).name;
+			const { name: _omitted, ...invalidFile } = validBuildFile;
 			expect(isValidBuildFile(invalidFile)).toBe(false);
 			expect(consoleWarnSpy).toHaveBeenCalled();
 		});

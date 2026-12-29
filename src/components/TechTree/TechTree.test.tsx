@@ -1,5 +1,6 @@
 import React from "react";
 import { act, render, screen } from "@testing-library/react";
+import { fromPartial } from "@total-typescript/shoehorn";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import type { TechTree } from "@/hooks/useTechTree/useTechTree";
@@ -89,7 +90,7 @@ vi.mock("@/store/app/platformStore", () => ({
 }));
 
 describe("TechTree", () => {
-	const mockTechTree = {
+	const mockTechTree = fromPartial<TechTree>({
 		grid: {},
 		grid_definition: {},
 		recommended_builds: [],
@@ -121,7 +122,7 @@ describe("TechTree", () => {
 				modules: [],
 			},
 		],
-	};
+	});
 
 	beforeEach(() => {
 		vi.clearAllMocks();
@@ -130,7 +131,7 @@ describe("TechTree", () => {
 		vi.mocked(usePlatformStore).mockImplementation((selector) =>
 			selector({ selectedPlatform: "standard" } as never),
 		);
-		vi.mocked(useFetchTechTreeSuspense).mockReturnValue(mockTechTree as unknown as TechTree);
+		vi.mocked(useFetchTechTreeSuspense).mockReturnValue(mockTechTree);
 	});
 
 	afterEach(() => {

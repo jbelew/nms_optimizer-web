@@ -3,6 +3,10 @@ import { useEffect, useState } from "react";
 /**
  * Custom hook that defers mounting of children until the browser is idle.
  *
+ * @remarks
+ * Prefers `window.requestIdleCallback` with a fallback to `setTimeout` and cancels any
+ * pending handle on unmount or timeout/delay change.
+ *
  * @param [timeout=2000] - Maximum time to wait before forcing a mount.
  * @param [delay=1000] - Fallback timeout if requestIdleCallback is not supported.
  *

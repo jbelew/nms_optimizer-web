@@ -1,6 +1,22 @@
 import { expect, test } from "@playwright/test";
 
+import { escapeRegex, getEnLabel, getEnPlainText } from "./helpers/locale-helpers";
 import { resetGrid, waitForStore, waitForTechTree } from "./helpers/store-helpers";
+
+const applyBuildPattern = new RegExp(
+	escapeRegex(getEnLabel("techTree.recommendedBuilds.applyBuild")),
+	"i",
+);
+const closePattern = new RegExp(escapeRegex(getEnLabel("common.closeDialog")), "i");
+const resetBuildPattern = new RegExp(escapeRegex(getEnLabel("buttons.resetGrid")), "i");
+const saveBuildPattern = new RegExp(escapeRegex(getEnLabel("buttons.saveBuild")), "i");
+const savePattern = new RegExp(escapeRegex(getEnLabel("buttons.save")), "i");
+const selectPlatformPattern = new RegExp(escapeRegex(getEnLabel("shipSelection.ariaLabel")), "i");
+const shareBuildPattern = new RegExp(escapeRegex(getEnLabel("buttons.share")), "i");
+const sharedGridToastPattern = new RegExp(
+	escapeRegex(getEnPlainText("mainApp.viewingSharedBuild").split(".")[0]),
+	"i",
+);
 
 /**
  * Workspace Navigation, URL Sync, Shared Grid & Build File Round-Trip E2E Suite
@@ -21,6 +37,7 @@ test.describe("Workspace Navigation, URL Sync & Build File Flows", () => {
 		);
 
 		await page.addInitScript(() => {
+			localStorage.setItem("installPromptDismissed", "true");
 			localStorage.setItem("user-visited", "true");
 		});
 	});
@@ -32,7 +49,7 @@ test.describe("Workspace Navigation, URL Sync & Build File Flows", () => {
 		await waitForStore(page);
 		await waitForTechTree(page);
 
-		const trigger = page.getByRole("button", { name: /Select Platform Type/i });
+		const trigger = page.getByRole("button", { name: selectPlatformPattern });
 		await expect(trigger).toBeVisible();
 		await trigger.click();
 
@@ -68,7 +85,7 @@ test.describe("Workspace Navigation, URL Sync & Build File Flows", () => {
 		const dialog = page.getByRole("dialog");
 		await expect(dialog).toBeVisible();
 
-		const closeButton = dialog.getByRole("button", { name: /close/i }).first();
+		const closeButton = dialog.getByRole("button", { name: closePattern }).first();
 		await closeButton.click();
 
 		await expect(dialog).toBeHidden();
@@ -86,13 +103,19 @@ test.describe("Workspace Navigation, URL Sync & Build File Flows", () => {
 		const populatedLocator = page.locator('div[role="gridcell"]:has(img)');
 		const initialPopulatedCount = await populatedLocator.count();
 
-		const applyBuildButton = page.getByRole("button", { name: /Apply Build/i }).first();
+		const applyBuildButton = page.getByRole("button", { name: applyBuildPattern }).first();
 		await expect(applyBuildButton).toBeVisible();
 		await applyBuildButton.click();
 		await expect(populatedLocator).not.toHaveCount(initialPopulatedCount);
 		const populatedAfterApply = await populatedLocator.count();
 
-		const shareButton = page.locator(".gridTable__button--share");
+		const isMobile = (page.viewportSize()?.width ?? 1280) < 640;
+
+		if (isMobile) {
+			await page.evaluate(() => window.scrollTo(0, 0));
+		}
+
+		const shareButton = page.getByRole("button", { name: shareBuildPattern });
 		await expect(shareButton).toBeEnabled();
 		await shareButton.click();
 
@@ -116,12 +139,19 @@ test.describe("Workspace Navigation, URL Sync & Build File Flows", () => {
 
 		const sharedGridToast = page.locator(".Toast");
 		await expect(sharedGridToast).toBeVisible();
-		await expect(sharedGridToast).toContainText(/You are viewing a Shared Grid/i);
+		await expect(sharedGridToast).toContainText(sharedGridToastPattern);
 
-		// In Shared Grid mode, ShipSelection is disabled and edit/share actions are hidden
-		const shipSelectionTrigger = page.getByRole("button", { name: /Select Platform Type/i });
+		// In Shared Grid mode, ShipSelection is disabled and edit/share actions are hidden (desktop) or disabled (mobile toolbar)
+		const shipSelectionTrigger = page.getByRole("button", { name: selectPlatformPattern });
 		await expect(shipSelectionTrigger).toBeDisabled();
-		await expect(page.locator(".gridTable__button--share")).toBeHidden();
+
+		const readOnlyShareButton = page.getByRole("button", { name: shareBuildPattern });
+
+		if (isMobile) {
+			await expect(readOnlyShareButton).toBeDisabled();
+		} else {
+			await expect(readOnlyShareButton).toBeHidden();
+		}
 	});
 
 	test("should export a .nms Build File, reset the session, and restore the build from disk", async ({
@@ -135,7 +165,7 @@ test.describe("Workspace Navigation, URL Sync & Build File Flows", () => {
 		const populatedLocator = page.locator('div[role="gridcell"]:has(img)');
 		const initialPopulatedCount = await populatedLocator.count();
 
-		const applyBuildButton = page.getByRole("button", { name: /Apply Build/i }).first();
+		const applyBuildButton = page.getByRole("button", { name: applyBuildPattern }).first();
 		await expect(applyBuildButton).toBeVisible();
 		await applyBuildButton.click();
 
@@ -143,7 +173,11 @@ test.describe("Workspace Navigation, URL Sync & Build File Flows", () => {
 		const populatedAfterApply = await populatedLocator.count();
 		expect(populatedAfterApply).toBeGreaterThan(initialPopulatedCount);
 
-		const saveButton = page.locator(".gridTable__button--save");
+		if ((page.viewportSize()?.width ?? 1280) < 640) {
+			await page.evaluate(() => window.scrollTo(0, 0));
+		}
+
+		const saveButton = page.getByRole("button", { name: saveBuildPattern });
 		await expect(saveButton).toBeEnabled();
 		await saveButton.click();
 
@@ -154,7 +188,7 @@ test.describe("Workspace Navigation, URL Sync & Build File Flows", () => {
 		await buildNameInput.fill("colossus-e2e-build");
 
 		const downloadPromise = page.waitForEvent("download");
-		const confirmSaveButton = buildNameDialog.getByRole("button", { name: /Save/i });
+		const confirmSaveButton = buildNameDialog.getByRole("button", { name: savePattern });
 		await confirmSaveButton.click();
 
 		const download = await downloadPromise;
@@ -163,7 +197,7 @@ test.describe("Workspace Navigation, URL Sync & Build File Flows", () => {
 		const savedFilePath = testInfo.outputPath(suggestedFilename);
 		await download.saveAs(savedFilePath);
 
-		const resetGridButton = page.getByRole("button", { name: /Reset Build/i });
+		const resetGridButton = page.getByRole("button", { name: resetBuildPattern });
 		await resetGridButton.click();
 		await expect(populatedLocator).toHaveCount(initialPopulatedCount);
 

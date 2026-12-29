@@ -5,6 +5,8 @@
  * This module provides types and functions to ensure that data structures
  * used across the application conform to their expected schemas.
  *
+ * @see {@link ./dataValidation.test.ts Unit Tests}
+ *
  * @category Utilities
  */
 
@@ -27,7 +29,7 @@ export type BuildFile = {
 	moduleState: Record<string, unknown>;
 	/** The display name of the build. */
 	name: string;
-	/** The ship type identifier. */
+	/** The Platform Type identifier. */
 	shipType: string;
 	/** Serialized technology state. */
 	techState: Record<string, unknown>;
@@ -37,6 +39,10 @@ export type BuildFile = {
 
 /**
  * Validates that an unknown object conforms to the BuildFile interface.
+ *
+ * @remarks
+ * Verifies presence of all required top-level `.nms` Build File fields and primitive types
+ * while logging structured warnings on failure.
  *
  * @param obj - The object to validate.
  *
@@ -115,6 +121,10 @@ const FILENAME_REGEX = new RegExp(
 /**
  * Validates if a string is a valid filename.
  *
+ * @remarks
+ * Tests against cross-platform illegal characters, reserved Windows device names, length limits,
+ * and trailing whitespace or dots.
+ *
  * @param filename - The filename to validate.
  *
  * @returns True if valid.
@@ -133,6 +143,10 @@ export const isValidFilename = (filename: string): boolean => {
 
 /**
  * Sanitizes a string for use as a safe filename.
+ *
+ * @remarks
+ * Strips ASCII control characters and reserved filesystem characters, trims trailing spaces/dots,
+ * caps length at 255 characters, and falls back to `"build"` for empty or reserved names.
  *
  * @param filename - The raw string to sanitize.
  *
@@ -173,6 +187,9 @@ export const sanitizeFilename = (filename: string): string => {
 
 /**
  * Validates that an unknown object conforms to the RecommendedBuild interface.
+ *
+ * @remarks
+ * Checks object shape and logs a structured warning when the input is non-object or missing required keys.
  *
  * @param obj - The object to validate.
  *

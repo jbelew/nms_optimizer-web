@@ -1,3 +1,4 @@
+import { fromAny } from "@total-typescript/shoehorn";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { TechTree } from "@/types/tech";
@@ -258,10 +259,7 @@ describe("sessionCoordinator", () => {
 
 	describe("applyRecommendedBuild", () => {
 		it("returns false and leaves grid unchanged when build is invalid", () => {
-			const result = sessionCoordinator.applyRecommendedBuild(
-				null as unknown as Parameters<typeof sessionCoordinator.applyRecommendedBuild>[0],
-				sampleTechTree,
-			);
+			const result = sessionCoordinator.applyRecommendedBuild(fromAny(null), sampleTechTree);
 
 			expect(result).toBe(false);
 			expect(useGridStore.getState().hasModulesInGrid).toBe(false);

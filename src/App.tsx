@@ -1,3 +1,8 @@
+/**
+ * Root application component orchestrating routing, dialogs, and deferred workspace UI.
+ *
+ * @see {@link ./App.test.tsx Unit Tests}
+ */
 import type { FC } from "react";
 import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";

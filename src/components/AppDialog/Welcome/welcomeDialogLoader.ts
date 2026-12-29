@@ -7,6 +7,8 @@
  * dependencies or pulling `WelcomeDialog` / `AppDialog` into the eager entry chunk
  * for returning visitors and bots.
  *
+ * @see {@link ./welcomeDialogLoader.test.ts Unit Tests}
+ *
  * @category Utilities
  */
 
