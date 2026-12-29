@@ -1,3 +1,11 @@
+## [8.11.2](https://github.com/jbelew/nms_optimizer-web/compare/v8.11.1...v8.11.2) (2026-12-29)
+
+### Bug Fixes
+
+* **e2e:** avoid regex tag stripping in locale-helpers for CodeQL ([bb3d3f0](https://github.com/jbelew/nms_optimizer-web/commit/bb3d3f069bc59f2b11680ed0a0f520b8a86e01f4))
+* **grid-cell:** omit redundant rank badge suffix from cell tooltips ([330f412](https://github.com/jbelew/nms_optimizer-web/commit/330f4128f6b212ad61afb2d33cb3c1f43a4cadee))
+* **tech-tree:** scope sidebar-to-grid hover highlight to module count badge ([3ded434](https://github.com/jbelew/nms_optimizer-web/commit/3ded43473ad7818fa94dbe777e4595144e0a2590))
+
 ## [8.11.1](https://github.com/jbelew/nms_optimizer-web/compare/v8.11.0...v8.11.1) (2026-12-28)
 
 ### Bug Fixes
