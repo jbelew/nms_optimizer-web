@@ -40,7 +40,7 @@
 	}
 
 	&__label {
-		color: #edeef0;
+		color: var(--gray-12);
 		font-family: Acumin, sans-serif;
 		font-size: clamp(0.875rem, calc(var(--grid-cell-size) * 0.56), 2.25rem);
 		font-variant-numeric: tabular-nums;
@@ -55,7 +55,7 @@
 		&--reactor,
 		&--salvaged,
 		&--forbidden {
-			color: var(--accent-12);
+			color: var(--accent-11);
 		}
 
 		&--cosmetic {
