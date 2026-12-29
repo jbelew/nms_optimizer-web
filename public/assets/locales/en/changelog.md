@@ -2,12 +2,30 @@
 
 The full commit history for this project is available on [GitHub](https://github.com/jbelew/nms_optimizer-web/blob/main/CHANGELOG.md). A special thanks to [mateo-leal](https://github.com/mateo-leal) for the Spanish translation updates.
 
+## Version 8.11 – Grid Highlights, Sharp Screenshots & Indicators (2026-12-28)
+
+This update adds two-way hover highlighting between the grid and technology list, upgrades build screenshots to high-resolution PNG exports with a badge legend, clarifies adjacency quality indicators, and refreshes typography and slot badges.
+
+- **Two-Way Grid & Technology Highlighting:** Hovering over a placed module on the grid highlights its matching technology in the sidebar, and hovering or focusing a technology's module count badge highlights all of its placed modules on the grid while dimming other slots. Also fixed an issue where hover highlighting stopped working right after an optimization finished.
+- **High-Resolution Screenshots & Rank Legend:** Build screenshots now export at crisp 2× resolution using high-resolution module artwork. When ranked upgrade modules are placed on the grid, screenshots automatically include a compact legend at the bottom explaining the badge codes.
+- **Clearer Adjacency Quality Indicators:** Updated technology status tooltips across all six supported languages to **Boosted adjacency**, **Optimal adjacency**, and **Reduced adjacency**, added an explanation of each status icon to the **Instructions** guide, and fixed a bug where saved status icons disappeared after reloading the page.
+- **Tooltip, Badge & Typography Polish:** Tooltips on placed supercharged slots now clearly display **(Supercharged)**, shared read-only grids no longer show a clickable pointer cursor, module rank badges were refined for clearer legibility (including in **Focus Mode**), dialog backdrop shading was cleaned up, and the interface font returned to **Raleway**.
+
+## Version 8.10 – Faster Mobile Loading & Responsive Controls (2026-12-06)
+
+This update speeds up initial and repeat loading on mobile devices, makes button and dialog interactions respond more smoothly, and standardizes interface wording across all six languages.
+
+- **Faster Mobile & Repeat Page Loads:** Improved startup speed on phones by loading critical styles earlier, avoiding unnecessary translation downloads and cache revalidation delays, deferring non-initial dialogs until needed, showing the **Welcome** dialog sooner for first-time visitors, and caching platform and technology data locally for faster return visits.
+- **More Responsive Controls & Actions:** Deferred heavy background updates until after the next screen paint so opening and closing the **Module Selection** dialog, resetting a build or technology, and switching platforms provide immediate visual feedback.
+- **Consistent Multi-Language Labels:** Aligned button names and action wording across the interface and guides in all six supported languages (such as **Load Build**, **Save Build**, **Share Build**, **Capture Build Screenshot**, and **Optimize**).
+
 ## Version 8.9 – Translation Overhaul & Dialog Links (2026-11-11)
 
-This update aligns translations and module names across all six supported languages with official in-game terminology, turns dialog buttons into standard links for multi-tab navigation, and refines header typography.
+This update aligns translations and module names across all six supported languages with official in-game terminology, turns dialog buttons into standard links for multi-tab navigation, and improves mobile module selection and header typography.
 
 - **In-Game Terminology & Multi-Language Audit:** Audited and updated interface text, guides, technology names, and over 100 upgrade module labels across English, Spanish, French, German, Italian, and Portuguese to match official *No Man's Sky* in-game names. Corrected Freighter Fleet Trade upgrade labels, standardized Multi-Tool **Mining Beam** and Starship **Infra-Knife Accelerator** naming, and fixed **Minotaur** modules incorrectly displaying a **Tau** rank badge on the grid.
 - **Direct Links for Info Dialogs:** Navigation buttons for **Instructions**, **About**, **Changelog**, **User Statistics**, **Performance Metrics**, **Help Translate**, and **Privacy Policy** across the header, mobile toolbar, grid controls, and footer now work as standard links. Clicking still opens each dialog immediately without leaving your layout, while middle-clicking, Ctrl/⌘-clicking, or right-clicking lets you open or copy direct page links in a new tab.
+- **Clearer Mobile Module Selection:** Improved mobile legibility in the **Module Selection** dialog by aligning rank and priority badges in a dedicated column, keeping checkboxes and icons aligned with the first line of text, preventing wrapped tier names (**Theta**, **Tau**, **Sigma**) from splitting awkwardly onto separate lines, and dimming locked prerequisite modules.
 - **Header & Guide Refinements:** Softened the main header title weight for cleaner visual balance and fixed a wording typo in the **About** guide.
 
 ## Version 8.8 – Faster Loading, Focus Mode & Metrics (2026-11-03)
