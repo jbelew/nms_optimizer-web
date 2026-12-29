@@ -529,17 +529,13 @@ const GridCell: React.FC<GridCellProps> = ({ columnIndex, rowIndex }) => {
 	);
 
 	const strippedLabel = stripLabel(cell.label);
-	const baseTooltip =
-		strippedLabel && moduleRankBadge ?
-			`${strippedLabel} — ${moduleRankBadge.label}`
-		:	strippedLabel;
 	const tooltipContent =
-		baseTooltip && cell.supercharged ?
+		strippedLabel && cell.supercharged ?
 			t("gridTable.superchargedWithContent", {
-				content: baseTooltip,
-				defaultValue: `${baseTooltip} (Supercharged)`,
+				content: strippedLabel,
+				defaultValue: `${strippedLabel} (Supercharged)`,
 			})
-		:	baseTooltip;
+		:	strippedLabel;
 	const isTooltipVisible = cell.module && cell.active;
 
 	return isTooltipVisible ?

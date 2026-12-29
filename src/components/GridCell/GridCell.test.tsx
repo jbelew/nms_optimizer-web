@@ -259,21 +259,21 @@ describe("GridCell", () => {
 		);
 	});
 
-	describe("Tooltip badge key and hover cross-highlighting", () => {
+	describe("Tooltip labels and hover cross-highlighting", () => {
 		it.each([
 			[
 				"Medusa-Class Reactor Theta",
-				"Medusa-Class Reactor Theta — R1",
+				"Medusa-Class Reactor Theta",
 				"Medusa-Class Reactor Theta",
 			],
 			[
 				"Arcadia Heavy Booster Theta",
-				"Arcadia Heavy Booster Theta — C1",
+				"Arcadia Heavy Booster Theta",
 				"Arcadia Heavy Booster Theta",
 			],
 			[
 				"[3] Minotaur Cannon Upgrade Sigma",
-				"Minotaur Cannon Upgrade Sigma — 3",
+				"Minotaur Cannon Upgrade Sigma",
 				"Minotaur Cannon Upgrade Sigma",
 			],
 			["Pulse Engine", "Pulse Engine", "Pulse Engine"],
@@ -337,7 +337,7 @@ describe("GridCell", () => {
 
 			fireEvent.pointerEnter(cell00);
 			expect(useTooltipStore.getState().label).toBe(
-				"Pulse Engine Upgrade Theta — 1 (Supercharged)",
+				"Pulse Engine Upgrade Theta (Supercharged)",
 			);
 
 			fireEvent.pointerEnter(cell01);
