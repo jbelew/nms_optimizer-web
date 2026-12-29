@@ -71,7 +71,7 @@ describe("Vite Mode Environment Resolution (resolveModeEnv)", () => {
 					"VITE_WS_URL=wss://nms-optimizer-service-afebcfd47e2a.herokuapp.com",
 					"VITE_SENTRY_DSN=https://prod@o0.ingest.us.sentry.io/2",
 					"VITE_SENTRY_ENV=production",
-					"VITE_SENTRY_ENABLED=false",
+					"VITE_SENTRY_ENABLED=true",
 					"VITE_ANALYTICS_ENABLED=true",
 				].join("\n"),
 			);
@@ -96,7 +96,7 @@ describe("Vite Mode Environment Resolution (resolveModeEnv)", () => {
 
 			const prodEnv = resolveModeEnv("production", tempDir);
 			expect(prodEnv.VITE_API_URL).toBe("https://api.nms-optimizer.app/");
-			expect(prodEnv.VITE_SENTRY_ENABLED).toBe("false");
+			expect(prodEnv.VITE_SENTRY_ENABLED).toBe("true");
 			expect(prodEnv.VITE_ANALYTICS_ENABLED).toBe("true");
 			expect(prodEnv.VITE_SENTRY_ENV).toBe("production");
 			expect(prodEnv.VITE_SENTRY_DSN).toBe("https://prod@o0.ingest.us.sentry.io/2");
