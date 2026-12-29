@@ -694,8 +694,8 @@
 		"solverWindowEmpty": "Janela: —"
 	},
 	"seo": {
-		"mainPageTitle": "Calculadora de Layout de Tecnologia e Bônus de Adjacência de No Man's Sky",
-		"appDescription": "Otimize layouts de tecnologia em No Man's Sky usando algoritmos avançados. Maximize bônus de adjacência e espaços supercarregados para Naves, Multiferramentas, Corvetas e mais.",
+		"mainPageTitle": "Calculadora de Layout & Adjacência No Man's Sky",
+		"appDescription": "Otimize layouts de tecnologia em No Man's Sky. Maximize bônus de adjacência e espaços supercarregados para Naves, Multiferramentas, Corvetas e mais.",
 		"genre": "Ferramenta de Jogo",
 		"featureList": [
 			"Otimização de layouts via recozimento simulado e aprendizado de máquina (IA)",
@@ -705,15 +705,15 @@
 			"Aplicativo Web Progressivo (PWA) com suporte offline"
 		],
 		"keywords": "NMS Optimizer, No Man's Sky, bônus de adjacência, espaços supercarregados, ferramenta de layout NMS, layout de tecnologia de nave, build de multiferramenta, calculadora de espaços supercarregados",
-		"instructionsPageTitle": "Como Otimizar Seu Layout de Tecnologia",
-		"instructionsDescription": "Aprenda a usar a grade, gerenciar espaços supercarregados e entender o sistema de classificação de módulos Theta/Tau/Sigma para criar builds ideais em No Man's Sky.",
-		"aboutPageTitle": "Sobre os algoritmos de otimização",
+		"instructionsPageTitle": "Instruções: Espaços Supercarregados e Layouts",
+		"instructionsDescription": "Aprenda a usar a grade, gerenciar espaços supercarregados e entender a classificação Theta/Tau/Sigma para criar builds ideais em No Man's Sky.",
+		"aboutPageTitle": "Como Funciona a Adjacência em No Man's Sky",
 		"aboutDescription": "Descubra como o NMS Optimizer usa algoritmos e Rust para calcular o melhor posicionamento de módulos para seu equipamento.",
-		"changelogPageTitle": "Últimas novidades e atualizações",
+		"changelogPageTitle": "Changelog e Notas de Lançamento",
 		"changelogDescription": "Fique por dentro das últimas funcionalidades, correções e melhorias no algoritmo do NMS Optimizer. Conheça a melhor ferramenta de layout para No Man's Sky.",
-		"userstatsPageTitle": "Meta da comunidade e estatísticas",
+		"userstatsPageTitle": "Tecnologias Mais Supercarregadas em No Man's Sky",
 		"userstatsDescription": "Explore o meta atual de builds de No Man's Sky. Veja as tecnologias supercarregadas mais populares com base em milhares de otimizações da comunidade.",
-		"translationPageTitle": "Ajude a traduzir o NMS Optimizer: Una-se à equipe",
+		"translationPageTitle": "Ajude a Traduzir e Localização Comunitária",
 		"translationDescription": "Contribua com a comunidade de No Man's Sky ajudando a traduzir o NMS Optimizer. Torne a melhor ferramenta de layout acessível a todos os viajantes.",
 		"privacyPageTitle": "Política de Privacidade",
 		"privacyDescription": "Leia sobre nosso compromisso com sua privacidade. Usamos análises anônimas para melhorar o otimizador sem nunca rastrear sua identidade ou dados de jogo.",

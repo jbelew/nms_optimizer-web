@@ -4,9 +4,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 
 import { KNOWN_DIALOGS, SUPPORTED_LANGUAGES, TARGET_HOST } from "../shared/config.js";
-import { getPageMetadata } from "../shared/page-metadata.js";
 import { getPageContentLanguages, PAGE_REGISTRY } from "../shared/page-registry.js";
-import { initI18n } from "./generate-ssg.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -48,66 +46,37 @@ const CHANGE_FREQUENCIES = {
 /** Route key to screenshot image metadata configuration for Google Image Sitemap indexing */
 export const PAGE_IMAGE_CONFIG = {
 	about: {
-		caption: "No Man's Sky technology layout optimization algorithms and architecture.",
 		loc: `${baseUrl}/assets/img/screenshots/screenshot_desktop.webp`,
 	},
 	instructions: {
-		caption: "How to use the grid, manage supercharged slots, and place technology modules.",
 		loc: `${baseUrl}/assets/img/screenshots/screenshot_desktop.webp`,
 	},
 	root: {
-		caption:
-			"A detailed screenshot of the NMS Optimizer application showing an optimized technology grid with high adjacency bonuses.",
 		loc: `${baseUrl}/assets/img/screenshots/screenshot.webp`,
 	},
 	userstats: {
-		caption: "Community statistics and supercharged slot tech meta for No Man's Sky.",
 		loc: `${baseUrl}/assets/img/screenshots/screenshot_desktop.webp`,
 	},
 };
 
 /**
- * Resolves screenshot image objects with page titles dynamically pulled from getPageMetadata.
+ * Resolves screenshot image location definitions for the XML image sitemap.
  *
- * @param {import("i18next").TFunction} t - Translation function (i18next-compatible).
  * @param {string} [customBaseUrl] - Base URL override.
- * @returns {Record<string, { caption: string, loc: string, title: string }>} Map of route keys to image definitions.
+ * @returns {Record<string, { loc: string }>} Map of route keys to image location definitions.
  */
-export const getPageImages = (t, customBaseUrl = baseUrl) =>
+export const getPageImages = (customBaseUrl = baseUrl) =>
 	Object.fromEntries(
-		Object.entries(PAGE_IMAGE_CONFIG).map(([key, config]) => {
-			const pathname = key === "root" ? "/" : `/${key}/`;
-			const { title } = getPageMetadata({
-				baseUrl: customBaseUrl,
-				lang: "en",
-				pathname,
-				t,
-			});
-
-			return [
-				key,
-				{
-					caption: config.caption,
-					loc: config.loc,
-					title,
-				},
-			];
-		}),
+		Object.entries(PAGE_IMAGE_CONFIG).map(([key, config]) => [
+			key,
+			{
+				loc:
+					customBaseUrl === baseUrl ?
+						config.loc
+					:	config.loc.replace(baseUrl, customBaseUrl),
+			},
+		]),
 	);
-
-/**
- * Escapes XML special characters for sitemap output.
- *
- * @param {string} str - Input string.
- * @returns {string} XML-safe string.
- */
-const escapeXml = (str) =>
-	str
-		.replace(/&/g, "&amp;")
-		.replace(/</g, "&lt;")
-		.replace(/>/g, "&gt;")
-		.replace(/"/g, "&quot;")
-		.replace(/'/g, "&apos;");
 
 /**
  * Resolves the last modification date using git log if available,
@@ -199,9 +168,7 @@ export const getLocalizedSourceFiles = (pageKey, lang, defaultPath) => {
  * @returns {Promise<string>} The generated XML sitemap.
  */
 export async function generateSitemap({ outputPath = DEFAULT_SITEMAP_PATH, write = true } = {}) {
-	const i18nInstance = await initI18n();
-	const t = i18nInstance.getFixedT("en", "translation");
-	const pageImages = getPageImages(t, baseUrl);
+	const pageImages = getPageImages(baseUrl);
 
 	const pages = [
 		...(!PAGE_REGISTRY.home.excludeFromSitemap ?
@@ -245,7 +212,7 @@ export async function generateSitemap({ outputPath = DEFAULT_SITEMAP_PATH, write
 		const image = pageImages[page.key];
 		const imageXml =
 			image ?
-				`    <image:image>\n      <image:loc>${image.loc}</image:loc>\n      <image:title>${escapeXml(image.title)}</image:title>\n      <image:caption>${escapeXml(image.caption)}</image:caption>\n    </image:image>\n`
+				`    <image:image>\n      <image:loc>${image.loc}</image:loc>\n    </image:image>\n`
 			:	"";
 
 		// 2. For each alternate URL, create a <url> entry

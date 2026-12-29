@@ -1,4 +1,4 @@
-# NMS Optimizer: creatore di layout tecnologici e calcolatore dei bonus di adiacenza
+# Calcolatore Layout & Adiacenza No Man's Sky
 
 ![Screenshot dell'applicazione NMS Optimizer che mostra una griglia tecnologica di un'astronave con il posizionamento ottimizzato dei moduli](/assets/img/screenshots/screenshot.webp)
 

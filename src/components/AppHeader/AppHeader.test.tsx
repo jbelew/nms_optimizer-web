@@ -109,7 +109,7 @@ describe("AppHeader", () => {
 		expect(titleEl?.tagName).toBe("DIV");
 	});
 
-	it("renders Changelog and User Statistics as crawlable <a href> links preserving locale and query parameters", async () => {
+	it("renders Changelog and User Statistics as crawlable <a href> links with canonical clean URLs", async () => {
 		vi.mocked(useBreakpoint).mockReturnValue(true);
 		await i18n.changeLanguage("es");
 
@@ -120,9 +120,9 @@ describe("AppHeader", () => {
 			const userStatsLink = screen.getByRole("link", { name: i18n.t("buttons.userStats") });
 
 			expect(changelogLink.tagName).toBe("A");
-			expect(changelogLink).toHaveAttribute("href", "/es/changelog/?platform=corvette");
+			expect(changelogLink).toHaveAttribute("href", "/es/changelog/");
 			expect(userStatsLink.tagName).toBe("A");
-			expect(userStatsLink).toHaveAttribute("href", "/es/userstats/?platform=corvette");
+			expect(userStatsLink).toHaveAttribute("href", "/es/userstats/");
 
 			// Modifier and middle clicks retain native browser navigation (not defaultPrevented, no SPA route push)
 			const ctrlClickAllowed = fireEvent.click(userStatsLink, { button: 0, ctrlKey: true });
@@ -140,9 +140,7 @@ describe("AppHeader", () => {
 			// Primary unmodified left-click intercepts default navigation and opens Routed Dialog via SPA router
 			const leftClickAllowed = fireEvent.click(changelogLink, { button: 0 });
 			expect(leftClickAllowed).toBe(false);
-			expect(screen.getByTestId("router-location")).toHaveTextContent(
-				"/es/changelog/?platform=corvette",
-			);
+			expect(screen.getByTestId("router-location")).toHaveTextContent("/es/changelog/");
 		} finally {
 			unmount();
 			await i18n.changeLanguage("en");

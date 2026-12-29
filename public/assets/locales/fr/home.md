@@ -1,4 +1,4 @@
-# NMS Optimizer : créateur de dispositions technologiques et calculateur d'adjacence
+# Calculateur de disposition tech No Man's Sky
 
 ![Capture d'écran de l'application NMS Optimizer montrant une grille technologique de vaisseau avec un placement de modules optimisé](/assets/img/screenshots/screenshot.webp)
 

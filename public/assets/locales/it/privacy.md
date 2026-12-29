@@ -1,4 +1,4 @@
-# Informativa sulla privacy di NMS Optimizer: i tuoi dati e la sicurezza
+# Informativa sulla privacy
 
 **Ultimo aggiornamento:** 16 marzo 2026
 

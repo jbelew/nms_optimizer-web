@@ -1,4 +1,4 @@
-# Informazioni su NMS Optimizer: il calcolatore definitivo di layout tecnologici per No Man's Sky
+# Come funziona l'adiacenza in No Man's Sky
 
 **NMS Optimizer** è uno strumento 100% gratuito e senza pubblicità progettato per determinare esattamente dove posizionare i tuoi moduli tecnologici in _No Man's Sky_. Scegli il tuo equipaggiamento, selezioni i moduli di potenziamento di classe S o classe X, contrassegni gli slot sovralimentati e il nostro calcolatore genera quasi all'istante il layout che massimizza le tue statistiche di gioco.
 

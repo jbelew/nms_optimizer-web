@@ -1,4 +1,4 @@
-# Über NMS Optimizer: Der ultimative No Man's Sky Technologie-Layout-Rechner
+# So funktioniert No Man's Sky Adjazenz-Optimierung
 
 **NMS Optimizer** ist ein zu 100 % kostenloses, werbefreies Tool, das genau berechnet, wo du deine Technologiemodule in _No Man's Sky_ platzieren solltest. Du wählst deine Ausrüstung, bestimmst deine Upgrade-Module der S- oder X-Klasse, markierst deine turbogeladenen Plätze – und unser Rechner erstellt nahezu augenblicklich das Layout, das deine Werte im Spiel maximiert.
 

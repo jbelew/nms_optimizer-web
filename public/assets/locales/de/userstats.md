@@ -1,4 +1,4 @@
-# NMS Optimizer Statistiken: Beliebteste Technologie-Layouts
+# Beliebteste turbogeladene No Man's Sky Tech
 
 ## Benutzerstatistiken & beliebte Layouts
 

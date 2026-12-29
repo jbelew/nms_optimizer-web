@@ -5,7 +5,7 @@
  * @category Utilities
  */
 
-import { getPageById, getPageContentLanguages } from "./page-registry.js";
+import { getPageByPath, parseRoutePath } from "./page-registry.js";
 
 /**
  * Maps a supported i18next language code to a Facebook/Open Graph locale tag
@@ -36,7 +36,6 @@ const MANAGED_SCHEMA_TYPES = [
 	"Organization",
 	"WebSite",
 	"WebPage",
-	"ItemList",
 	"BreadcrumbList",
 ];
 
@@ -202,20 +201,23 @@ const translateSchemaText = (t, key, fallback) => {
  * Generates the full set of localized structured data schemas for a given page.
  *
  * @remarks
- * Produces `SoftwareApplication`, `Organization`, `WebSite`, and `ItemList` schemas
- * for all routes, plus `WebPage` and `BreadcrumbList` schemas for secondary routes.
- * Never emits `FAQPage` JSON-LD (restricted by Google to authoritative government and health sites).
+ * Produces `Organization` and locale-aligned `WebSite` schemas on every route,
+ * `SoftwareApplication` exclusively on localized homepages (`/` and `/<lang>/`),
+ * and `WebPage` plus `BreadcrumbList` schemas on secondary routes referencing the
+ * canonical locale `WebSite` and `SoftwareApplication` entities.
+ * Never emits `FAQPage` JSON-LD (restricted by Google to authoritative government and health sites)
+ * or invalid `ItemList`/`SiteNavigationElement` blocks.
  *
  * @param {import('i18next').TFunction | ((key: string, options?: Record<string, unknown>) => unknown)} t - Translation function (i18next-compatible).
- * @param {string} lang - Current language code (e.g., `'en'`, `'fr'`).
+ * @param {string} _lang - Retained for signature compatibility; canonical locale is derived from `url`.
  * @param {string} url - Current page canonical URL.
  * @param {string} [version] - Optional explicit application version.
  *
  * @returns {Array<Record<string, unknown>>} Array of Schema.org JSON-LD objects.
  *
  * @see {@link DEFAULT_SOFTWARE_KEYWORDS}
- * @see {@link getPageById}
- * @see {@link getPageContentLanguages}
+ * @see {@link getPageByPath}
+ * @see {@link parseRoutePath}
  * @see {@link getSchemaDomId}
  * @see {@link resolveAppVersion}
  * @see {@link resolveFeatureList}
@@ -229,44 +231,17 @@ const translateSchemaText = (t, key, fallback) => {
  * // returns [{ "@type": "SoftwareApplication", ... }, ...]
  * ```
  */
-export const getLocalizedSchema = (t, lang, url, version) => {
+export const getLocalizedSchema = (t, _lang, url, version) => {
 	const baseUrl = "https://nms-optimizer.app";
 	const appName = translateSchemaText(t, "appName", "NMS Optimizer");
 	const appDescription = translateSchemaText(t, "seo.appDescription");
 
 	const urlObj = new URL(url);
-	const isHomePage = urlObj.pathname === "/" || urlObj.pathname === `/${lang}/`;
+	const { cleanPath, lang: canonicalLang } = parseRoutePath(urlObj.pathname);
+	const isHomePage = cleanPath === "/";
+	const homeUrl = canonicalLang === "en" ? `${baseUrl}/` : `${baseUrl}/${canonicalLang}/`;
 
-	// 1. SoftwareApplication (without unverified/hidden aggregateRating)
-	const softwareApp = {
-		"@context": "https://schema.org",
-		"@id": `${url}#software`,
-		"@type": "SoftwareApplication",
-		applicationCategory: "UtilitiesApplication",
-		author: {
-			"@type": "Person",
-			name: "jbelew",
-			url: "https://github.com/jbelew",
-		},
-		browserRequirements: "Requires JavaScript. Requires HTML5.",
-		description: appDescription,
-		featureList: resolveFeatureList(t),
-		genre: translateSchemaText(t, "seo.genre", "Game Tool"),
-		inLanguage: lang,
-		keywords: translateSchemaText(t, "seo.keywords", DEFAULT_SOFTWARE_KEYWORDS),
-		name: appName,
-		offers: {
-			"@type": "Offer",
-			price: "0",
-			priceCurrency: "USD",
-		},
-		operatingSystem: "All modern web browsers",
-		screenshot: `${baseUrl}/assets/img/screenshots/screenshot.webp`,
-		...(resolveAppVersion(version) ? { softwareVersion: resolveAppVersion(version) } : {}),
-		url: url,
-	};
-
-	// 2. Organization
+	// 1. Organization
 	const organization = {
 		"@context": "https://schema.org",
 		"@id": `${baseUrl}/#organization`,
@@ -277,22 +252,89 @@ export const getLocalizedSchema = (t, lang, url, version) => {
 		url: `${baseUrl}/`,
 	};
 
-	// 3. WebSite (anchored to site/locale root)
+	// 2. WebSite (anchored to canonical locale root)
 	const webSite = {
 		"@context": "https://schema.org",
-		"@id": isHomePage ? `${url}#website` : `${baseUrl}/#website`,
+		"@id": `${homeUrl}#website`,
 		"@type": "WebSite",
 		alternateName: [appName, "No Man's Sky Technology Layout Optimizer"],
 		description: appDescription,
-		inLanguage: lang,
+		inLanguage: canonicalLang,
 		name: appName,
 		publisher: { "@id": `${baseUrl}/#organization` },
-		url: isHomePage ? url : `${baseUrl}/`,
+		url: homeUrl,
 	};
 
-	// 4. BreadcrumbList (with localized home URL and no double slashes)
-	const pathParts = urlObj.pathname.split("/").filter(Boolean);
-	const homeUrl = lang === "en" ? `${baseUrl}/` : `${baseUrl}/${lang}/`;
+	const schemas = [organization, webSite];
+
+	// 3. SoftwareApplication (emitted exclusively on localized homepages to keep one canonical entity per locale)
+	if (isHomePage) {
+		const resolvedVersion = resolveAppVersion(version);
+		const softwareApp = {
+			"@context": "https://schema.org",
+			"@id": `${homeUrl}#software`,
+			"@type": "SoftwareApplication",
+			applicationCategory: "UtilitiesApplication",
+			author: {
+				"@type": "Person",
+				name: "jbelew",
+				url: "https://github.com/jbelew",
+			},
+			browserRequirements: "Requires JavaScript. Requires HTML5.",
+			description: appDescription,
+			featureList: resolveFeatureList(t),
+			genre: translateSchemaText(t, "seo.genre", "Game Tool"),
+			inLanguage: canonicalLang,
+			keywords: translateSchemaText(t, "seo.keywords", DEFAULT_SOFTWARE_KEYWORDS),
+			name: appName,
+			offers: {
+				"@type": "Offer",
+				price: "0",
+				priceCurrency: "USD",
+			},
+			operatingSystem: "All modern web browsers",
+			screenshot: `${baseUrl}/assets/img/screenshots/screenshot.webp`,
+			...(resolvedVersion ? { softwareVersion: resolvedVersion } : {}),
+			url: homeUrl,
+		};
+
+		schemas.unshift(softwareApp);
+
+		return schemas;
+	}
+
+	// 4. Secondary route WebPage and BreadcrumbList aligned to canonicalUrl's locale
+	const resolvedEntry = getPageByPath(cleanPath);
+	const pageEntry = resolvedEntry.id === "home" ? null : resolvedEntry;
+	const pageName =
+		pageEntry ?
+			pageEntry.id
+		:	cleanPath
+				.replace(/^\/|\/$/g, "")
+				.split("/")
+				.pop() || "";
+
+	const descriptionKey =
+		pageEntry?.seoDescriptionKey || (pageName ? `seo.${pageName}Description` : "");
+	const titleKey = pageEntry?.seoTitleKey || (pageName ? `seo.${pageName}PageTitle` : "");
+
+	const webPage = {
+		"@context": "https://schema.org",
+		"@id": `${url}#webpage`,
+		"@type": "WebPage",
+		about: { "@id": `${homeUrl}#software` },
+		description:
+			descriptionKey ?
+				translateSchemaText(t, descriptionKey, appDescription)
+			:	appDescription,
+		inLanguage: canonicalLang,
+		isPartOf: { "@id": `${homeUrl}#website` },
+		name: titleKey ? translateSchemaText(t, titleKey, appName) : appName,
+		url: url,
+	};
+
+	schemas.push(webPage);
+
 	const itemListElement = [
 		{
 			"@type": "ListItem",
@@ -302,15 +344,6 @@ export const getLocalizedSchema = (t, lang, url, version) => {
 		},
 	];
 
-	// Breadcrumb logic for secondary pages
-	let pageName = "";
-
-	if (pathParts.length > 0 && pathParts[0] !== lang) {
-		pageName = pathParts[pathParts.length - 1];
-	} else if (pathParts.length > 1 && pathParts[0] === lang) {
-		pageName = pathParts[pathParts.length - 1];
-	}
-
 	if (pageName) {
 		itemListElement.push({
 			"@type": "ListItem",
@@ -318,61 +351,6 @@ export const getLocalizedSchema = (t, lang, url, version) => {
 			name: translateSchemaText(t, `seo.nav.${pageName}`, pageName),
 			position: 2,
 		});
-	}
-
-	// 5. WebPage schema for subpages
-	let webPage = null;
-
-	if (!isHomePage) {
-		const pageEntry = pageName ? getPageById(pageName) : undefined;
-		const descriptionKey =
-			pageEntry?.seoDescriptionKey || (pageName ? `seo.${pageName}Description` : "");
-		const titleKey = pageEntry?.seoTitleKey || (pageName ? `seo.${pageName}PageTitle` : "");
-
-		webPage = {
-			"@context": "https://schema.org",
-			"@id": `${url}#webpage`,
-			"@type": "WebPage",
-			description:
-				descriptionKey ?
-					translateSchemaText(t, descriptionKey, appDescription)
-				:	appDescription,
-			inLanguage: lang,
-			isPartOf: { "@id": `${baseUrl}/#website` },
-			name: titleKey ? translateSchemaText(t, titleKey, appName) : appName,
-			url: url,
-		};
-	}
-
-	// 6. SiteNavigationElement (localized URLs without double slashes, canonicalizing partial-translation fallbacks)
-	const navPageIds = ["instructions", "about", "changelog", "userstats", "privacy"];
-	const navPaths = navPageIds.map((navPageId) => {
-		const navPage = getPageById(navPageId);
-		const navContentLangs = getPageContentLanguages(navPage);
-		const navLangPrefix = lang !== "en" && navContentLangs.includes(lang) ? `/${lang}` : "";
-
-		return {
-			name: translateSchemaText(t, `seo.nav.${navPageId}`),
-			url: `${baseUrl}${navLangPrefix}/${navPageId}/`,
-		};
-	});
-
-	const siteNavigation = {
-		"@context": "https://schema.org",
-		"@type": "ItemList",
-		itemListElement: navPaths.map((nav, index) => ({
-			"@type": "SiteNavigationElement",
-			name: nav.name,
-			position: index + 1,
-			url: nav.url,
-		})),
-		name: translateSchemaText(t, "seo.nav.home", "Site Navigation"),
-	};
-
-	const schemas = [softwareApp, organization, webSite, siteNavigation];
-
-	if (webPage) {
-		schemas.push(webPage);
 	}
 
 	// Per Google's structured-data guidance, BreadcrumbList must contain at

@@ -63,7 +63,7 @@ describe("AppFooter Component", () => {
 
 			expect(privacyLink.tagName).toBe("A");
 			expect(privacyLink).toHaveClass("app-footer__link");
-			expect(privacyLink).toHaveAttribute("href", "/es/privacy/?platform=corvette");
+			expect(privacyLink).toHaveAttribute("href", "/es/privacy/");
 
 			expect(fireEvent.click(privacyLink, { button: 0, metaKey: true })).toBe(true);
 			expect(fireEvent.click(privacyLink, { button: 1 })).toBe(true);
@@ -72,9 +72,7 @@ describe("AppFooter Component", () => {
 			);
 
 			expect(fireEvent.click(privacyLink, { button: 0 })).toBe(false);
-			expect(screen.getByTestId("router-location")).toHaveTextContent(
-				"/es/privacy/?platform=corvette",
-			);
+			expect(screen.getByTestId("router-location")).toHaveTextContent("/es/privacy/");
 		} finally {
 			unmount();
 			await i18n.changeLanguage("en");

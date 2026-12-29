@@ -2,7 +2,7 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 
-import { describe, expect, it, vi } from "bun:test";
+import { describe, expect, it } from "bun:test";
 
 import {
 	DEFAULT_SITEMAP_PATH,
@@ -14,18 +14,6 @@ import {
 } from "./generate-sitemap.mjs";
 
 describe("generate-sitemap.mjs", () => {
-	const mockTranslations = {
-		appName: "NMS Optimizer",
-		"seo.aboutPageTitle": "About the Optimization Algorithms",
-		"seo.instructionsPageTitle": "How to Optimize Your Tech Layout",
-		"seo.mainPageTitle": "No Man's Sky Tech Layout & Adjacency Bonus Calculator",
-		"seo.userstatsPageTitle": "Community Meta & Tech Stats",
-	};
-
-	const mockT = vi.fn(
-		(key, options = {}) => mockTranslations[key] || options.defaultValue || key,
-	);
-
 	describe("PAGE_IMAGE_CONFIG", () => {
 		it("declares screenshot configs for root and key dialog pages", () => {
 			expect(Object.keys(PAGE_IMAGE_CONFIG).sort()).toEqual([
@@ -38,32 +26,21 @@ describe("generate-sitemap.mjs", () => {
 	});
 
 	describe("getPageImages", () => {
-		it("resolves image titles dynamically via getPageMetadata", () => {
-			const images = getPageImages(mockT);
+		it("returns image location metadata without deprecated title or caption fields", () => {
+			const images = getPageImages();
 
-			expect(images.root.title).toBe(
-				"No Man's Sky Tech Layout & Adjacency Bonus Calculator | NMS Optimizer",
-			);
-			expect(images.about.title).toBe("About the Optimization Algorithms | NMS Optimizer");
-			expect(images.instructions.title).toBe(
-				"How to Optimize Your Tech Layout | NMS Optimizer",
-			);
-			expect(images.userstats.title).toBe("Community Meta & Tech Stats | NMS Optimizer");
-		});
-
-		it("preserves image location and caption metadata", () => {
-			const images = getPageImages(mockT);
-
-			expect(images.root.loc).toContain("/assets/img/screenshots/screenshot.webp");
-			expect(images.root.caption).toContain("optimized technology grid");
-			expect(images.about.loc).toContain("/assets/img/screenshots/screenshot_desktop.webp");
-			expect(images.about.caption).toContain("optimization algorithms");
-			expect(images.instructions.loc).toContain(
-				"/assets/img/screenshots/screenshot_desktop.webp",
-			);
-			expect(images.userstats.loc).toContain(
-				"/assets/img/screenshots/screenshot_desktop.webp",
-			);
+			expect(images.root).toEqual({
+				loc: expect.stringContaining("/assets/img/screenshots/screenshot.webp"),
+			});
+			expect(images.about).toEqual({
+				loc: expect.stringContaining("/assets/img/screenshots/screenshot_desktop.webp"),
+			});
+			expect(images.instructions).toEqual({
+				loc: expect.stringContaining("/assets/img/screenshots/screenshot_desktop.webp"),
+			});
+			expect(images.userstats).toEqual({
+				loc: expect.stringContaining("/assets/img/screenshots/screenshot_desktop.webp"),
+			});
 		});
 	});
 
@@ -105,23 +82,19 @@ describe("generate-sitemap.mjs", () => {
 	});
 
 	describe("generateSitemap", () => {
-		it("generates valid sitemap XML with canonical image titles", async () => {
+		it("generates valid sitemap XML with image:loc and omits deprecated image:title and image:caption tags", async () => {
 			const xml = await generateSitemap({ write: false });
 
 			expect(xml).toContain('<?xml version="1.0" encoding="UTF-8"?>');
 			expect(xml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"');
 			expect(xml).toContain(
-				"<image:title>No Man&apos;s Sky Tech Layout &amp; Adjacency Bonus Calculator | NMS Optimizer</image:title>",
+				"<image:loc>https://nms-optimizer.app/assets/img/screenshots/screenshot.webp</image:loc>",
 			);
 			expect(xml).toContain(
-				"<image:title>About the Optimization Algorithms | NMS Optimizer</image:title>",
+				"<image:loc>https://nms-optimizer.app/assets/img/screenshots/screenshot_desktop.webp</image:loc>",
 			);
-			expect(xml).toContain(
-				"<image:title>How to Optimize Your Tech Layout | NMS Optimizer</image:title>",
-			);
-			expect(xml).toContain(
-				"<image:title>Community Meta &amp; Tech Stats | NMS Optimizer</image:title>",
-			);
+			expect(xml).not.toContain("<image:title>");
+			expect(xml).not.toContain("<image:caption>");
 		});
 
 		it("excludes performance route from the sitemap", async () => {

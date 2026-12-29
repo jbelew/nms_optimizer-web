@@ -1,4 +1,4 @@
-# NMS Optimizer: creador de diseños de tecnología y calculadora de adyacencia
+# Calculadora de líneas ley de No Man's Sky
 
 ![Captura de pantalla de la aplicación NMS Optimizer mostrando una cuadrícula de tecnología de nave con una ubicación optimizada de módulos](/assets/img/screenshots/screenshot.webp)
 

@@ -1,4 +1,4 @@
-# À propos de NMS Optimizer : le calculateur ultime de dispositions technologiques pour No Man's Sky
+# Comment fonctionne l'adjacence No Man's Sky
 
 **NMS Optimizer** est un outil 100 % gratuit et sans publicité conçu pour déterminer exactement où placer vos modules de technologie dans _No Man's Sky_. Vous choisissez votre équipement, sélectionnez vos modules d'amélioration de classe S ou de classe X, marquez vos emplacements surchargés, et notre calculateur génère quasi instantanément la disposition qui maximise vos statistiques en jeu.
 

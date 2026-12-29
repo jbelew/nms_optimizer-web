@@ -1,4 +1,4 @@
-# Hilf bei der Übersetzung von NMS Optimizer: Werde Teil unserer Community-Lokalisierung
+# Übersetzen helfen & Community-Lokalisierung
 
 ## Hilf bei der Übersetzung des NMS Optimizers
 

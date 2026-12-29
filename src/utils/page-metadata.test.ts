@@ -2,6 +2,7 @@ import type { TFunction } from "i18next";
 import { fromAny } from "@total-typescript/shoehorn";
 import { describe, expect, it, vi } from "vitest";
 
+import { SUPPORTED_LANGUAGES } from "../../shared/config.js";
 import {
 	DEFAULT_BASE_URL,
 	DEFAULT_OG_IMAGE_PATH,
@@ -22,6 +23,7 @@ import {
 	ROUTED_DIALOG_IDS,
 	SSG_DIALOG_IDS,
 } from "../../shared/page-registry.js";
+import { OG_LOCALE_MAP } from "../../shared/seo-schema.js";
 
 describe("page-metadata.js", () => {
 	describe("parseRoutePath", () => {
@@ -440,10 +442,21 @@ describe("page-metadata.js", () => {
 										"x-default": `${DEFAULT_BASE_URL}${path}`,
 									};
 
+							const expectedOgLocaleAlternates =
+								key === "changelog" ?
+									[]
+								:	SUPPORTED_LANGUAGES.filter((locale) => locale !== lang).map(
+										(locale) => OG_LOCALE_MAP[locale],
+									);
+							const expectedMarkdownAlternateUrl =
+								key === "performance" ? null : `${expectedUrl}index.md`;
+
 							expect(meta.heading).toBe(expectedHeading);
 							expect(meta.title).toBe(expectedTitle);
 							expect(meta.canonicalUrl).toBe(expectedUrl);
 							expect(meta.hreflangUrls).toEqual(expectedHreflangUrls);
+							expect(meta.ogLocaleAlternates).toEqual(expectedOgLocaleAlternates);
+							expect(meta.markdownAlternateUrl).toBe(expectedMarkdownAlternateUrl);
 							expect(meta.cleanPath).toBe(path);
 							expect(meta.lang).toBe(lang);
 							expect(meta.robots).toBe(expectedRobots);

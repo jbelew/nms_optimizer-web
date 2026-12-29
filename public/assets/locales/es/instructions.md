@@ -1,4 +1,4 @@
-# Instrucciones de NMS Optimizer: módulos y ranuras potenciadas
+# Instrucciones: ranuras potenciadas y diseños
 
 ## Primeros pasos con la cuadrícula
 

@@ -1,4 +1,4 @@
-# NMS Optimizer: Technologie-Layout-Generator & Adjazenzrechner
+# No Man's Sky Tech-Layout- & Adjazenzbonus-Rechner
 
 ![Screenshot der NMS-Optimizer-Anwendung mit einem Raumschiff-Technologie-Raster und optimierter Modulplatzierung](/assets/img/screenshots/screenshot.webp)
 

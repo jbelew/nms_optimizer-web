@@ -16,8 +16,8 @@ import packageJson from "../package.json" with { type: "json" };
 import { KNOWN_DIALOGS, SUPPORTED_LANGUAGES, TARGET_HOST } from "../shared/config.js";
 import { extractYouTubeVideoId } from "../shared/markdown-utils.js";
 import { getPageMetadata } from "../shared/page-metadata.js";
-import { PAGE_REGISTRY } from "../shared/page-registry.js";
-import { getSchemaDomId, OG_LOCALE_MAP } from "../shared/seo-schema.js";
+import { getPageById, getPageContentLanguages, PAGE_REGISTRY } from "../shared/page-registry.js";
+import { getSchemaDomId } from "../shared/seo-schema.js";
 import { createMarkdownProcessor, stripRadixIconTags } from "./markdown-processor.mjs";
 
 const DIST_DIR = path.resolve("dist");
@@ -250,7 +250,7 @@ export async function generatePage(
 	const ogImageAlt = pageMetadata.ogImageAlt;
 	const ogImageUrl = pageMetadata.ogImageUrl;
 
-	const seoTags = formatSeoTagsFromMetadata(pageMetadata, lang);
+	const seoTags = formatSeoTagsFromMetadata(pageMetadata);
 	const schemas = pageMetadata.schemas;
 
 	// Prepare Static SEO Fallback content
@@ -425,7 +425,6 @@ export async function generatePage(
  * @returns {string} HTML string of `<link>` and `<meta>` tags to append to `<head>`.
  *
  * @see {@link getPageMetadata}
- * @see {@link OG_LOCALE_MAP}
  * @see {@link ./generate-ssg.test.mjs Unit Tests}
  *
  * @category Utilities
@@ -444,7 +443,7 @@ export function generateSeoTags(pathname, lang, baseUrl, t) {
 		t,
 	});
 
-	return formatSeoTagsFromMetadata(pageMetadata, lang);
+	return formatSeoTagsFromMetadata(pageMetadata);
 }
 
 /**
@@ -686,39 +685,54 @@ export async function readMarkdownFile(lang, fileName) {
  */
 function buildNavigationItems(lang, t) {
 	const isDocker = isDockerBuild();
-	const langPrefix = lang === "en" ? "" : `/${lang}`;
 	const pages = [
-		{ descKey: "seo.navDescriptions.home", key: "seo.nav.home", path: "/" },
+		{ descKey: "seo.navDescriptions.home", id: "home", key: "seo.nav.home", path: "/" },
 		{
 			descKey: "seo.navDescriptions.instructions",
+			id: "instructions",
 			key: "seo.nav.instructions",
 			path: "/instructions",
 		},
-		{ descKey: "seo.navDescriptions.about", key: "seo.nav.about", path: "/about" },
-		{ descKey: "seo.navDescriptions.changelog", key: "seo.nav.changelog", path: "/changelog" },
+		{
+			descKey: "seo.navDescriptions.about",
+			id: "about",
+			key: "seo.nav.about",
+			path: "/about",
+		},
+		{
+			descKey: "seo.navDescriptions.changelog",
+			id: "changelog",
+			key: "seo.nav.changelog",
+			path: "/changelog",
+		},
 		...(!isDocker ?
 			[
 				{
 					descKey: "seo.navDescriptions.userstats",
+					id: "userstats",
 					key: "seo.nav.userstats",
 					path: "/userstats",
 				},
 			]
 		:	[]),
 		{
-			descKey: "seo.navDescriptions.translation",
-			key: "seo.nav.translation",
-			path: "/translation",
+			descKey: "seo.navDescriptions.privacy",
+			id: "privacy",
+			key: "seo.nav.privacy",
+			path: "/privacy",
 		},
-		{ descKey: "seo.navDescriptions.privacy", key: "seo.nav.privacy", path: "/privacy" },
 	];
 
-	return pages.map(({ descKey, key, path: pagePath }) => {
+	return pages.map(({ descKey, id, key, path: pagePath }) => {
+		const pageEntry = getPageById(id);
+		const contentLanguages = getPageContentLanguages(pageEntry);
+		const effectiveLangPrefix =
+			lang !== "en" && contentLanguages.includes(lang) ? `/${lang}` : "";
 		const href =
 			pagePath === "/" ?
-				langPrefix ? `${langPrefix}/`
+				effectiveLangPrefix ? `${effectiveLangPrefix}/`
 				:	"/"
-			:	`${langPrefix}${pagePath}/`;
+			:	`${effectiveLangPrefix}${pagePath}/`;
 		const label = t(key, { defaultValue: pagePath.slice(1) || "Home" });
 		const desc = t(descKey, { defaultValue: "" });
 
@@ -730,11 +744,17 @@ function buildNavigationItems(lang, t) {
  * Formats SEO `<meta>` and `<link>` tags from a resolved {@link getPageMetadata} record.
  *
  * @param {import("../shared/page-metadata.js").PageMetadata} pageMetadata - Resolved metadata record.
- * @param {string} lang - Active locale code (e.g., `"en"`, `"es"`).
  * @returns {string} HTML string of `<link>` and `<meta>` tags to append to `<head>`.
  */
-function formatSeoTagsFromMetadata(pageMetadata, lang) {
-	const { canonicalUrl, hreflangUrls, ogLocale, robots } = pageMetadata;
+function formatSeoTagsFromMetadata(pageMetadata) {
+	const {
+		canonicalUrl,
+		hreflangUrls,
+		markdownAlternateUrl,
+		ogLocale,
+		ogLocaleAlternates,
+		robots,
+	} = pageMetadata;
 	let tags = "";
 
 	if (robots) {
@@ -742,13 +762,18 @@ function formatSeoTagsFromMetadata(pageMetadata, lang) {
 	}
 
 	tags += `
-    <link rel="canonical" href="${canonicalUrl}" />
-    <link rel="alternate" type="text/markdown" href="${canonicalUrl}index.md" />
+    <link rel="canonical" href="${canonicalUrl}" />`;
+
+	if (markdownAlternateUrl) {
+		tags += `
+    <link rel="alternate" type="text/markdown" href="${markdownAlternateUrl}" />`;
+	}
+
+	tags += `
     <meta property="og:url" content="${canonicalUrl}" />
     <meta property="og:locale" content="${ogLocale}" />`;
 
-	for (const [code, locale] of Object.entries(OG_LOCALE_MAP)) {
-		if (code === lang) continue;
+	for (const locale of ogLocaleAlternates) {
 		tags += `\n    <meta property="og:locale:alternate" content="${locale}" />`;
 	}
 

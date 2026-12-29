@@ -476,7 +476,7 @@ describe("Seo Component", () => {
 		expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
 	});
 
-	it("should canonicalize unlocalized /<lang>/changelog/ routes to /changelog/ and omit fallback locales from hreflang", async () => {
+	it("should canonicalize unlocalized /<lang>/changelog/ routes to /changelog/, scope og:locale:alternate, sync markdown alternate links, and normalize schema graphs", async () => {
 		let navigateFn!: ReturnType<typeof useNavigate>;
 
 		await i18n.changeLanguage("es");
@@ -494,11 +494,23 @@ describe("Seo Component", () => {
 			</I18nextProvider>,
 		);
 
-		// Fully localized route emits all 6 locales + x-default
+		// Fully localized route emits all 6 locales + x-default, 5 alternate OG locales, and markdown alternate link
 		expect(document.head.querySelectorAll('link[rel="alternate"][hreflang]')).toHaveLength(7);
+		expect(document.head.querySelectorAll('meta[property="og:locale:alternate"]')).toHaveLength(
+			5,
+		);
+		expect(
+			document.head
+				.querySelector('link[rel="alternate"][type="text/markdown"]')
+				?.getAttribute("href"),
+		).toBe("https://nms-optimizer.app/es/instructions/index.md");
 		expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute("href")).toBe(
 			"https://nms-optimizer.app/es/instructions/",
 		);
+		expect(document.getElementById("softwareapplication-schema")).toBeNull();
+		expect(document.getElementById("itemlist-schema")).toBeNull();
+		expect(document.getElementById("webpage-schema")).not.toBeNull();
+		expect(document.getElementById("breadcrumblist-schema")).not.toBeNull();
 
 		// Transition to unlocalized Spanish changelog fallback
 		act(() => {
@@ -511,6 +523,14 @@ describe("Seo Component", () => {
 		expect(
 			document.head.querySelector('meta[property="og:url"]')?.getAttribute("content"),
 		).toBe("https://nms-optimizer.app/changelog/");
+		expect(
+			document.head
+				.querySelector('link[rel="alternate"][type="text/markdown"]')
+				?.getAttribute("href"),
+		).toBe("https://nms-optimizer.app/changelog/index.md");
+		expect(document.head.querySelectorAll('meta[property="og:locale:alternate"]')).toHaveLength(
+			0,
+		);
 		expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
 
 		const changelogHreflangs = Array.from(
@@ -521,11 +541,33 @@ describe("Seo Component", () => {
 			["x-default", "https://nms-optimizer.app/changelog/"],
 		]);
 
-		const navScript = document.getElementById("itemlist-schema");
-		expect(navScript?.textContent).toContain('"url":"https://nms-optimizer.app/changelog/"');
-		expect(navScript?.textContent).not.toContain("https://nms-optimizer.app/es/changelog/");
+		expect(document.getElementById("itemlist-schema")).toBeNull();
+		expect(document.getElementById("softwareapplication-schema")).toBeNull();
 
-		// Transition back to fully localized Spanish route restores all 6 locales + x-default
+		// Transition to client-only /es/performance/ removes markdown alternate link
+		act(() => {
+			navigateFn("/es/performance/");
+		});
+
+		expect(
+			document.head.querySelector('link[rel="alternate"][type="text/markdown"]'),
+		).toBeNull();
+
+		// Transition to localized homepage restores SoftwareApplication and removes WebPage/BreadcrumbList
+		act(() => {
+			navigateFn("/es/");
+		});
+
+		expect(document.getElementById("softwareapplication-schema")).not.toBeNull();
+		expect(document.getElementById("webpage-schema")).toBeNull();
+		expect(document.getElementById("breadcrumblist-schema")).toBeNull();
+		expect(
+			document.head
+				.querySelector('link[rel="alternate"][type="text/markdown"]')
+				?.getAttribute("href"),
+		).toBe("https://nms-optimizer.app/es/index.md");
+
+		// Transition back to fully localized Spanish route restores all 6 locales + x-default and 5 OG alternates
 		act(() => {
 			navigateFn("/es/about/");
 		});
@@ -534,6 +576,11 @@ describe("Seo Component", () => {
 			"https://nms-optimizer.app/es/about/",
 		);
 		expect(document.head.querySelectorAll('link[rel="alternate"][hreflang]')).toHaveLength(7);
+		expect(document.head.querySelectorAll('meta[property="og:locale:alternate"]')).toHaveLength(
+			5,
+		);
+		expect(document.getElementById("softwareapplication-schema")).toBeNull();
+		expect(document.getElementById("webpage-schema")).not.toBeNull();
 	});
 
 	it("includes 'líneas ley' alongside 'bonificaciones de adyacencia' in Spanish SEO metadata and SoftwareApplication schema", async () => {

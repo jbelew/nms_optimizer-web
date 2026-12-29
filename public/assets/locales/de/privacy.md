@@ -1,4 +1,4 @@
-# NMS Optimizer Datenschutzrichtlinie: Deine Daten & Sicherheit
+# Datenschutzrichtlinie
 
 **Zuletzt aktualisiert:** 16. März 2026
 

@@ -1,4 +1,4 @@
-# Statistiques de NMS Optimizer : dispositions technologiques les plus populaires
+# Technologies surchargées populaires No Man's Sky
 
 ## Statistiques utilisateur et dispositions populaires
 

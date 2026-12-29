@@ -295,11 +295,11 @@ describe("verify-ssg.mjs", () => {
 		};
 
 		const expectedEnSubpageTitles = {
-			about: "About the Optimization Algorithms | NMS Optimizer",
-			changelog: "Latest Features and Updates | NMS Optimizer",
-			instructions: "How to Optimize Your Tech Layout | NMS Optimizer",
+			about: "How No Man's Sky Adjacency Optimization Works | NMS Optimizer",
+			changelog: "Changelog &amp; Release Notes | NMS Optimizer",
+			instructions: "Instructions: Supercharged Slots &amp; Tech Layouts | NMS Optimizer",
 			privacy: "Privacy Policy | NMS Optimizer",
-			userstats: "Community Meta &amp; Tech Stats | NMS Optimizer",
+			userstats: "Most Popular No Man's Sky Supercharged Tech | NMS Optimizer",
 		};
 
 		for (const [slug, expectedTitle] of Object.entries(expectedEnSubpageTitles)) {
@@ -336,13 +336,15 @@ describe("verify-ssg.mjs", () => {
 			expect(homeMd).toMatch(rules.reactor);
 			expect(homeMd).toMatch(rules.cosmetic);
 
-			// 4. Subpage HTML across all 6 locales omits FAQPage schema
+			// 4. Subpage HTML across all 6 locales omits FAQPage, ItemList, and SoftwareApplication schemas
 			for (const slug of Object.keys(expectedEnSubpageTitles)) {
 				const subpageHtml = fs.readFileSync(
 					path.join(distDir, langPrefix, slug, "index.html"),
 					"utf-8",
 				);
 				expect(subpageHtml).not.toContain('"FAQPage"');
+				expect(subpageHtml).not.toContain('id="softwareapplication-schema"');
+				expect(subpageHtml).not.toContain('id="itemlist-schema"');
 			}
 		}
 

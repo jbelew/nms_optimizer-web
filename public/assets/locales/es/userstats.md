@@ -1,4 +1,4 @@
-# Estadísticas de NMS Optimizer: diseños de tecnología más populares
+# Tecnología potenciada popular en No Man's Sky
 
 ## Estadísticas de usuario y diseños populares
 

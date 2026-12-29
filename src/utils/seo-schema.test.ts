@@ -19,6 +19,9 @@ describe("seo-schema.js", () => {
 				"seo.genre": "Game Tool",
 				"seo.nav.about": "About",
 				"seo.nav.home": "Home",
+				"seo.nav.performance": "Performance",
+				"seo.performanceDescription": "Real-time performance metrics.",
+				"seo.performancePageTitle": "Performance Metrics",
 			};
 
 			return translations[key] || options?.defaultValue || key;
@@ -55,6 +58,8 @@ describe("seo-schema.js", () => {
 		expect(webSite).toBeDefined();
 		expect(webSite.url).toBe(url);
 		expect(webSite["@id"]).toBe(`${url}#website`);
+		expect(schemas.some((s) => s["@type"] === "ItemList")).toBe(false);
+		expect(JSON.stringify(schemas)).not.toContain("SiteNavigationElement");
 	});
 
 	it("generates correct schema for Spanish root", () => {
@@ -112,12 +117,17 @@ describe("seo-schema.js", () => {
 		expect(itemListElement[1].item).toBe(url);
 	});
 
-	it("does not include unverified aggregateRating and contains no double slash URLs", () => {
+	it("does not include unverified aggregateRating, SoftwareApplication on subpages, or double slash URLs", () => {
 		const lang = "es";
 		const url = "https://nms-optimizer.app/es/about/";
 		const schemas = getLocalizedSchema(mockT, lang, url);
 
-		const softwareApp = schemas.find((s) => s["@type"] === "SoftwareApplication") as Record<
+		expect(schemas.find((s) => s["@type"] === "SoftwareApplication")).toBeUndefined();
+		expect(schemas.find((s) => s["@type"] === "ItemList")).toBeUndefined();
+		expect(JSON.stringify(schemas)).not.toContain("SiteNavigationElement");
+
+		const rootSchemas = getLocalizedSchema(mockT, lang, "https://nms-optimizer.app/es/");
+		const softwareApp = rootSchemas.find((s) => s["@type"] === "SoftwareApplication") as Record<
 			string,
 			unknown
 		>;
@@ -129,38 +139,88 @@ describe("seo-schema.js", () => {
 		expect(doubleSlashMatches).toBeNull();
 	});
 
-	it("generates WebPage schema for subpages linking to root WebSite with page-specific description", () => {
-		const lang = "en";
-		const url = "https://nms-optimizer.app/about/";
-		const schemas = getLocalizedSchema(mockT, lang, url);
+	it("omits SoftwareApplication and ItemList on secondary routes while linking WebPage to locale-aligned WebSite and SoftwareApplication", () => {
+		for (const [lang, url, expectedHome, expectedLang] of [
+			["en", "https://nms-optimizer.app/about/", "https://nms-optimizer.app/", "en"],
+			["es", "https://nms-optimizer.app/es/about/", "https://nms-optimizer.app/es/", "es"],
+			["en", "https://nms-optimizer.app/changelog/", "https://nms-optimizer.app/", "en"],
+			["es", "https://nms-optimizer.app/changelog/", "https://nms-optimizer.app/", "en"],
+			["en", "https://nms-optimizer.app/privacy/", "https://nms-optimizer.app/", "en"],
+		] as const) {
+			const schemas = getLocalizedSchema(mockT, lang, url);
 
-		const webPage = schemas.find((s) => s["@type"] === "WebPage") as Record<string, unknown>;
-		expect(webPage).toBeDefined();
-		expect(webPage.url).toBe(url);
-		expect(webPage["@id"]).toBe(`${url}#webpage`);
-		expect(webPage.name).toBe("About the Optimization Algorithms");
-		expect(webPage.description).toBe("Discover how NMS Optimizer uses advanced algorithms.");
-		expect(webPage.isPartOf).toEqual({ "@id": "https://nms-optimizer.app/#website" });
-	});
+			expect(schemas.some((s) => s["@type"] === "SoftwareApplication")).toBe(false);
+			expect(schemas.some((s) => s["@type"] === "ItemList")).toBe(false);
+			expect(JSON.stringify(schemas)).not.toContain("SiteNavigationElement");
 
-	it("canonicalizes SiteNavigationElement URL for unlocalized changelog fallbacks while keeping localized routes prefixed", () => {
-		for (const lang of ["es", "fr", "de", "pt", "it"]) {
-			const schemas = getLocalizedSchema(mockT, lang, `https://nms-optimizer.app/${lang}/`);
-			const navList = schemas.find((s) => s["@type"] === "ItemList") as Record<
+			const webSite = schemas.find((s) => s["@type"] === "WebSite") as Record<
 				string,
 				unknown
 			>;
-			const navItems = navList.itemListElement as Array<Record<string, unknown>>;
-			const urls = navItems.map((item) => item.url);
+			expect(webSite["@id"]).toBe(`${expectedHome}#website`);
+			expect(webSite.url).toBe(expectedHome);
+			expect(webSite.inLanguage).toBe(expectedLang);
 
-			expect(urls).toEqual([
-				`https://nms-optimizer.app/${lang}/instructions/`,
-				`https://nms-optimizer.app/${lang}/about/`,
-				"https://nms-optimizer.app/changelog/",
-				`https://nms-optimizer.app/${lang}/userstats/`,
-				`https://nms-optimizer.app/${lang}/privacy/`,
-			]);
+			const webPage = schemas.find((s) => s["@type"] === "WebPage") as Record<
+				string,
+				unknown
+			>;
+			expect(webPage).toBeDefined();
+			expect(webPage.url).toBe(url);
+			expect(webPage["@id"]).toBe(`${url}#webpage`);
+			expect(webPage.inLanguage).toBe(expectedLang);
+			expect(webPage.isPartOf).toEqual({ "@id": `${expectedHome}#website` });
+			expect(webPage.about).toEqual({ "@id": `${expectedHome}#software` });
+
+			const breadcrumbs = schemas.find((s) => s["@type"] === "BreadcrumbList") as Record<
+				string,
+				unknown
+			>;
+			const items = breadcrumbs.itemListElement as Array<Record<string, unknown>>;
+			expect(items[0]?.item).toBe(expectedHome);
+			expect(items[1]?.item).toBe(url);
 		}
+	});
+
+	it("resolves multi-segment /performance/inp/ route to performance pageName in WebPage and BreadcrumbList", () => {
+		const schemas = getLocalizedSchema(
+			mockT,
+			"en",
+			"https://nms-optimizer.app/performance/inp/",
+		);
+
+		const webPage = schemas.find((s) => s["@type"] === "WebPage") as Record<string, unknown>;
+		expect(webPage).toBeDefined();
+		expect(webPage.name).toBe("Performance Metrics");
+		expect(webPage.description).toBe("Real-time performance metrics.");
+
+		const breadcrumbs = schemas.find((s) => s["@type"] === "BreadcrumbList") as Record<
+			string,
+			unknown
+		>;
+		const items = breadcrumbs.itemListElement as Array<Record<string, unknown>>;
+		expect(items).toHaveLength(2);
+		expect(items[1]?.name).toBe("Performance");
+		expect(items[1]?.item).toBe("https://nms-optimizer.app/performance/inp/");
+	});
+
+	it("does not leak home SEO metadata onto unregistered secondary routes", () => {
+		const schemas = getLocalizedSchema(mockT, "en", "https://nms-optimizer.app/unknown/");
+
+		const webPage = schemas.find((s) => s["@type"] === "WebPage") as Record<string, unknown>;
+		expect(webPage).toBeDefined();
+		expect(webPage.name).toBe("NMS Optimizer");
+		expect(webPage.name).not.toBe("seo.mainPageTitle");
+		expect(webPage.description).toBe("Optimize technology layouts.");
+
+		const breadcrumbs = schemas.find((s) => s["@type"] === "BreadcrumbList") as Record<
+			string,
+			unknown
+		>;
+		const items = breadcrumbs.itemListElement as Array<Record<string, unknown>>;
+		expect(items).toHaveLength(2);
+		expect(items[1]?.name).toBe("unknown");
+		expect(items[1]?.item).toBe("https://nms-optimizer.app/unknown/");
 	});
 
 	it("emits localized SoftwareApplication featureList and keywords across all 6 locales and never emits FAQPage", async () => {

@@ -6,7 +6,43 @@ import { useLocation } from "react-router-dom";
 import { resetPageViewTracking, trackRoutePageView } from "@/utils/analytics/pageView";
 import { useSupportedLanguages } from "@/utils/system/dialogUtils";
 import { getPageMetadata } from "@shared/page-metadata.js";
-import { getSchemaDomId, MANAGED_SCHEMA_IDS, OG_LOCALE_MAP } from "@shared/seo-schema.js";
+import { getSchemaDomId, MANAGED_SCHEMA_IDS } from "@shared/seo-schema.js";
+
+/**
+ * Updates an existing singleton element matching `selector` in `document.head` in-place
+ * or creates it using `createElement` if absent, removing any duplicate matches.
+ *
+ * @param selector - CSS selector matching the target singleton head element.
+ * @param valueAttr - Attribute that holds the target value (`"content"` or `"href"`).
+ * @param value - Resolved attribute value to assign.
+ * @param createElement - Factory returning a fresh element configured with its identifying attributes.
+ */
+const upsertHeadNode = (
+	selector: string,
+	valueAttr: "content" | "href",
+	value: string,
+	createElement: () => HTMLElement,
+): void => {
+	const matches = document.head.querySelectorAll<HTMLElement>(selector);
+
+	for (let i = 1; i < matches.length; i++) {
+		matches[i]?.remove();
+	}
+
+	const existing = matches[0];
+
+	if (existing) {
+		if (existing.getAttribute(valueAttr) !== value) {
+			existing.setAttribute(valueAttr, value);
+		}
+
+		return;
+	}
+
+	const el = createElement();
+	el.setAttribute(valueAttr, value);
+	document.head.appendChild(el);
+};
 
 /**
  * Updates an existing singleton element in `document.head` in-place or creates it if absent,
@@ -25,28 +61,12 @@ const upsertHeadElement = (
 	valueAttr: "content" | "href",
 	value: string,
 ): void => {
-	const matches = document.head.querySelectorAll<HTMLElement>(
-		`${tagName}[${matchAttr}="${matchValue}"]`,
-	);
+	upsertHeadNode(`${tagName}[${matchAttr}="${matchValue}"]`, valueAttr, value, () => {
+		const el = document.createElement(tagName);
+		el.setAttribute(matchAttr, matchValue);
 
-	for (let i = 1; i < matches.length; i++) {
-		matches[i]?.remove();
-	}
-
-	const existing = matches[0];
-
-	if (existing) {
-		if (existing.getAttribute(valueAttr) !== value) {
-			existing.setAttribute(valueAttr, value);
-		}
-
-		return;
-	}
-
-	const el = document.createElement(tagName);
-	el.setAttribute(matchAttr, matchValue);
-	el.setAttribute(valueAttr, value);
-	document.head.appendChild(el);
+		return el;
+	});
 };
 
 /**
@@ -69,6 +89,32 @@ const upsertMetaTag = (attrName: "name" | "property", attrValue: string, content
  */
 const upsertCanonicalLink = (href: string): void => {
 	upsertHeadElement("link", "rel", "canonical", "href", href);
+};
+
+/**
+ * Synchronizes `<link rel="alternate" type="text/markdown">` in `document.head` in-place,
+ * removing stale or duplicate elements on client-only routes where no Agent Markdown Document exists.
+ *
+ * @param href - Resolved Agent Markdown Document URL, or `null` when unavailable.
+ */
+const syncMarkdownAlternateLink = (href: null | string): void => {
+	const selector = 'link[rel="alternate"][type="text/markdown"]';
+
+	if (!href) {
+		document.head.querySelectorAll(selector).forEach((el) => {
+			el.remove();
+		});
+
+		return;
+	}
+
+	upsertHeadNode(selector, "href", href, () => {
+		const link = document.createElement("link");
+		link.setAttribute("rel", "alternate");
+		link.setAttribute("type", "text/markdown");
+
+		return link;
+	});
 };
 
 /**
@@ -136,13 +182,9 @@ const syncHreflangLinks = (hreflangUrls: Record<string, string>): void => {
 /**
  * Synchronizes `<meta property="og:locale:alternate">` tags in `document.head` in-place.
  *
- * @param activeLang - Currently active locale code.
+ * @param desiredLocales - Open Graph alternate locale tags scoped to the route's `contentLanguages`.
  */
-const syncAlternateOgLocales = (activeLang: string): void => {
-	const desiredLocales = Object.entries(OG_LOCALE_MAP)
-		.filter(([code]) => code !== activeLang)
-		.map(([, locale]) => locale);
-
+const syncAlternateOgLocales = (desiredLocales: string[]): void => {
 	const existingMetas = document.head.querySelectorAll<HTMLMetaElement>(
 		'meta[property="og:locale:alternate"]',
 	);
@@ -182,7 +224,6 @@ const syncAlternateOgLocales = (activeLang: string): void => {
  * @see {@link getPageMetadata}
  * @see {@link getSchemaDomId}
  * @see {@link MANAGED_SCHEMA_IDS}
- * @see {@link OG_LOCALE_MAP}
  * @see {@link trackRoutePageView}
  * @see {@link ./Seo.test.tsx Unit Tests}
  *
@@ -207,9 +248,11 @@ export const Seo: React.FC = () => {
 		description: pageDescription,
 		hreflangUrls,
 		keywords: pageKeywords,
+		markdownAlternateUrl,
 		ogImageAlt,
 		ogImageUrl,
 		ogLocale,
+		ogLocaleAlternates,
 		robots,
 		schemas,
 		title: pageTitle,
@@ -245,6 +288,7 @@ export const Seo: React.FC = () => {
 		upsertMetaTag("name", "description", pageDescription);
 		upsertMetaTag("name", "keywords", pageKeywords);
 		upsertCanonicalLink(canonicalUrl);
+		syncMarkdownAlternateLink(markdownAlternateUrl);
 		syncHreflangLinks(hreflangUrls);
 
 		upsertMetaTag("property", "og:site_name", appName);
@@ -257,7 +301,7 @@ export const Seo: React.FC = () => {
 		upsertMetaTag("property", "og:image:alt", ogImageAlt);
 		upsertMetaTag("property", "og:url", canonicalUrl);
 		upsertMetaTag("property", "og:locale", ogLocale);
-		syncAlternateOgLocales(i18n.language);
+		syncAlternateOgLocales(ogLocaleAlternates);
 
 		upsertMetaTag("name", "twitter:card", "summary_large_image");
 		upsertMetaTag("name", "twitter:title", pageTitle);
@@ -268,10 +312,11 @@ export const Seo: React.FC = () => {
 		appName,
 		canonicalUrl,
 		hreflangUrls,
-		i18n.language,
+		markdownAlternateUrl,
 		ogImageAlt,
 		ogImageUrl,
 		ogLocale,
+		ogLocaleAlternates,
 		pageDescription,
 		pageKeywords,
 		pageTitle,

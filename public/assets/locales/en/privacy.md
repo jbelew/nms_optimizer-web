@@ -1,4 +1,4 @@
-# NMS Optimizer Privacy Policy: Your Data & Security
+# Privacy Policy
 
 **Last Updated:** March 16, 2026
 

@@ -1,4 +1,4 @@
-# Acerca de NMS Optimizer: la calculadora definitiva de diseños de tecnología para No Man's Sky
+# Cómo funciona la adyacencia en No Man's Sky
 
 **NMS Optimizer** es una herramienta 100 % gratuita y sin anuncios diseñada para calcular con exactitud dónde colocar tus módulos de tecnología en _No Man's Sky_. Eliges tu equipo, seleccionas tus módulos de mejora de clase S o clase X, marcas tus ranuras potenciadas y nuestra calculadora genera casi al instante la distribución que maximiza tus estadísticas dentro del juego.
 

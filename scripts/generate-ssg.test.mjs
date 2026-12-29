@@ -53,7 +53,7 @@ describe("generate-ssg.mjs", () => {
 		const baseUrl = "https://nms-optimizer.app";
 		const t = vi.fn((key) => key);
 
-		it("generates tags for the root path in English", () => {
+		it("generates tags for the root path in English with 5 og:locale:alternate tags", () => {
 			const tags = generateSsgModule.generateSeoTags("/", "en", baseUrl, t);
 
 			expect(tags).toContain('<link rel="canonical" href="https://nms-optimizer.app/" />');
@@ -69,6 +69,7 @@ describe("generate-ssg.mjs", () => {
 			expect(tags).toContain(
 				'<link rel="alternate" hreflang="x-default" href="https://nms-optimizer.app/" />',
 			);
+			expect(tags.match(/property="og:locale:alternate"/g)).toHaveLength(5);
 			expect(tags).not.toContain('name="robots"');
 		});
 
@@ -103,7 +104,15 @@ describe("generate-ssg.mjs", () => {
 			}
 		});
 
-		it("canonicalizes non-English /<lang>/changelog/ tags to /changelog/ and omits untranslated fallback locales from hreflang", () => {
+		it("canonicalizes non-English /<lang>/changelog/ tags to /changelog/ and omits untranslated fallback locales from hreflang and og:locale:alternate", () => {
+			const enChangelogTags = generateSsgModule.generateSeoTags(
+				"/changelog/",
+				"en",
+				baseUrl,
+				t,
+			);
+			expect(enChangelogTags).not.toContain("og:locale:alternate");
+
 			for (const lang of ["es", "fr", "de", "pt", "it"]) {
 				const tags = generateSsgModule.generateSeoTags("/changelog/", lang, baseUrl, t);
 
@@ -122,6 +131,7 @@ describe("generate-ssg.mjs", () => {
 				expect(tags).toContain(
 					'<link rel="alternate" hreflang="x-default" href="https://nms-optimizer.app/changelog/" />',
 				);
+				expect(tags).not.toContain("og:locale:alternate");
 
 				for (const fallbackLang of ["es", "fr", "de", "pt", "it"]) {
 					expect(tags).not.toContain(`hreflang="${fallbackLang}"`);
@@ -133,16 +143,21 @@ describe("generate-ssg.mjs", () => {
 	describe("generateNavigationLinks", () => {
 		const t = vi.fn((key) => key);
 
-		it("generates links with correct prefixes for English", () => {
+		it("generates links with correct prefixes for English and omits noindex translation route", () => {
 			const html = generateSsgModule.generateNavigationLinks("en", "about", t);
 			expect(html).toContain('href="/about/"');
 			expect(html).toContain('href="/"');
+			expect(html).toContain('href="/changelog/"');
+			expect(html).not.toContain("/translation/");
 		});
 
-		it("generates links with correct prefixes for Spanish", () => {
+		it("generates links with correct prefixes for Spanish, canonicalizes changelog, and omits noindex translation route", () => {
 			const html = generateSsgModule.generateNavigationLinks("es", "about", t);
 			expect(html).toContain('href="/es/about/"');
 			expect(html).toContain('href="/es/"');
+			expect(html).toContain('href="/changelog/"');
+			expect(html).not.toContain("/es/changelog/");
+			expect(html).not.toContain("/translation/");
 		});
 	});
 
@@ -457,9 +472,7 @@ describe("generate-ssg.mjs", () => {
 			expect(md).toContain(
 				"## Navigation\n\n- [Home](https://nms-optimizer.app/) - Use the Tech Layout & Adjacency Bonus Calculator",
 			);
-			expect(md).toContain(
-				"- [Translate](https://nms-optimizer.app/translation/) - Contribute to community localization",
-			);
+			expect(md).not.toContain("- [Translate](https://nms-optimizer.app/translation/)");
 			expect(md).not.toContain("application/ld+json");
 			expect(md).not.toContain("https://schema.org");
 		});
@@ -632,8 +645,10 @@ describe("generate-ssg.mjs", () => {
 					"## Navegación\n\n- [Inicio](https://nms-optimizer.app/es/) - Usa la calculadora de diseños tecnológicos y bonos de adyacencia",
 				);
 				expect(md).toContain(
-					"- [Cambios](https://nms-optimizer.app/es/changelog/) - Últimas actualizaciones y nuevas funciones",
+					"- [Cambios](https://nms-optimizer.app/changelog/) - Últimas actualizaciones y nuevas funciones",
 				);
+				expect(md).not.toContain("https://nms-optimizer.app/es/changelog/");
+				expect(md).not.toContain("/translation/");
 			} finally {
 				infoSpy.mockRestore();
 			}
@@ -863,7 +878,7 @@ describe("generate-ssg.mjs", () => {
 				.filter((directive) => directive.field === "crawl-delay")
 				.map((directive) => directive.value);
 
-			expect(wildcardCrawlDelay).toEqual(["1"]);
+			expect(wildcardCrawlDelay).toEqual([]);
 		});
 	});
 

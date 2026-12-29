@@ -49,13 +49,16 @@ describe("dialogUtils", () => {
 		expect(sanitizeSearchParams("")).toBe("");
 	});
 
-	it("builds canonical Routed Dialog hrefs preserving sanitized query params", () => {
+	it("builds canonical Routed Dialog hrefs omitting standalone ?platform= while preserving Shared Grid params", () => {
 		expect(buildRoutedDialogHref("about", "es", "?platform=corvette&utm_source=x")).toBe(
-			"/es/about/?platform=corvette",
+			"/es/about/",
 		);
 		expect(buildRoutedDialogHref("instructions", "en", "?platform=solar")).toBe(
-			"/instructions/?platform=solar",
+			"/instructions/",
 		);
+		expect(
+			buildRoutedDialogHref("about", "es", "?platform=corvette&grid=v1:abc&utm_source=x"),
+		).toBe("/es/about/?platform=corvette&grid=v1%3Aabc");
 	});
 
 	it("resolves active dialog IDs from localized pathnames", () => {
@@ -121,7 +124,7 @@ describe("dialogUtils", () => {
 		expect(result.current.sectionToScrollTo).toBeUndefined();
 	});
 
-	it("renders localized instructions hrefs with preserved query params on RoutedDialogLink", async () => {
+	it("renders clean localized instructions hrefs without standalone ?platform= and preserves Shared Grid params on RoutedDialogLink", async () => {
 		await i18n.changeLanguage("es");
 
 		const Probe = () => {
@@ -138,13 +141,20 @@ describe("dialogUtils", () => {
 			);
 		};
 
-		render(<Probe />, {
+		const { unmount } = render(<Probe />, {
 			wrapper: wrapperFor(["/es/?platform=corvette"]),
+		});
+
+		expect(screen.getByTestId("probe")).toHaveAttribute("href", "/es/instructions/");
+		unmount();
+
+		render(<Probe />, {
+			wrapper: wrapperFor(["/es/?platform=corvette&grid=v1:abc"]),
 		});
 
 		expect(screen.getByTestId("probe")).toHaveAttribute(
 			"href",
-			"/es/instructions/?platform=corvette",
+			"/es/instructions/?platform=corvette&grid=v1%3Aabc",
 		);
 	});
 });

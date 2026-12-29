@@ -225,18 +225,20 @@ export const sanitizeSearchParams = (
 
 /**
  * Builds the canonical root-relative href for a Routed Dialog with locale prefix, trailing slash,
- * and sanitized query parameters.
+ * and Shared Grid query parameters when present.
  *
  * @remarks
  * Combines `getPageById`, {@link buildLocalizedPath}, and {@link sanitizeSearchParams} so
- * rendered anchors and programmatic navigations stay identical.
+ * rendered anchors and programmatic navigations stay identical. Omits standalone `?platform=`
+ * query parameters so crawlers only discover clean canonical dialog URLs while preserving
+ * `?platform=&grid=` for active **Shared Grid** sessions.
  *
  * @param dialog - Target Routed Dialog identifier.
  * @param targetLang - Active ISO language code or locale tag.
- * @param [search=""] - Current URL query string to sanitize and preserve.
+ * @param [search=""] - Current URL query string to sanitize and selectively preserve.
  * @param [supportedLangs=languages] - Supported language codes used for locale stripping.
  *
- * @returns Canonical root-relative href (e.g., `"/es/about/?platform=corvette"`).
+ * @returns Canonical root-relative href (e.g., `"/es/about/"`, or `"/es/about/?platform=corvette&grid=v1%3Aabc"` for a Shared Grid).
  *
  * @see {@link buildLocalizedPath}
  * @see {@link sanitizeSearchParams}
@@ -247,7 +249,7 @@ export const sanitizeSearchParams = (
  * @example
  * ```ts
  * buildRoutedDialogHref("about", "es", "?platform=corvette");
- * // returns "/es/about/?platform=corvette"
+ * // returns "/es/about/"
  * ```
  */
 export const buildRoutedDialogHref = (
@@ -258,8 +260,10 @@ export const buildRoutedDialogHref = (
 ): string => {
 	const routePath = getPageById(dialog)?.routePath ?? `/${dialog}/`;
 	const localizedPath = buildLocalizedPath(routePath, targetLang, supportedLangs);
+	const sanitized = sanitizeSearchParams(search);
+	const preserveQuery = sanitized && new URLSearchParams(sanitized).has("grid");
 
-	return `${localizedPath}${sanitizeSearchParams(search)}`;
+	return preserveQuery ? `${localizedPath}${sanitized}` : localizedPath;
 };
 
 /**

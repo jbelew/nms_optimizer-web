@@ -1,4 +1,4 @@
-# NMS Optimizer Changelog: Latest Updates, Features & Improvements
+# Changelog & Release Notes
 
 The full commit history for this project is available on [GitHub](https://github.com/jbelew/nms_optimizer-web/blob/main/CHANGELOG.md). A special thanks to [mateo-leal](https://github.com/mateo-leal) for the Spanish translation updates.
 

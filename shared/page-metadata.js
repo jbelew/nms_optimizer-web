@@ -56,6 +56,8 @@ export const DEFAULT_OG_IMAGE_PATH = "/assets/img/screenshots/screenshot.webp";
  * @property {string} ogImageUrl - Absolute Open Graph image URL.
  * @property {string} ogImageAlt - Localized Open Graph image alt text.
  * @property {string} ogLocale - Open Graph locale tag (e.g. "en_US").
+ * @property {string[]} ogLocaleAlternates - Open Graph alternate locale tags scoped to `contentLanguages` (excluding `lang` and `canonicalLang`).
+ * @property {string | null} markdownAlternateUrl - Absolute Agent Markdown Document alternate URL (`"${canonicalUrl}index.md"`), or `null` for client-only routes.
  * @property {"noindex, follow" | null} robots - Robots meta directive (`"noindex, follow"`) or `null` for indexable routes.
  * @property {Array<Record<string, unknown>>} schemas - Localized JSON-LD structured data schemas.
  */
@@ -248,6 +250,10 @@ export const getPageMetadata = (options) => {
 	const ogImageUrl = `${baseUrl}${DEFAULT_OG_IMAGE_PATH}`;
 	const ogImageAlt = t("seo.ogImageAlt", { defaultValue: "NMS Optimizer Screenshot" });
 	const ogLocale = getOgLocale(lang);
+	const ogLocaleAlternates = contentLanguages
+		.filter((locale) => locale !== lang && locale !== canonicalLang)
+		.map((locale) => getOgLocale(locale));
+	const markdownAlternateUrl = page.isClientOnly ? null : `${canonicalUrl}index.md`;
 	const robots = page.noindex ? "noindex, follow" : null;
 	const schemas = getLocalizedSchema(t, lang, canonicalUrl, version);
 
@@ -259,9 +265,11 @@ export const getPageMetadata = (options) => {
 		hreflangUrls,
 		keywords,
 		lang,
+		markdownAlternateUrl,
 		ogImageAlt,
 		ogImageUrl,
 		ogLocale,
+		ogLocaleAlternates,
 		pathname: lookupPath,
 		robots,
 		schemas,

@@ -1,4 +1,4 @@
-# Istruzioni di NMS Optimizer: moduli e slot sovralimentati
+# Istruzioni: slot sovralimentati e layout tech
 
 ## Primi passi con la griglia
 

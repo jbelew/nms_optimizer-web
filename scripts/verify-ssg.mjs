@@ -11,7 +11,7 @@ import { fileURLToPath } from "url";
 
 import { KNOWN_DIALOGS, SUPPORTED_LANGUAGES, TARGET_HOST } from "../shared/config.js";
 import { getPageMetadata } from "../shared/page-metadata.js";
-import { PAGE_REGISTRY } from "../shared/page-registry.js";
+import { getPageContentLanguages, PAGE_REGISTRY, parseRoutePath } from "../shared/page-registry.js";
 import { isDockerBuild } from "./generate-ssg.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -75,6 +75,8 @@ export function checkFile(filePath, routeSlug, lang, expectContent = true, logge
 	const {
 		canonicalUrl: expectedCanonicalUrl,
 		hreflangUrls: expectedHreflangUrls,
+		markdownAlternateUrl: expectedMarkdownAlternateUrl,
+		ogLocaleAlternates: expectedOgLocaleAlternates,
 		robots: expectedRobots,
 	} = getPageMetadata({
 		baseUrl: BASE_URL,
@@ -82,7 +84,8 @@ export function checkFile(filePath, routeSlug, lang, expectContent = true, logge
 		pathname,
 	});
 	const escapedExpectedCanonicalUrl = escapeRegex(expectedCanonicalUrl);
-	const escapedExpectedMdUrl = escapeRegex(`${expectedCanonicalUrl}index.md`);
+	const escapedExpectedMdUrl =
+		expectedMarkdownAlternateUrl ? escapeRegex(expectedMarkdownAlternateUrl) : null;
 
 	// Helper for flexible multiline matching
 	const hasTag = (pattern) => new RegExp(pattern, "i").test(content);
@@ -95,12 +98,20 @@ export function checkFile(filePath, routeSlug, lang, expectContent = true, logge
 		hasDescription: hasTag('<meta\\s+name="description"\\s+content="[^"]+?"\\s*\\/?>'),
 		hasHreflang: matchesHreflangContract(content, expectedHreflangUrls),
 		hasKeywords: hasTag('<meta\\s+name="keywords"\\s+content="[^"]+?"\\s*\\/?>'),
-		hasMarkdownAlternate: hasTag(
-			`<link\\s+rel="alternate"\\s+type="text\\/markdown"\\s+href="${escapedExpectedMdUrl}"\\s*\\/?>`,
-		),
+		hasMarkdownAlternate:
+			escapedExpectedMdUrl ?
+				hasTag(
+					`<link\\s+rel="alternate"\\s+type="text\\/markdown"\\s+href="${escapedExpectedMdUrl}"\\s*\\/?>`,
+				)
+			:	!hasTag('<link\\s+rel="alternate"\\s+type="text\\/markdown"'),
 		hasNavigation: content.includes('aria-label="Site navigation"'),
+		hasNoNonCanonicalNavLinks: hasCleanStaticNavigation(content),
 		hasOgDescription: hasTag('<meta\\s+property="og:description"\\s+content="[^"]+?"\\s*\\/?>'),
 		hasOgImageAlt: hasTag('<meta\\s+property="og:image:alt"\\s+content="[^"]+?"\\s*\\/?>'),
+		hasOgLocaleAlternates: matchesOgLocaleAlternatesContract(
+			content,
+			expectedOgLocaleAlternates,
+		),
 		hasOgTitle: hasTag('<meta\\s+property="og:title"\\s+content="[^"]+?"\\s*\\/?>'),
 		hasOgUrl: hasTag(
 			`<meta\\s+property="og:url"\\s+content="${escapedExpectedCanonicalUrl}"\\s*\\/?>`,
@@ -228,6 +239,7 @@ function checkAgentMarkdownFile(mdFilePath, expectedCanonicalUrl, lang) {
 		mdHasNormalizedTopHeading:
 			/^# [^\n]+/.test(body) && !/^# [^\n]*\|\s*NMS Optimizer\s*$/m.test(body),
 		mdNoJsonLd: !mdContent.includes("application/ld+json"),
+		mdNoNonCanonicalNavLinks: hasCleanAgentMarkdownNavigation(body),
 		mdNoRadixIcons: !/<\/?radix-icon\b/i.test(mdContent),
 		mdNoRootRelativeLinks: !/\]\(\/(?!\/)/.test(bodyWithoutInlineCode),
 		mdNoYoutubeShortcodes: !/\[youtube:[^\]]+\]/.test(bodyWithoutInlineCode),
@@ -246,6 +258,91 @@ function checkAgentMarkdownFile(mdFilePath, expectedCanonicalUrl, lang) {
  */
 function escapeRegex(value) {
 	return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Checks whether extracted navigation target URLs omit `noindex` routes and
+ * canonicalize partial-translation routes according to {@link PAGE_REGISTRY}.
+ *
+ * @param {string[]} hrefs - Extracted navigation link target URLs or paths.
+ * @returns {boolean} `true` when every link satisfies the canonical navigation contract.
+ */
+function hasCanonicalNavigationLinks(hrefs) {
+	const pagesByPath = new Map(Object.values(PAGE_REGISTRY).map((page) => [page.routePath, page]));
+	const requiredCanonicalPaths = Object.values(PAGE_REGISTRY)
+		.filter((page) => !page.noindex && !page.isClientOnly && page.contentLanguages?.length)
+		.map((page) => page.routePath);
+
+	const parsedPaths = hrefs.map((href) => {
+		try {
+			return parseRoutePath(new URL(href, BASE_URL).pathname, SUPPORTED_LANGUAGES);
+		} catch {
+			return parseRoutePath(href, SUPPORTED_LANGUAGES);
+		}
+	});
+
+	const allLinksValid = parsedPaths.every(({ cleanPath, lang }) => {
+		const page = pagesByPath.get(cleanPath);
+
+		if (!page) {
+			return true;
+		}
+
+		if (page.noindex) {
+			return false;
+		}
+
+		const contentLanguages = getPageContentLanguages(page, SUPPORTED_LANGUAGES);
+
+		return contentLanguages.includes(lang);
+	});
+
+	const presentCanonicalPaths = new Set(
+		parsedPaths.filter(({ lang }) => lang === "en").map(({ cleanPath }) => cleanPath),
+	);
+
+	return (
+		allLinksValid
+		&& requiredCanonicalPaths.every((routePath) => presentCanonicalPaths.has(routePath))
+	);
+}
+
+/**
+ * Checks that the Agent Markdown Document navigation block omits `noindex` `/translation/` links
+ * and canonicalizes `/changelog/` links to the English canonical URL.
+ *
+ * @param {string} body - Agent Markdown Document body content.
+ * @returns {boolean} `true` when the navigation section contains only canonical indexable links.
+ */
+function hasCleanAgentMarkdownNavigation(body) {
+	const navMatch = body.match(/\n## [^\n]+\n\n([\s\S]*)$/);
+
+	if (!navMatch) {
+		return false;
+	}
+
+	const hrefs = [...navMatch[1].matchAll(/\]\(([^)\s]+)\)/g)].map((match) => match[1]);
+
+	return hasCanonicalNavigationLinks(hrefs);
+}
+
+/**
+ * Checks that the Static SEO Fallback `<nav>` block omits `noindex` `/translation/` links
+ * and canonicalizes `/changelog/` links to the English canonical URL.
+ *
+ * @param {string} html - Rendered HTML string.
+ * @returns {boolean} `true` when the `<nav>` block contains only canonical indexable links.
+ */
+function hasCleanStaticNavigation(html) {
+	const navMatch = html.match(/<nav\s+aria-label="Site navigation"[\s\S]*?<\/nav>/i);
+
+	if (!navMatch) {
+		return false;
+	}
+
+	const hrefs = [...navMatch[0].matchAll(/href="([^"]+)"/gi)].map((match) => match[1]);
+
+	return hasCanonicalNavigationLinks(hrefs);
 }
 
 /**
@@ -273,6 +370,32 @@ function matchesHreflangContract(html, expectedHreflangUrls) {
 	}
 
 	return expectedEntries.every(([hreflang, href]) => actualMap.get(hreflang) === href);
+}
+
+/**
+ * Checks whether all `<meta property="og:locale:alternate">` tags in `html` match
+ * `expectedLocales` with no missing, mismatched, or extraneous tags.
+ *
+ * @param {string} html - Rendered HTML string.
+ * @param {string[]} expectedLocales - Expected alternate Open Graph locale tags.
+ * @returns {boolean} `true` when the emitted alternate OG locale tags match the contract.
+ */
+function matchesOgLocaleAlternatesContract(html, expectedLocales) {
+	const matches = [
+		...html.matchAll(/<meta\s+property="og:locale:alternate"\s+content="([^"]+)"\s*\/?>/gi),
+	].map((match) => match[1]);
+
+	if (matches.length !== expectedLocales.length) {
+		return false;
+	}
+
+	const expectedSet = new Set(expectedLocales);
+	const actualSet = new Set(matches);
+
+	return (
+		actualSet.size === expectedSet.size
+		&& expectedLocales.every((locale) => actualSet.has(locale))
+	);
 }
 
 /**

@@ -196,18 +196,16 @@ describe("MobileToolbar", () => {
 			const userStatsLink = screen.getByRole("link", { name: "buttons.userStats" });
 
 			expect(changelogLink.tagName).toBe("A");
-			expect(changelogLink).toHaveAttribute("href", "/fr/changelog/?platform=solar");
+			expect(changelogLink).toHaveAttribute("href", "/fr/changelog/");
 			expect(userStatsLink.tagName).toBe("A");
-			expect(userStatsLink).toHaveAttribute("href", "/fr/userstats/?platform=solar");
+			expect(userStatsLink).toHaveAttribute("href", "/fr/userstats/");
 
 			expect(fireEvent.click(changelogLink, { button: 0, metaKey: true })).toBe(true);
 			expect(fireEvent.click(changelogLink, { button: 1 })).toBe(true);
 			expect(screen.getByTestId("router-location")).toHaveTextContent("/fr/?platform=solar");
 
 			expect(fireEvent.click(userStatsLink, { button: 0 })).toBe(false);
-			expect(screen.getByTestId("router-location")).toHaveTextContent(
-				"/fr/userstats/?platform=solar",
-			);
+			expect(screen.getByTestId("router-location")).toHaveTextContent("/fr/userstats/");
 		} finally {
 			unmount();
 			await i18n.changeLanguage("en");

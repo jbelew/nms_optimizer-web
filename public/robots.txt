@@ -4,7 +4,6 @@ Disallow: /performance
 Disallow: /performance/
 Disallow: /*/performance
 Disallow: /*/performance/
-Crawl-delay: 1
 Content-Signal: ai-train=no, search=yes, ai-input=no
 
 # Explicit search and AI crawler rules with search-only content usage signals

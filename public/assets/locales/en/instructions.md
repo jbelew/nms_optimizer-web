@@ -1,4 +1,4 @@
-# NMS Optimizer Instructions: Modules & Supercharged Slots
+# Instructions: Supercharged Slots & Tech Layouts
 
 ## Getting Started with the Grid
 

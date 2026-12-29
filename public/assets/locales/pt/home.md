@@ -1,4 +1,4 @@
-# NMS Optimizer: Criador de Layouts de Tecnologia e Calculadora de Adjacência
+# Calculadora de Layout & Adjacência No Man's Sky
 
 ![Captura de tela do aplicativo NMS Optimizer mostrando uma grade de tecnologia de nave com posicionamento otimizado de módulos](/assets/img/screenshots/screenshot.webp)
 

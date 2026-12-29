@@ -1,4 +1,4 @@
-# Instructions de NMS Optimizer : modules et emplacements surchargés
+# Instructions : emplacements surchargés et builds
 
 ## Premiers pas avec la grille
 

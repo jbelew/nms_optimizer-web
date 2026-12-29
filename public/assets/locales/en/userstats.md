@@ -1,4 +1,4 @@
-# NMS Optimizer Stats: Most Popular Technology Layouts
+# Most Popular No Man's Sky Supercharged Tech
 
 ## User Statistics & Popular Layouts
 

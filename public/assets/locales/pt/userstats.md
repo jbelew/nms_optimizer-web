@@ -1,4 +1,4 @@
-# Estatísticas do NMS Optimizer: Layouts de Tecnologia Mais Populares
+# Tecnologias Mais Supercarregadas em No Man's Sky
 
 ## Estatísticas de Uso e Layouts Populares
 

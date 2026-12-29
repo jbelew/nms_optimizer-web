@@ -1,4 +1,4 @@
-# Instruções do NMS Optimizer: Módulos e Espaços Supercarregados
+# Instruções: Espaços Supercarregados e Layouts
 
 ## Primeiros Passos com a Grade
 

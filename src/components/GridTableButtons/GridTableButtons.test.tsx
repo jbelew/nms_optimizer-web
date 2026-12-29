@@ -271,9 +271,9 @@ describe("GridTableButtons", () => {
 		const desktopAbout = screen.getByRole("link", { name: "buttons.about" });
 
 		expect(desktopInstructions.tagName).toBe("A");
-		expect(desktopInstructions).toHaveAttribute("href", "/de/instructions/?platform=corvette");
+		expect(desktopInstructions).toHaveAttribute("href", "/de/instructions/");
 		expect(desktopAbout.tagName).toBe("A");
-		expect(desktopAbout).toHaveAttribute("href", "/de/about/?platform=corvette");
+		expect(desktopAbout).toHaveAttribute("href", "/de/about/");
 
 		// Modifier and middle clicks preserve native browser behavior
 		expect(fireEvent.click(desktopInstructions, { button: 0, ctrlKey: true })).toBe(true);
@@ -293,9 +293,9 @@ describe("GridTableButtons", () => {
 		const mobileAbout = screen.getByRole("link", { name: "buttons.about" });
 
 		expect(mobileInstructions.tagName).toBe("A");
-		expect(mobileInstructions).toHaveAttribute("href", "/de/instructions/?platform=corvette");
+		expect(mobileInstructions).toHaveAttribute("href", "/de/instructions/");
 		expect(mobileAbout.tagName).toBe("A");
-		expect(mobileAbout).toHaveAttribute("href", "/de/about/?platform=corvette");
+		expect(mobileAbout).toHaveAttribute("href", "/de/about/");
 	});
 
 	it("calls handleShowInstructions on instructions button click", () => {

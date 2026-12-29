@@ -64,11 +64,11 @@ const supportedLanguages = ["en", "es", "fr", "de", "it", "pt"];
 const SUBPAGE_IDS = ["instructions", "about", "changelog", "userstats", "privacy"] as const;
 
 const EXPECTED_EN_PAGE_HEADINGS: Record<(typeof SUBPAGE_IDS)[number], string> = {
-	about: "About the Optimization Algorithms",
-	changelog: "Latest Features and Updates",
-	instructions: "How to Optimize Your Tech Layout",
+	about: "How No Man's Sky Adjacency Optimization Works",
+	changelog: "Changelog & Release Notes",
+	instructions: "Instructions: Supercharged Slots & Tech Layouts",
 	privacy: "Privacy Policy",
-	userstats: "Community Meta & Tech Stats",
+	userstats: "Most Popular No Man's Sky Supercharged Tech",
 };
 
 const EXPECTED_DIALOG_TITLES_BY_LOCALE: Record<string, Record<string, string>> = {
@@ -466,16 +466,13 @@ describe("Routed Dialogs & Page Registry Integration", () => {
 					name: esT("buttons.privacy"),
 				});
 
-				expect(headerChangelog).toHaveAttribute("href", "/es/changelog/?platform=corvette");
-				expect(headerUserStats).toHaveAttribute("href", "/es/userstats/?platform=corvette");
-				expect(mobileChangelog).toHaveAttribute("href", "/es/changelog/?platform=corvette");
-				expect(mobileUserStats).toHaveAttribute("href", "/es/userstats/?platform=corvette");
-				expect(gridInstructions).toHaveAttribute(
-					"href",
-					"/es/instructions/?platform=corvette",
-				);
-				expect(gridAbout).toHaveAttribute("href", "/es/about/?platform=corvette");
-				expect(footerPrivacy).toHaveAttribute("href", "/es/privacy/?platform=corvette");
+				expect(headerChangelog).toHaveAttribute("href", "/es/changelog/");
+				expect(headerUserStats).toHaveAttribute("href", "/es/userstats/");
+				expect(mobileChangelog).toHaveAttribute("href", "/es/changelog/");
+				expect(mobileUserStats).toHaveAttribute("href", "/es/userstats/");
+				expect(gridInstructions).toHaveAttribute("href", "/es/instructions/");
+				expect(gridAbout).toHaveAttribute("href", "/es/about/");
+				expect(footerPrivacy).toHaveAttribute("href", "/es/privacy/");
 
 				// 3. Modifier & middle clicks preserve native browser behavior
 				expect(fireEvent.click(gridAbout, { button: 0, metaKey: true })).toBe(true);
@@ -484,10 +481,10 @@ describe("Routed Dialogs & Page Registry Integration", () => {
 					"/es/?platform=corvette",
 				);
 
-				// 4. Primary left-click opens Routed Dialog via SPA navigation preserving query string
+				// 4. Primary left-click opens Routed Dialog via SPA navigation with clean canonical URL
 				expect(fireEvent.click(gridInstructions, { button: 0 })).toBe(false);
 				expect(screen.getByTestId("router-location")).toHaveTextContent(
-					"/es/instructions/?platform=corvette",
+					"/es/instructions/",
 				);
 
 				// Wait for lazy Markdown dialog and verify semantic <h3> + sole dialog <h1>
@@ -526,8 +523,8 @@ describe("Routed Dialogs & Page Registry Integration", () => {
 					name: enT("buttons.about"),
 				});
 
-				expect(instructionsLink).toHaveAttribute("href", "/instructions/?platform=solar");
-				expect(aboutLink).toHaveAttribute("href", "/about/?platform=solar");
+				expect(instructionsLink).toHaveAttribute("href", "/instructions/");
+				expect(aboutLink).toHaveAttribute("href", "/about/");
 				expect(instructionsLink).toHaveAttribute("aria-disabled", "true");
 				expect(aboutLink).toHaveAttribute("aria-disabled", "true");
 
@@ -543,9 +540,7 @@ describe("Routed Dialogs & Page Registry Integration", () => {
 
 				expect(instructionsLink).not.toHaveAttribute("aria-disabled");
 				expect(fireEvent.click(aboutLink, { button: 0 })).toBe(false);
-				expect(screen.getByTestId("router-location")).toHaveTextContent(
-					"/about/?platform=solar",
-				);
+				expect(screen.getByTestId("router-location")).toHaveTextContent("/about/");
 			} finally {
 				unmount();
 			}

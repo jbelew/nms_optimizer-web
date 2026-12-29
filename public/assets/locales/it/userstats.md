@@ -1,4 +1,4 @@
-# Statistiche di NMS Optimizer: i layout tecnologici più popolari
+# Tech sovralimentate popolari in No Man's Sky
 
 ## Statistiche utente e layout popolari
 
