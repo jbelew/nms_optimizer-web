@@ -383,7 +383,7 @@ export const TechTreeRow = React.memo(({ tech, techColor, techImage }: TechTreeR
 					count: checkedModulesCount,
 					techName: translatedTechName,
 				})}`}
-				className="ml-1! align-top font-mono! tabular-nums"
+				className="ml-1! align-top font-mono! tabular-nums disabled:pointer-events-none"
 				color={hasTechInGrid ? "gray" : techColor}
 				disabled={modules.length === 1 || (isGridFull && !hasTechInGrid) || solving}
 				onClick={handleOpenDialog}
@@ -410,13 +410,7 @@ export const TechTreeRow = React.memo(({ tech, techColor, techImage }: TechTreeR
 	if (isGridHovered) rowClasses.push("techRow--highlighted");
 
 	return (
-		<div
-			className={rowClasses.join(" ")}
-			onBlur={handleBlur}
-			onFocus={handleFocus}
-			onPointerEnter={handlePointerEnter}
-			onPointerLeave={handlePointerLeave}
-		>
+		<div className={rowClasses.join(" ")}>
 			<ConditionalTooltip label={optimizeTooltipLabel}>
 				<IconButton
 					aria-label={`${optimizeTooltipLabel} ${translatedTechName}`}
@@ -476,13 +470,23 @@ export const TechTreeRow = React.memo(({ tech, techColor, techImage }: TechTreeR
 							techSolvedBonus={techSolvedBonus}
 						/>
 					)}
-					{modules.length > 1 ?
-						<ConditionalTooltip
-							label={t("moduleSelection.tooltip", { techName: translatedTechName })}
-						>
-							{badgeContent}
-						</ConditionalTooltip>
-					:	badgeContent}
+					<div
+						className="techRow__moduleCount"
+						onBlur={handleBlur}
+						onFocus={handleFocus}
+						onPointerEnter={handlePointerEnter}
+						onPointerLeave={handlePointerLeave}
+					>
+						{modules.length > 1 ?
+							<ConditionalTooltip
+								label={t("moduleSelection.tooltip", {
+									techName: translatedTechName,
+								})}
+							>
+								{badgeContent}
+							</ConditionalTooltip>
+						:	badgeContent}
+					</div>
 				</div>
 			</div>
 		</div>

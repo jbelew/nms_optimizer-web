@@ -552,24 +552,81 @@ describe("TechTreeRow", () => {
 	});
 
 	describe("Sidebar-to-grid hover cross-highlighting", () => {
-		it("sets hoveredTech on non-touch pointerEnter and clears on pointerLeave when tech is in grid", () => {
+		it("sets hoveredTech immediately when hovering the module count indicator and ignores the outer row", () => {
 			setupMocks(true);
 			const { container } = renderWithProviders(<TechTreeRow {...defaultProps} />);
 			const row = container.querySelector(".optimizationButton")!;
+			const optimizeButton = screen.getByRole("button", { name: "Update Test Tech Name" });
+			const moduleCount = container.querySelector(".techRow__moduleCount")!;
 
 			fireEvent.pointerEnter(row, { pointerType: "mouse" });
+			fireEvent.pointerEnter(optimizeButton, { pointerType: "mouse" });
+			expect(mockSetHoveredTech).not.toHaveBeenCalled();
+
+			fireEvent.pointerEnter(moduleCount, { pointerType: "mouse" });
 			expect(mockSetHoveredTech).toHaveBeenCalledWith("testTech");
 
-			fireEvent.pointerLeave(row);
+			fireEvent.pointerLeave(moduleCount);
 			expect(mockClearHoveredTech).toHaveBeenCalledWith("testTech");
+		});
+
+		it("still triggers hoveredTech for placed single-module techs with a disabled x1 button", () => {
+			setupMocks(true, false, false, null);
+			mockUseTechStore.mockImplementation((selector?: (state: TechStore) => unknown) => {
+				const state = fromPartial<TechStore>({
+					activeGroups: { testTech: "normal" },
+					bonusStatus: {},
+					checkedModules: { testTech: ["mod1"] },
+					solvedBonus: {},
+					techGroups: {
+						testTech: [
+							{
+								color: "blue",
+								image: "test.webp",
+								key: "testTech",
+								label: "Test Tech Name",
+								module_count: 1,
+								modules: [
+									{
+										active: true,
+										adjacency: "",
+										adjacency_bonus: 0,
+										bonus: 0,
+										checked: true,
+										id: "mod1",
+										image: "",
+										label: "Module 1",
+										sc_eligible: false,
+										supercharged: false,
+										tech: "testTech",
+										type: "",
+										value: 0,
+									},
+								],
+								type: "normal",
+							},
+						],
+					},
+				});
+
+				return selector ? selector(state) : state;
+			});
+
+			const { container } = renderWithProviders(<TechTreeRow {...defaultProps} />);
+			const moduleCount = container.querySelector(".techRow__moduleCount")!;
+			const badgeButton = moduleCount.querySelector("button")!;
+
+			expect(badgeButton).toBeDisabled();
+			fireEvent.pointerEnter(moduleCount, { pointerType: "mouse" });
+			expect(mockSetHoveredTech).toHaveBeenCalledWith("testTech");
 		});
 
 		it("does not set hoveredTech when tech is not in grid or on touch pointer events, and preserves hover while solving", () => {
 			setupMocks(false);
 			const { container, rerender } = renderWithProviders(<TechTreeRow {...defaultProps} />);
-			const row = container.querySelector(".optimizationButton")!;
+			const moduleCount = container.querySelector(".techRow__moduleCount")!;
 
-			fireEvent.pointerEnter(row, { pointerType: "mouse" });
+			fireEvent.pointerEnter(moduleCount, { pointerType: "mouse" });
 			expect(mockSetHoveredTech).not.toHaveBeenCalled();
 
 			setupMocks(true, true);
@@ -590,7 +647,7 @@ describe("TechTreeRow", () => {
 				/>,
 			);
 			mockSetHoveredTech.mockClear();
-			fireEvent.pointerEnter(row, { pointerType: "touch" });
+			fireEvent.pointerEnter(moduleCount, { pointerType: "touch" });
 			expect(mockSetHoveredTech).not.toHaveBeenCalled();
 		});
 
@@ -619,12 +676,12 @@ describe("TechTreeRow", () => {
 			);
 		});
 
-		it("restores hover highlight when optimization completes while pointer remains inside the row", () => {
+		it("restores hover highlight when optimization completes while pointer remains inside the module count indicator", () => {
 			setupMocks(false, false);
 			const { container, rerender } = renderWithProviders(<TechTreeRow {...defaultProps} />);
-			const row = container.querySelector(".optimizationButton")!;
+			const moduleCount = container.querySelector(".techRow__moduleCount")!;
 
-			fireEvent.pointerEnter(row, { pointerType: "mouse" });
+			fireEvent.pointerEnter(moduleCount, { pointerType: "mouse" });
 			expect(mockSetHoveredTech).not.toHaveBeenCalled();
 
 			setupMocks(true, false);
@@ -637,13 +694,13 @@ describe("TechTreeRow", () => {
 			expect(mockSetHoveredTech).toHaveBeenCalledWith("testTech");
 		});
 
-		it("does not restore hover highlight if pointer left the row before optimization completed", () => {
+		it("does not restore hover highlight if pointer left the module count indicator before optimization completed", () => {
 			setupMocks(true, true);
 			const { container, rerender } = renderWithProviders(<TechTreeRow {...defaultProps} />);
-			const row = container.querySelector(".optimizationButton")!;
+			const moduleCount = container.querySelector(".techRow__moduleCount")!;
 
-			fireEvent.pointerEnter(row, { pointerType: "mouse" });
-			fireEvent.pointerLeave(row);
+			fireEvent.pointerEnter(moduleCount, { pointerType: "mouse" });
+			fireEvent.pointerLeave(moduleCount);
 			mockSetHoveredTech.mockClear();
 
 			setupMocks(true, false);
@@ -659,9 +716,9 @@ describe("TechTreeRow", () => {
 		it("clears hoveredTech if solve ends without placing the tech in grid", () => {
 			setupMocks(false, true);
 			const { container, rerender } = renderWithProviders(<TechTreeRow {...defaultProps} />);
-			const row = container.querySelector(".optimizationButton")!;
+			const moduleCount = container.querySelector(".techRow__moduleCount")!;
 
-			fireEvent.pointerEnter(row, { pointerType: "mouse" });
+			fireEvent.pointerEnter(moduleCount, { pointerType: "mouse" });
 			mockClearHoveredTech.mockClear();
 
 			setupMocks(false, false);
@@ -674,22 +731,22 @@ describe("TechTreeRow", () => {
 			expect(mockClearHoveredTech).toHaveBeenCalledWith("testTech");
 		});
 
-		it("does not clear hoveredTech on blur while pointer remains inside the row, but clears on keyboard blur outside", () => {
+		it("does not clear hoveredTech on blur while pointer remains inside the module count indicator, but clears on keyboard blur outside", () => {
 			setupMocks(true, false);
 			const { container } = renderWithProviders(<TechTreeRow {...defaultProps} />);
-			const row = container.querySelector(".optimizationButton")!;
-			const updateButton = screen.getByRole("button", { name: "Update Test Tech Name" });
+			const moduleCount = container.querySelector(".techRow__moduleCount")!;
+			const badgeButton = moduleCount.querySelector("button")!;
 
-			fireEvent.pointerEnter(row, { pointerType: "mouse" });
+			fireEvent.pointerEnter(moduleCount, { pointerType: "mouse" });
 			mockClearHoveredTech.mockClear();
 
-			fireEvent.blur(updateButton, { relatedTarget: null });
+			fireEvent.blur(badgeButton, { relatedTarget: null });
 			expect(mockClearHoveredTech).not.toHaveBeenCalled();
 
-			fireEvent.pointerLeave(row);
+			fireEvent.pointerLeave(moduleCount);
 			mockClearHoveredTech.mockClear();
 
-			fireEvent.blur(updateButton, { relatedTarget: null });
+			fireEvent.blur(badgeButton, { relatedTarget: null });
 			expect(mockClearHoveredTech).toHaveBeenCalledWith("testTech");
 		});
 	});
