@@ -64,7 +64,21 @@ export function getEnLabel(keyPath: string): string {
  * @throws {Error} When the key path is missing or does not resolve to a string.
  */
 export function getEnPlainText(keyPath: string): string {
-	return getEnLabel(keyPath).replace(/<[^>]+>/g, "");
+	const raw = getEnLabel(keyPath);
+	let plain = "";
+	let inTag = false;
+
+	for (const char of raw) {
+		if (char === "<") {
+			inTag = true;
+		} else if (char === ">") {
+			inTag = false;
+		} else if (!inTag) {
+			plain += char;
+		}
+	}
+
+	return plain;
 }
 
 /**
