@@ -1,3 +1,9 @@
+# [8.12.0](https://github.com/jbelew/nms_optimizer-web/compare/v8.11.2...v8.12.0) (2026-12-29)
+
+### Features
+
+* **seo:** normalize schema graph, clean dialog links, and optimize localized metadata ([09daa97](https://github.com/jbelew/nms_optimizer-web/commit/09daa97e83b912bc35d5dedfca29eb8670ed91ae))
+
 ## [8.11.2](https://github.com/jbelew/nms_optimizer-web/compare/v8.11.1...v8.11.2) (2026-12-29)
 
 ### Bug Fixes
