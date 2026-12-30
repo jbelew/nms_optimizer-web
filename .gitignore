@@ -64,14 +64,13 @@ frames/*
 seo_report/*
 
 # AI tool caches
+.antigravitycli/
 .gemini
 .amp
 .claude
 
 # Lighthouse temporary directories
 .lighthouseci/
-
-docs/nestjs-replatform-analysis.md
 
 # Cloudflare Scripts
 scripts/cloudflare/

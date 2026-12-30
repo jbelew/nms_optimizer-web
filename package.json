@@ -14,7 +14,6 @@
 	},
 	"scripts": {
 		"dev": "bunx vite",
-		"docs:generate": "bunx typedoc",
 		"prebuild": "bun scripts/generate-radix-colors.mjs",
 		"build": "NODE_ENV=production bunx tsgo -b && NODE_ENV=production bunx vite build --mode production && NODE_ENV=production bun scripts/generate-ssg.mjs && NODE_ENV=production bun run sitemap",
 		"build:analyze": "ANALYZE=true bun run build",
@@ -170,7 +169,6 @@
 		"stylelint-config-standard-scss": "^18.0.0",
 		"stylelint-order": "^9.0.0",
 		"tachometer": "^0.7.2",
-		"typedoc": "^0.28.20",
 		"typescript": "~6.0.3",
 		"typescript-eslint": "^8.77.0",
 		"vite": "^8.4.5",

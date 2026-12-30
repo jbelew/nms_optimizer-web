@@ -160,7 +160,6 @@ services:
 
 - `src/`: React source code (components, hooks, stores, context).
 - `scripts/`: Build-time utilities (SSG, image processing, sitemaps).
-- `server/`: Node.js/Express application for handling SSG and runtime serving.
 - `public/`: Static assets, globally available icons, and localized markdown bundles.
 - `.github/workflows/`: CI/CD pipelines for quality checks, testing, and deployment.
 

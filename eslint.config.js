@@ -142,7 +142,10 @@ const shared = {
 								}
 
 								for (const comment of context.sourceCode.getAllComments()) {
-									if (comment.type !== "Block" || !comment.value.startsWith("*")) {
+									if (
+										comment.type !== "Block"
+										|| !comment.value.startsWith("*")
+									) {
 										continue;
 									}
 
@@ -203,7 +206,8 @@ const shared = {
 				"require-jsdoc-remarks": {
 					create(context) {
 						const checkExportNode = (exportNode, reportNode) => {
-							const leadingComments = context.sourceCode.getCommentsBefore(exportNode);
+							const leadingComments =
+								context.sourceCode.getCommentsBefore(exportNode);
 							const jsdocComments = leadingComments.filter(
 								(comment) =>
 									comment.type === "Block" && comment.value.startsWith("*"),
@@ -436,7 +440,6 @@ export default tseslint.config(
 			"**/tmp/**",
 			"**/.wrangler/**",
 			"**/.lighthouseci/**",
-			"**/.elsikora/**",
 			"**/.git/**",
 			"**/.gemini/**",
 			"**/.vitest/**",
@@ -603,9 +606,7 @@ export default tseslint.config(
 		files: [
 			"src/**/*.test.{ts,tsx}",
 			"src/**/*.stories.tsx",
-			"**/test-jsdoc.ts",
 			"e2e-tests/**/*.{ts,js}",
-			"__mocks__/**/*.{ts,tsx,js}",
 			"vitest-mocks/**/*.{ts,js}",
 		],
 		rules: {

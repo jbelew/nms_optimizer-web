@@ -1,10 +1,24 @@
 {
+	"config": {
+		"default": true,
+		"MD007": false,
+		"MD010": {
+			"code_blocks": false
+		},
+		"MD013": false,
+		"MD024": {
+			"siblings_only": true
+		},
+		"MD033": {
+			"allowed_elements": ["radix-icon"]
+		}
+	},
 	"globs": [
 		"AGENTS.md",
 		"GEMINI.md",
 		"GLOSSARY.md",
 		"README.md",
 		"docs/**/*.md",
-		"public/assets/**/*.md",
-	],
+		"public/assets/**/*.md"
+	]
 }

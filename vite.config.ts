@@ -554,7 +554,6 @@ export default defineConfig(async ({ command: _command, mode }): Promise<UserCon
 								"500.html",
 								"index.html",
 								"assets/img/screenshots/**",
-								"assets/img/manifest/**",
 							],
 							globPatterns: ["**/*.{ico,png,svg,woff2}"],
 							maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
