@@ -11,7 +11,7 @@ NMS Optimizer Web is a React-based frontend application for optimizing technolog
 
 ## Pre-Refactor Baseline Gate (Bundle / Runtime / SSG Refactors)
 
-Before modifying client runtime, styling, or SSG build inputs (`src/**` non-test files, `shared/**`, `public/**`, `index.html`, `vite.config.ts`, `package.json`, `scripts/generate-*.mjs`) in a multi-file refactor, sync `origin/main` first and run `bun run perf:baseline` to record bundle sizes and Desktop/Mobile Lighthouse Web Vitals to `/tmp/nms-perf-baseline.json` (or pass `--use-baseline` / `<base-git-ref>` to `perf:compare`). Skip for ops-script, test-only, or documentation tasks.
+Before modifying client runtime, styling, or SSG build inputs (`src/**` non-test files, `shared/**`, `public/**`, `index.html`, `vite.config.ts`, `package.json`, `scripts/generate-*.mjs`) in a multi-file refactor, sync `origin/main` first and run `bun run perf:baseline` to record bundle sizes and Desktop/Mobile Lighthouse Web Vitals to `/tmp/nms-perf-baseline.json` (or pass `--use-baseline` / `<base-git-ref>` to `perf:compare`). Skip for ops-script, test-only, documentation, or devDependency/unreferenced-asset cleanups that do not alter shipped code or CSS.
 
 ## Verification Gate (Definition of Done)
 
@@ -25,7 +25,7 @@ Before marking any code task complete, execute this sequence (also enforced auto
 
 ## Key Gotchas
 
-- **Dev Server (`bun run dev`)**: Starts Vite on <http://localhost:5173> and requires the Python backend running on <http://127.0.0.1:5000>; bypasses SSG pre-rendering. After `bun install` upgrades Vite plugins, check for a running `vite` process (`pgrep -f node_modules/.bin/vite`) and remind the user to restart it.
+- **Dev Server (`bun run dev`)**: Starts Vite on <http://localhost:5173> and requires the Python backend running on <http://127.0.0.1:5000>; bypasses SSG pre-rendering. After `bun install` upgrades Vite plugins, remind the user to restart any running `bun run dev` Vite server.
 - **E2E Tests**: Rely on CI to run Playwright E2E suites; run locally (`bun run test:e2e:ci` or a single spec) only when actively debugging CI failures.
 - **Formatting**: Format touched files with `bunx prettier --write <touched-files>` (or let Lefthook format staged files on `git commit`) rather than running repo-wide `bun run format`.
 
@@ -38,7 +38,7 @@ Read these specialized guides when working on matching branches:
 - **When auditing/planning SEO or writing CSS, SEO metadata/JSON-LD, or commit messages**: Read [`docs/agents/project-rules.md`](docs/agents/project-rules.md) for zero-UI-impact SEO constraints, `FAQPage` JSON-LD prohibition, `<meta>` description preservation, iOS Safari GPU workarounds, and Angular commit conventions.
 - **When creating or refactoring UI components**: Read [`docs/agents/component-architecture.md`](docs/agents/component-architecture.md) for dialog directory layout, prop drilling prevention, and the Colocated Hook Pattern.
 - **When writing Zustand stores, React hooks, or Tailwind styling**: Read [`docs/agents/code-style.md`](docs/agents/code-style.md) for `perfectionist` alphabetical sorting, Immer deep mutation rules, Tailwind v4 CSS-first config, and pre-paint `useLayoutEffect` measurement rules.
-- **When writing or fixing tests, Storybook stories, or running Chrome/Lighthouse audits**: Read [`docs/agents/testing.md`](docs/agents/testing.md) for module mocking, console log bans, Storybook bundle cache safeguards, and WSL2 Chrome DevTools / Lighthouse workflows.
+- **When writing or fixing tests, Storybook stories, or running Chrome/Lighthouse audits**: Read [`docs/agents/testing.md`](docs/agents/testing.md) for module mocking, console log bans, Storybook bundle cache safeguards, and Chrome DevTools / Lighthouse workflows, and Python BigQuery ops setup.
 - **When modifying Vite build config, SSG scripts, Cloudflare Pages Functions (`functions/`), or Zone/edge routing**: Read [`docs/agents/architecture.md`](docs/agents/architecture.md) for hybrid rendering flow, Cloudflare token roles & Ruleset invariants, local Wrangler `workerd` testing, and Rolldown chunking groups.
 - **When implementing or debugging Python backend solver tickets (`nms_optimizer-service`)**: Read [`../nms_optimizer-service/AGENTS.md`](../nms_optimizer-service/AGENTS.md) and run its verification gate (`./venv/bin/pyright`, `./venv/bin/ruff check`, `./venv/bin/ruff format --check`, `./venv/bin/pytest`) instead of the frontend Bun/Lighthouse gate.
 - **When reading, triaging, spec'ing, or closing GitHub issues or PRs (`/to-spec`, `/to-tickets`, `/implement`, `/triage`, `/pr`)**: Read [`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md) and [`docs/agents/triage-labels.md`](docs/agents/triage-labels.md) (format `gh issue view --json` with `--jq`; patch PR bodies via REST `gh api --method PATCH`; close resolved tickets immediately on commit).

@@ -1,8 +1,9 @@
 {
 	"$schema": "https://unpkg.com/knip@6/schema.json",
 	"entry": [
-		"index.html!",
-		"scripts/**/*.{js,mjs,cjs}!",
+		"scripts/**/*.test.{js,mjs,cjs}",
+		"scripts/lighthouserc.cjs",
+		"scripts/update-lighthouse-history.mjs",
 		".storybook/**/*.{ts,tsx,js}",
 		"src/**/*.stories.{ts,tsx}",
 		"src/**/*.test.{ts,tsx}",
@@ -15,9 +16,8 @@
 		"!src/test/**",
 		"!src/**/*.test.{ts,tsx}",
 		"!src/**/*.stories.{ts,tsx}",
-		"scripts/**/*.{js,mjs,cjs}!",
+		"scripts/**/*.{js,mjs,cjs}",
 		"shared/**/*.{ts,js}"
 	],
-	"ignore": ["typedoc.json"],
 	"ignoreDependencies": ["@semantic-release/github"]
 }

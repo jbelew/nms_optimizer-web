@@ -68,6 +68,10 @@ export default defineConfig({
 				},
 			},
 		],
+		reporters:
+			process.env.CI || !process.stdout.isTTY || process.env.TERM === "dumb" ?
+				["dot"]
+			:	["default"],
 		testTimeout: 60000,
 	},
 });

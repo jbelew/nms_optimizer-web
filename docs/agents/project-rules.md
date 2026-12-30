@@ -11,9 +11,9 @@ Crucial codebase rules, legacy browser workarounds, and workflow conventions tha
 
 ## SEO (Search Engine Optimization)
 
-- **Metadata**: Do not shorten the meta description in [`index.html`](file:///home/jbelew/projects/nms_optimizer-web/index.html) to preserve search engine ranking metadata.
+- **Metadata**: Do not shorten the meta description in [`index.html`](../../index.html) to preserve search engine ranking metadata.
 - **Zero-UI-Impact Default**: Keep SEO changes invisible to human UI/UX unless explicitly requested—implement improvements via `<head>` tags, JSON-LD, pre-rendered **Static SEO Fallback** / **Agent Markdown Documents**, `sr-only` text (always pair `className="sr-only whitespace-pre"` when an inline prefix/suffix includes leading or trailing spaces so browser `innerText` does not collapse boundary whitespace under `position: absolute`, and use ASCII `-` separators rather than em-dashes in headings and `<title>` strings), and polymorphic tag swaps (`asChild` `<a href>`) rather than adding visible workspace copy, footer link bars, heading copy changes, or URL-bar scheme changes.
-- **Structured Data (`JSON-LD`)**: Restrict JSON-LD to eligible schemas managed in [`shared/seo-schema.js`](file:///home/jbelew/projects/nms_optimizer-web/shared/seo-schema.js) (`SoftwareApplication`, `Organization`, `WebSite`, `WebPage`, `BreadcrumbList`). Never propose or emit `FAQPage` JSON-LD—Google restricts `FAQPage` rich results exclusively to authoritative government and health websites (`8fd500fc`).
+- **Structured Data (`JSON-LD`)**: Restrict JSON-LD to eligible schemas managed in [`shared/seo-schema.js`](../../shared/seo-schema.js) (`SoftwareApplication`, `Organization`, `WebSite`, `WebPage`, `BreadcrumbList`). Never propose or emit `FAQPage` JSON-LD—Google restricts `FAQPage` rich results exclusively to authoritative government and health websites (`8fd500fc`).
 
 ## Commit Conventions & Automated Releases
 
@@ -22,5 +22,5 @@ Crucial codebase rules, legacy browser workarounds, and workflow conventions tha
     - `fix: <summary>` triggers a **Patch** release (e.g., `8.0.1` &rarr; `8.0.2`).
     - `feat: <summary>` triggers a **Minor** release (e.g., `8.0.1` &rarr; `8.1.0`).
     - `feat!: <summary>` or `BREAKING CHANGE: <explanation>` triggers a **Major** release (e.g., `8.0.1` &rarr; `9.0.0`).
-- **Changelog Location**: Curated, human-facing changelog entries live in [`public/assets/locales/en/changelog.md`](file:///home/jbelew/projects/nms_optimizer-web/public/assets/locales/en/changelog.md). Update this file directly when adding version notes before a release.
+- **Changelog Location**: Curated, human-facing changelog entries live in [`public/assets/locales/en/changelog.md`](../../public/assets/locales/en/changelog.md). Update this file directly when adding version notes before a release.
 - **Working Tree Protection**: Never overwrite uncommitted user modifications. Run `git status --short` before modifying or replacing files, and stage explicit file paths (`git add <path>...`) rather than `git add -u`, `git add -A`, or `git add .` when committing or amending so concurrent user edits stay unstaged.

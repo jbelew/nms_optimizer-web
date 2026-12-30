@@ -521,7 +521,7 @@ export function summarizeBundle(bundles) {
 /**
  * Captures a complete bundle + Lighthouse performance snapshot for the current checkout.
  *
- * @param {{ bundleOnly?: boolean; skipBuild?: boolean }} [options] - Capture options.
+ * @param {{ bundleOnly?: boolean; skipBuild?: boolean; verbose?: boolean }} [options] - Capture options.
  * @returns {Promise<{
  *   bundle: ReturnType<typeof summarizeBundle>;
  *   commitSha: string;
@@ -533,13 +533,13 @@ export function summarizeBundle(bundles) {
  * }>} Captured snapshot.
  * @throws {Error} When `dist/build` contains no built assets.
  */
-async function captureSnapshot({ bundleOnly = false, skipBuild = false } = {}) {
+async function captureSnapshot({ bundleOnly = false, skipBuild = false, verbose = false } = {}) {
 	if (!bundleOnly) {
 		await assertLoopbackBindAvailable();
 	}
 
 	if (!skipBuild) {
-		runProductionBuild();
+		runProductionBuild({ verbose });
 	}
 
 	const bundles = analyzeBundle();
@@ -566,10 +566,10 @@ async function captureSnapshot({ bundleOnly = false, skipBuild = false } = {}) {
  * then restoring the original branch and rebuilding `dist/`.
  *
  * @param {string} targetRef - Git ref to measure.
- * @param {{ bundleOnly?: boolean }} [options] - Capture options.
+ * @param {{ bundleOnly?: boolean; verbose?: boolean }} [options] - Capture options.
  * @returns {Promise<Awaited<ReturnType<typeof captureSnapshot>>>} Captured baseline snapshot.
  */
-async function captureSnapshotForRef(targetRef, { bundleOnly = false } = {}) {
+async function captureSnapshotForRef(targetRef, { bundleOnly = false, verbose = false } = {}) {
 	const currentBranch =
 		execFileSync("git", ["branch", "--show-current"], {
 			cwd: REPO_ROOT,
@@ -579,10 +579,10 @@ async function captureSnapshotForRef(targetRef, { bundleOnly = false } = {}) {
 	execFileSync("git", ["checkout", targetRef], { cwd: REPO_ROOT, stdio: "ignore" });
 
 	try {
-		return await captureSnapshot({ bundleOnly, skipBuild: false });
+		return await captureSnapshot({ bundleOnly, skipBuild: false, verbose });
 	} finally {
 		execFileSync("git", ["checkout", currentBranch], { cwd: REPO_ROOT, stdio: "ignore" });
-		runProductionBuild();
+		runProductionBuild({ verbose });
 	}
 }
 
@@ -782,10 +782,11 @@ async function main() {
 	const skipBuild = args.includes("--skip-build");
 	const bundleOnly = args.includes("--bundle-only");
 	const useBaseline = args.includes("--use-baseline");
+	const verbose = args.includes("--verbose");
 	const positionalArgs = args.filter((arg) => !arg.startsWith("--"));
 
 	if (isBaseline) {
-		const snapshot = await captureSnapshot({ bundleOnly, skipBuild });
+		const snapshot = await captureSnapshot({ bundleOnly, skipBuild, verbose });
 		fs.writeFileSync(DEFAULT_BASELINE_PATH, JSON.stringify(snapshot, null, 2), {
 			encoding: "utf8",
 			mode: 0o600,
@@ -832,8 +833,8 @@ async function main() {
 		}
 
 		if (effectiveRef) {
-			const after = await captureSnapshot({ bundleOnly, skipBuild });
-			before = await captureSnapshotForRef(effectiveRef, { bundleOnly });
+			const after = await captureSnapshot({ bundleOnly, skipBuild, verbose });
+			before = await captureSnapshotForRef(effectiveRef, { bundleOnly, verbose });
 			console.log("\n" + formatComparisonMarkdown(before, after) + "\n");
 
 			return;
@@ -848,6 +849,7 @@ async function main() {
 		const after = await captureSnapshot({
 			bundleOnly: bundleOnly || !before.lighthouse,
 			skipBuild,
+			verbose,
 		});
 		console.log("\n" + formatComparisonMarkdown(before, after) + "\n");
 
@@ -998,15 +1000,45 @@ async function runLighthouseSuite() {
 
 /**
  * Runs `bun run build` with a sanitized environment.
+ * Buffers build output unless `verbose` is enabled or the build fails.
  *
+ * @param {{ verbose?: boolean }} [options] - Build output options.
  * @returns {void} No return value.
  */
-function runProductionBuild() {
-	execFileSync("bun", ["run", "build"], {
-		cwd: REPO_ROOT,
-		env: createCleanLighthouseEnv(),
-		stdio: "inherit",
-	});
+function runProductionBuild({ verbose = false } = {}) {
+	if (verbose) {
+		execFileSync("bun", ["run", "build"], {
+			cwd: REPO_ROOT,
+			env: createCleanLighthouseEnv(),
+			stdio: "inherit",
+		});
+
+		return;
+	}
+
+	try {
+		execFileSync("bun", ["run", "build"], {
+			cwd: REPO_ROOT,
+			env: createCleanLighthouseEnv(),
+			stdio: "pipe",
+		});
+	} catch (error) {
+		if (error && typeof error === "object") {
+			if ("stdout" in error && error.stdout) {
+				process.stdout.write(
+					typeof error.stdout === "string" ? error.stdout : Buffer.from(error.stdout),
+				);
+			}
+
+			if ("stderr" in error && error.stderr) {
+				process.stderr.write(
+					typeof error.stderr === "string" ? error.stderr : Buffer.from(error.stderr),
+				);
+			}
+		}
+
+		throw error;
+	}
 }
 
 /**
